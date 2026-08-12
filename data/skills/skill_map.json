@@ -1,0 +1,775 @@
+{
+  "version": "0.2.0",
+  "title": "RobotScool Skills Launch Path",
+  "units": [
+    {
+      "id": "unit-a",
+      "title": "Unit A - Simulator and Safety Basics",
+      "description": "Learn how the robot arm moves safely.",
+      "order": 1,
+      "meta": {
+        "icon": "shield-check",
+        "tile": "#e8f5ee",
+        "fg": "#1f9d55",
+        "short": "Safety Basics"
+      },
+      "skills": [
+        {
+          "id": "safety.home_pose",
+          "title": "Use the home pose",
+          "description": "Start and end from a safe known pose.",
+          "challengeIds": [
+            "A1-home-pose"
+          ]
+        },
+        {
+          "id": "simulator.joints",
+          "title": "Find robot joints",
+          "description": "Identify the base, shoulder, elbow, wrist, and gripper.",
+          "challengeIds": [
+            "A2-find-base-joint",
+            "A3-find-shoulder-joint",
+            "A4-find-elbow-joint"
+          ]
+        },
+        {
+          "id": "gripper.control",
+          "title": "Control the gripper",
+          "description": "Open and close the robot gripper.",
+          "challengeIds": [
+            "A5-open-gripper",
+            "A6-close-gripper"
+          ]
+        },
+        {
+          "id": "timing.waits",
+          "title": "Add waits",
+          "description": "Use short pauses so motion is visible.",
+          "challengeIds": [
+            "A7-add-a-wait"
+          ]
+        },
+        {
+          "id": "safety.limits",
+          "title": "Stay inside limits",
+          "description": "Keep robot commands inside safe movement limits.",
+          "challengeIds": [
+            "A8-stay-inside-limits"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "unit-b",
+      "title": "Unit B - Joint Motion and Pose Control",
+      "description": "Move one joint at a time, then combine joints into target poses.",
+      "order": 2,
+      "meta": {
+        "icon": "axis-3d",
+        "tile": "#e8f0fb",
+        "fg": "#2e6fe0",
+        "short": "Joint Motion"
+      },
+      "skills": [
+        {
+          "id": "motion.base",
+          "title": "Move the base",
+          "description": "Turn the robot left and right.",
+          "challengeIds": [
+            "B1-turn-left",
+            "B2-turn-right",
+            "B8-return-home-after-motion"
+          ]
+        },
+        {
+          "id": "motion.shoulder",
+          "title": "Move the shoulder",
+          "description": "Lift and lower the robot arm.",
+          "challengeIds": [
+            "B3-lift-the-arm"
+          ]
+        },
+        {
+          "id": "motion.elbow",
+          "title": "Move the elbow",
+          "description": "Bend the arm safely.",
+          "challengeIds": [
+            "B4-bend-the-elbow"
+          ]
+        },
+        {
+          "id": "motion.wrist_pitch",
+          "title": "Tilt the wrist",
+          "description": "Point the wrist up and down.",
+          "challengeIds": [
+            "B5-tilt-the-wrist"
+          ]
+        },
+        {
+          "id": "motion.wrist_roll",
+          "title": "Rotate the wrist",
+          "description": "Rotate the wrist joint.",
+          "challengeIds": [
+            "B6-rotate-the-wrist"
+          ]
+        },
+        {
+          "id": "motion.pose_control",
+          "title": "Match a pose",
+          "description": "Move several joints to a target pose.",
+          "challengeIds": [
+            "B7-match-the-pose-card"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "unit-c",
+      "title": "Unit C - Blockly Sequencing",
+      "description": "Build short Blockly programs in a safe order.",
+      "order": 3,
+      "meta": {
+        "icon": "puzzle",
+        "tile": "#f3ecf9",
+        "fg": "#8e44ad",
+        "short": "Blockly Sequencing"
+      },
+      "skills": [
+        {
+          "id": "blockly.sequence",
+          "title": "Sequence blocks",
+          "description": "Put robot commands in the correct order.",
+          "challengeIds": [
+            "C1-two-step-motion",
+            "C2-three-step-wave",
+            "C3-open-wait-close",
+            "C4-slow-inspection-move",
+            "C6-pose-a-to-pose-b"
+          ]
+        },
+        {
+          "id": "blockly.routines",
+          "title": "Build short routines",
+          "description": "Combine movement, waits, and gripper actions.",
+          "challengeIds": [
+            "C8-build-a-mini-routine"
+          ]
+        },
+        {
+          "id": "safety.sequence_home",
+          "title": "Sequence with home",
+          "description": "Use home at the start or end of a routine.",
+          "challengeIds": [
+            "C7-no-skipping-home"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "unit-d",
+      "title": "Unit D - Timing, Speed, and Smooth Movement",
+      "description": "Use delays and safe speeds for readable robot motion.",
+      "order": 4,
+      "meta": {
+        "icon": "timer",
+        "tile": "#fdf3e2",
+        "fg": "#d97706",
+        "short": "Timing & Speed"
+      },
+      "skills": [
+        {
+          "id": "timing.delays",
+          "title": "Use delays",
+          "description": "Pause between movements.",
+          "challengeIds": [
+            "D1-add-delays",
+            "D5-timed-wave",
+            "D6-avoid-jerky-motion",
+            "D8-timing-debug"
+          ]
+        },
+        {
+          "id": "motion.smooth_speed",
+          "title": "Move smoothly",
+          "description": "Use gentle speeds and smooth motion.",
+          "challengeIds": [
+            "D2-slow-shoulder-sweep",
+            "D3-smooth-base-sweep",
+            "D4-gentle-gripper",
+            "D6-avoid-jerky-motion"
+          ]
+        },
+        {
+          "id": "safety.speed_limits",
+          "title": "Respect speed limits",
+          "description": "Keep movement speed inside the challenge limit.",
+          "challengeIds": [
+            "D2-slow-shoulder-sweep",
+            "D7-speed-limit-challenge"
+          ]
+        },
+        {
+          "id": "debugging.timing",
+          "title": "Fix timing",
+          "description": "Debug routines that move too quickly.",
+          "challengeIds": [
+            "D8-timing-debug"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "unit-e",
+      "title": "Unit E - Loops and Repeated Patterns",
+      "description": "Use repeat blocks to make patterns with less code.",
+      "order": 5,
+      "meta": {
+        "icon": "repeat",
+        "tile": "#fff3d6",
+        "fg": "#b07908",
+        "short": "Loops & Patterns"
+      },
+      "skills": [
+        {
+          "id": "blockly.loops",
+          "title": "Use repeat blocks",
+          "description": "Repeat a safe robot pattern.",
+          "challengeIds": [
+            "E1-repeat-a-wave",
+            "E2-repeat-open-close",
+            "E3-three-nods",
+            "E4-counted-sweep",
+            "E6-loop-with-waits",
+            "E7-shorter-code",
+            "E8-loop-safety"
+          ]
+        },
+        {
+          "id": "patterns.repetition",
+          "title": "Build patterns",
+          "description": "Create repeated movement patterns.",
+          "challengeIds": [
+            "E1-repeat-a-wave",
+            "E3-three-nods",
+            "E4-counted-sweep",
+            "E5-left-center-right-pattern"
+          ]
+        },
+        {
+          "id": "safety.loop_limits",
+          "title": "Keep loops safe",
+          "description": "Use finite loops and safe speeds.",
+          "challengeIds": [
+            "E8-loop-safety"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "unit-f",
+      "title": "Unit F - Blockly-to-Python Transition",
+      "description": "See how blocks become Python robot code.",
+      "order": 6,
+      "meta": {
+        "icon": "arrow-left-right",
+        "tile": "#e6f6f8",
+        "fg": "#0d96a6",
+        "short": "Blocks to Python"
+      },
+      "skills": [
+        {
+          "id": "bridge.read_python",
+          "title": "Read generated Python",
+          "description": "Connect block actions to Python lines.",
+          "challengeIds": [
+            "F1-see-the-python",
+            "F2-edit-one-angle",
+            "F3-edit-one-speed",
+            "F4-read-arm-home",
+            "F5-read-arm-move-joint",
+            "F6-read-arm-wait"
+          ]
+        },
+        {
+          "id": "python.arm_api",
+          "title": "Use the arm API",
+          "description": "Recognize safe arm commands.",
+          "challengeIds": [
+            "F2-edit-one-angle",
+            "F4-read-arm-home",
+            "F5-read-arm-move-joint",
+            "F7-fix-a-python-command"
+          ]
+        },
+        {
+          "id": "debugging.syntax",
+          "title": "Fix syntax",
+          "description": "Correct small Python command mistakes.",
+          "challengeIds": [
+            "F7-fix-a-python-command"
+          ]
+        },
+        {
+          "id": "bridge.effect_match",
+          "title": "Match blocks and Python",
+          "description": "Confirm that blocks and Python produce the same effect.",
+          "challengeIds": [
+            "F8-blocks-and-python-match"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "unit-g",
+      "title": "Unit G - Python Variables and Expressions",
+      "description": "Use variables, lists, and expressions in robot programs.",
+      "order": 7,
+      "meta": {
+        "icon": "braces",
+        "tile": "#eaf3fb",
+        "fg": "#2471a3",
+        "short": "Python Variables"
+      },
+      "skills": [
+        {
+          "id": "python.variables",
+          "title": "Use variables",
+          "description": "Store angles and speeds in names.",
+          "challengeIds": [
+            "G1-store-an-angle",
+            "G2-store-a-speed",
+            "G3-use-math-to-move",
+            "G5-print-planned-angles",
+            "G6-fix-a-variable-name",
+            "G8-make-code-easier-to-read"
+          ]
+        },
+        {
+          "id": "python.expressions",
+          "title": "Use expressions",
+          "description": "Calculate a target angle.",
+          "challengeIds": [
+            "G3-use-math-to-move"
+          ]
+        },
+        {
+          "id": "python.lists",
+          "title": "Use lists",
+          "description": "Store multiple target angles.",
+          "challengeIds": [
+            "G4-use-a-list-of-angles"
+          ]
+        },
+        {
+          "id": "safety.angle_ranges",
+          "title": "Keep angles in range",
+          "description": "Choose safe target values.",
+          "challengeIds": [
+            "G7-keep-angles-in-range"
+          ]
+        },
+        {
+          "id": "readability.code",
+          "title": "Write readable code",
+          "description": "Make robot code easier to understand.",
+          "challengeIds": [
+            "G5-print-planned-angles",
+            "G8-make-code-easier-to-read"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "unit-h",
+      "title": "Unit H - Python Loops and Functions",
+      "description": "Reuse robot behavior with loops and functions.",
+      "order": 8,
+      "meta": {
+        "icon": "function-square",
+        "tile": "#e8f0fb",
+        "fg": "#2456ad",
+        "short": "Loops & Functions"
+      },
+      "skills": [
+        {
+          "id": "python.loops",
+          "title": "Use Python loops",
+          "description": "Repeat robot motion with for loops.",
+          "challengeIds": [
+            "H1-for-loop-wave",
+            "H2-loop-through-angles"
+          ]
+        },
+        {
+          "id": "python.functions",
+          "title": "Define functions",
+          "description": "Create reusable robot actions.",
+          "challengeIds": [
+            "H3-define-wave",
+            "H4-define-open-close",
+            "H5-function-with-speed",
+            "H6-function-with-angle",
+            "H7-combine-two-functions",
+            "H8-remove-duplicate-code"
+          ]
+        },
+        {
+          "id": "readability.reuse",
+          "title": "Reduce duplicate code",
+          "description": "Make repeated behavior easier to maintain.",
+          "challengeIds": [
+            "H7-combine-two-functions",
+            "H8-remove-duplicate-code"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "unit-i",
+      "title": "Unit I - Debugging and Validation",
+      "description": "Find and fix common robot program mistakes.",
+      "order": 9,
+      "meta": {
+        "icon": "bug",
+        "tile": "#ffece7",
+        "fg": "#d0361c",
+        "short": "Debugging"
+      },
+      "skills": [
+        {
+          "id": "debugging.command_names",
+          "title": "Fix command names",
+          "description": "Correct joint and API names.",
+          "challengeIds": [
+            "I1-wrong-joint-name",
+            "I4-missing-parenthesis"
+          ]
+        },
+        {
+          "id": "debugging.safety",
+          "title": "Fix unsafe code",
+          "description": "Correct unsafe angles, speeds, and starts.",
+          "challengeIds": [
+            "I2-angle-too-high",
+            "I3-speed-too-high",
+            "I5-infinite-loop",
+            "I7-unsafe-start"
+          ]
+        },
+        {
+          "id": "safety.command_limits",
+          "title": "Limit commands",
+          "description": "Keep routines short and finite.",
+          "challengeIds": [
+            "I5-infinite-loop",
+            "I6-too-many-commands"
+          ]
+        },
+        {
+          "id": "safety.home_finish",
+          "title": "Finish safely",
+          "description": "Return the arm to home when required.",
+          "challengeIds": [
+            "I8-unsafe-finish"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "unit-j",
+      "title": "Unit J - Automation Missions",
+      "description": "Solve short pick, place, sorting, and inspection missions.",
+      "order": 10,
+      "meta": {
+        "icon": "factory",
+        "tile": "#e8f5ee",
+        "fg": "#2ba152",
+        "short": "Missions"
+      },
+      "skills": [
+        {
+          "id": "missions.pick_place",
+          "title": "Pick and place",
+          "description": "Combine gripper and pose commands.",
+          "challengeIds": [
+            "J1-pick-up-pose",
+            "J2-drop-off-pose",
+            "J3-pick-and-place",
+            "J8-capstone-mini-factory"
+          ]
+        },
+        {
+          "id": "missions.sorting",
+          "title": "Sort to bins",
+          "description": "Move objects toward left or right bins.",
+          "challengeIds": [
+            "J4-sort-left-bin",
+            "J5-sort-right-bin"
+          ]
+        },
+        {
+          "id": "missions.inspection",
+          "title": "Scan positions",
+          "description": "Move through inspection poses.",
+          "challengeIds": [
+            "J6-inspection-scan",
+            "J8-capstone-mini-factory"
+          ]
+        },
+        {
+          "id": "missions.delivery",
+          "title": "Deliver safely",
+          "description": "Finish a mission in a safe state.",
+          "challengeIds": [
+            "J7-safe-delivery"
+          ]
+        },
+        {
+          "id": "missions.capstone",
+          "title": "Complete a mini factory",
+          "description": "Combine the launch skills in one short mission.",
+          "challengeIds": [
+            "J8-capstone-mini-factory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "unit-k",
+      "title": "Unit K - Coordinated Motion and APIs",
+      "description": "Move several joints together with smooth, coordinated commands.",
+      "order": 11,
+      "meta": {
+        "icon": "orbit",
+        "tile": "#eef2ff",
+        "fg": "#4f46e5",
+        "short": "Coordinated Motion"
+      },
+      "skills": [
+        {
+          "id": "motion.coordinated",
+          "title": "Coordinate joints",
+          "description": "Move more than one joint as a single planned motion.",
+          "challengeIds": [
+            "K1-smooth-salute",
+            "K2-one-call-whole-pose",
+            "K4-timed-scan",
+            "K5-mirror-move",
+            "K6-glide-and-grab",
+            "K7-two-joint-ballet",
+            "K8-grand-bow"
+          ]
+        },
+        {
+          "id": "motion.wrist_control",
+          "title": "Control the wrist",
+          "description": "Combine wrist tilt and rotation into deliberate patterns.",
+          "challengeIds": [
+            "K3-wrist-painter"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "unit-l",
+      "title": "Unit L - Collections and Iteration",
+      "description": "Drive the robot from lists, dictionaries, and well-designed loops.",
+      "order": 12,
+      "meta": {
+        "icon": "layers",
+        "tile": "#ecfdf5",
+        "fg": "#047857",
+        "short": "Collections & Loops"
+      },
+      "skills": [
+        {
+          "id": "python.collections",
+          "title": "Use collections",
+          "description": "Store robot targets in lists and dictionaries.",
+          "challengeIds": [
+            "L1-pose-list-patrol",
+            "L4-enumerate-stations",
+            "L5-pose-dictionary",
+            "L6-min-max-reach",
+            "L7-sum-the-plan",
+            "L10-route-planner"
+          ]
+        },
+        {
+          "id": "python.iteration",
+          "title": "Iterate with power",
+          "description": "Use enumerate, range steps, and built-in helpers.",
+          "challengeIds": [
+            "L1-pose-list-patrol",
+            "L2-nested-sweep",
+            "L4-enumerate-stations",
+            "L6-min-max-reach",
+            "L7-sum-the-plan",
+            "L8-stepped-range"
+          ]
+        },
+        {
+          "id": "python.loop_design",
+          "title": "Design loops",
+          "description": "Choose the right finite loop for the job.",
+          "challengeIds": [
+            "L2-nested-sweep",
+            "L3-counted-while",
+            "L9-refactor-the-copies",
+            "L10-route-planner"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "unit-m",
+      "title": "Unit M - Decisions and Functions",
+      "description": "Let the robot decide with branches, reusable functions, and returned values.",
+      "order": 13,
+      "meta": {
+        "icon": "split",
+        "tile": "#fdf2f8",
+        "fg": "#be185d",
+        "short": "Decisions & Functions"
+      },
+      "skills": [
+        {
+          "id": "python.branching",
+          "title": "Branch with if",
+          "description": "Choose robot actions with if, elif, and else.",
+          "challengeIds": [
+            "M1-if-side-chooser",
+            "M2-range-guard",
+            "M3-face-the-direction",
+            "M5-branch-coverage-sorter",
+            "M9-fix-the-logic",
+            "M10-warehouse-brain"
+          ]
+        },
+        {
+          "id": "python.function_design",
+          "title": "Design functions",
+          "description": "Build reusable functions with parameters and defaults.",
+          "challengeIds": [
+            "M3-face-the-direction",
+            "M4-return-the-angle",
+            "M6-reusable-goto",
+            "M7-default-scan-speed",
+            "M10-warehouse-brain"
+          ]
+        },
+        {
+          "id": "python.return_values",
+          "title": "Return values",
+          "description": "Compute answers that other code can use.",
+          "challengeIds": [
+            "M4-return-the-angle",
+            "M5-branch-coverage-sorter",
+            "M10-warehouse-brain"
+          ]
+        },
+        {
+          "id": "python.input_validation",
+          "title": "Validate inputs",
+          "description": "Guard values before they reach the robot.",
+          "challengeIds": [
+            "M2-range-guard"
+          ]
+        },
+        {
+          "id": "python.telemetry",
+          "title": "Read telemetry",
+          "description": "Report what the robot is actually doing.",
+          "challengeIds": [
+            "M8-telemetry-report"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "unit-n",
+      "title": "Unit N - Robot State and Pose Memory",
+      "description": "Save named poses, read real robot state, and act on it.",
+      "order": 14,
+      "meta": {
+        "icon": "bookmark",
+        "tile": "#fff7ed",
+        "fg": "#c2410c",
+        "short": "Pose Memory"
+      },
+      "skills": [
+        {
+          "id": "motion.named_poses",
+          "title": "Use named poses",
+          "description": "Save poses by name and return to them in one move.",
+          "challengeIds": [
+            "N1-save-and-return",
+            "N2-two-named-poses",
+            "N3-pose-patrol",
+            "N4-missing-pose-debug",
+            "N8-three-station-capstone"
+          ]
+        },
+        {
+          "id": "python.robot_state",
+          "title": "Read robot state",
+          "description": "Use live angles and remembered poses to decide what happens next.",
+          "challengeIds": [
+            "N1-save-and-return",
+            "N3-pose-patrol",
+            "N5-read-the-angles",
+            "N6-patrol-report",
+            "N7-state-based-delivery",
+            "N8-three-station-capstone"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "unit-p",
+      "title": "Unit P - Applied Autonomy Missions",
+      "description": "Run complete simulated warehouse missions with verified pick-ups, deliveries, and budgets.",
+      "order": 15,
+      "meta": {
+        "icon": "warehouse",
+        "tile": "#f0fdfa",
+        "fg": "#0f766e",
+        "short": "Autonomy Missions"
+      },
+      "skills": [
+        {
+          "id": "missions.pick_place_verified",
+          "title": "Verified pick and place",
+          "description": "Prove every grab and release happens at the right pose.",
+          "challengeIds": [
+            "P1-warehouse-shift",
+            "P2-two-crate-relay",
+            "P5-fragile-cargo",
+            "P6-tall-shelf",
+            "P7-precision-handoff"
+          ]
+        },
+        {
+          "id": "missions.autonomy",
+          "title": "Run autonomous routines",
+          "description": "Combine loops, poses, and decisions into full missions.",
+          "challengeIds": [
+            "P2-two-crate-relay",
+            "P3-careful-inspection",
+            "P8-full-cell-capstone"
+          ]
+        },
+        {
+          "id": "missions.efficiency",
+          "title": "Work efficiently",
+          "description": "Finish missions inside command and speed budgets.",
+          "challengeIds": [
+            "P4-night-shift-efficiency",
+            "P5-fragile-cargo",
+            "P8-full-cell-capstone"
+          ]
+        }
+      ]
+    }
+  ]
+}

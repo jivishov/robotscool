@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RobotScool Skills</title>
+  <link rel="icon" type="image/png" href="../assets/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css" integrity="sha384-zaeBlB/vwYsDRSlFajnDd7OydJ0cWk+c2OWybl3eSUf6hW2EbhlCsQPqKr3gkznT" crossorigin="anonymous">
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" integrity="sha384-uTYyvsSSUZeaPhb5RbKlQa0zY/WpX/QHfvg2mczXyBQOpkWPEDy9lczyp+w7SKXu" crossorigin="anonymous"></script>
+  <link rel="stylesheet" href="css/skills.css?v=20260722-auth1">
+  <link rel="stylesheet" href="../simulator/css/arm-preview-3d.css?v=20260611-footerstatus1">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.184.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.184.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body class="skl-page">
+
+  <header class="skl-topbar">
+    <a class="skl-brand" href="#/dashboard" title="RobotScool Skills home">
+      <img class="skl-brand__logo" src="../assets/logo.png" alt="" width="44" height="44">
+      <span class="skl-brand__name">RobotScool <em>Skills</em></span>
+    </a>
+
+    <div class="skl-chips" id="statChips" aria-label="Player stats" hidden>
+      <span class="skl-chip skl-chip--xp" title="Experience points">
+        <i data-lucide="star" aria-hidden="true"></i>
+        <strong id="xpValue">0</strong>&nbsp;XP
+      </span>
+      <span class="skl-chip skl-chip--level" title="Skill level">
+        <i data-lucide="hexagon" aria-hidden="true"></i>
+        Level&nbsp;<strong id="levelValue">1</strong>
+      </span>
+      <span class="skl-chip skl-chip--streak" title="Practice streak">
+        <i data-lucide="flame" aria-hidden="true"></i>
+        <strong id="streakValue">0</strong>&nbsp;Day&nbsp;Streak
+      </span>
+    </div>
+
+    <div class="skl-userbar">
+      <div class="skl-usermenu" id="userMenuHost" hidden>
+        <button class="skl-avatar-chip" id="btnUserMenu" type="button" aria-haspopup="true" aria-expanded="false" title="Profile and pages">
+          <span class="skl-avatar" id="avatarInitial" aria-hidden="true">?</span>
+          <span class="skl-avatar-chip__text">
+            <strong id="avatarName">Student</strong>
+            <small id="avatarLevel">Level 1</small>
+          </span>
+          <i data-lucide="chevron-down" aria-hidden="true"></i>
+        </button>
+        <div class="skl-menu" id="userMenu" hidden>
+          <p class="skl-menu__label">Profiles</p>
+          <div id="menuProfiles"></div>
+          <button class="skl-menu__item" id="btnNewProfile" type="button">
+            <i data-lucide="user-round-plus" aria-hidden="true"></i><span>New profile</span>
+          </button>
+          <p class="skl-menu__label">Account</p>
+          <div id="menuAccount"></div>
+          <p class="skl-menu__label">Other pages</p>
+          <a class="skl-menu__item" href="../index.html"><i data-lucide="layout-dashboard" aria-hidden="true"></i><span>Robot Lab</span></a>
+          <a class="skl-menu__item" href="../python.html"><i data-lucide="braces" aria-hidden="true"></i><span>Python Lab</span></a>
+          <a class="skl-menu__item" href="../python-docs.html"><i data-lucide="book-open" aria-hidden="true"></i><span>Python Docs</span></a>
+          <a class="skl-menu__item" href="../parents.html"><i data-lucide="users" aria-hidden="true"></i><span>Parents Info</span></a>
+        </div>
+      </div>
+      <a class="skl-btn skl-btn--ghost" id="btnParentZone" href="#/parent" hidden>
+        <i data-lucide="users" aria-hidden="true"></i>
+        <span>Parent View</span>
+      </a>
+      <button class="skl-iconbtn" id="btnBell" type="button" title="Notifications" aria-label="Notifications" hidden>
+        <i data-lucide="bell" aria-hidden="true"></i>
+      </button>
+      <button class="skl-iconbtn" id="btnGear" type="button" title="Profiles and settings" aria-label="Profiles and settings" hidden>
+        <i data-lucide="settings" aria-hidden="true"></i>
+      </button>
+    </div>
+  </header>
+
+  <main id="skillsApp" class="skl-main skl-main--solo" aria-live="polite"></main>
+
+  <p id="skillsStatus" class="skl-visually-hidden" role="status" aria-live="polite">Loading Skills...</p>
+
+  <footer class="skl-footer">
+    <span class="skl-footer__note">
+      <i data-lucide="shield-check" aria-hidden="true"></i>
+      Skills mode is simulator-only. No API key, camera, or real robot required.
+    </span>
+    <nav aria-label="Skills footer links">
+      <a href="../privacy.html">Privacy</a>
+      <a href="../parents.html">Parents</a>
+    </nav>
+  </footer>
+
+  <!-- Persistent simulator host: created once, moved into the challenge view
+       when needed. Never destroyed, so the WebGL context is reused. -->
+  <div id="simDock" hidden>
+    <div class="arm-preview-container arm-preview-container--3d skl-armhost">
+      <svg id="skillsArmSvg" viewBox="0 0 310 460" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Robot arm preview fallback"></svg>
+      <div class="arm-preview-3d" data-arm-preview-3d hidden>
+        <div class="arm-preview-3d__viewport" data-arm-preview-3d-viewport aria-label="3D robot arm preview"></div>
+        <div class="arm-preview-3d__toolbar">
+          <span class="arm-preview-3d__status" data-arm-preview-3d-status role="status" aria-live="polite">Loading 3D arm...</span>
+          <button class="arm-preview-3d__reset" type="button" data-arm-preview-3d-camera-lock aria-pressed="false" aria-label="Lock 3D camera" title="Lock 3D camera" hidden>
+            <i data-lucide="mouse-pointer-2" aria-hidden="true"></i>
+            <span>Lock</span>
+          </button>
+          <button class="arm-preview-3d__reset" type="button" data-arm-preview-3d-reset title="Reset 3D camera">
+            <i data-lucide="rotate-ccw" aria-hidden="true"></i>
+            <span>Camera</span>
+          </button>
+        </div>
+      </div>
+      <p class="arm-preview-3d__fallback-status" data-arm-preview-3d-fallback-status role="status" aria-live="polite" hidden></p>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/blockly@12.5.1/blockly.min.js" integrity="sha384-SxxR8fpocVLJMl6kYyBm33uuy9U1yy0gMrMavfyCd3lQRer3qaBMlcVb0VSAfzop" crossorigin="anonymous"></script>
+  <script src="../js/blocks.js"></script>
+  <script src="../js/generators.js"></script>
+  <script src="../js/python-emitter.js?v=20260529-no-uh"></script>
+  <script src="../js/arm-preview.js?v=20260611-3d-preview"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js" integrity="sha384-ZYmwuq4n2gOcNxMSiJ6jyTj+BbIrilr7p6dlq6q5nmSWKmsH9UU4K1qqjycMkfmR" crossorigin="anonymous"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js" integrity="sha384-Xy+2exU6lBoT4OpUOtnQb+cUpn+nlJQEHvRobWVtwz6wIsw4oNoO7xyd/l8rYgMy" crossorigin="anonymous"></script>
+  <script type="module" src="../simulator/js/arm-preview-3d.js?v=20260611-layout-pan1"></script>
+  <script src="js/missionForge/runtime-config.js?v=20260721-forge1"></script>
+  <script type="module" src="js/app.js?v=20260722-auth1"></script>
+</body>
+</html>
