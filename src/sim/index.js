@@ -1,9 +1,10 @@
+import { createOpenArmWorkbench } from './openarm/workbench.js';
 import { loadEngine } from './engine.js';
 import { createWorkbenchView } from './viewport.js';
 import { createSuturingWorkbench } from './suturing/workbench.js';
 export { JOINTS } from './joints.js';
 
-/** The only commands accepted from the lesson layer are bounded, absolute joint targets. */
+/** Share a viewport between the MuJoCo simulator and the two-arm workcells. */
 export async function createSimulation(container, onProgress, onReadings) {
   const engine = await loadEngine(onProgress);
   let view;
@@ -18,7 +19,7 @@ export async function createSimulation(container, onProgress, onReadings) {
     lastMs = performance.now(),
     pending = null;
   const dynamicsCanvas = view.renderer.domElement;
-  let suturing = null;
+  let workcell = null, workcellFactory = null;
   let roverMoving = false;
   let lastReadingMs = -Infinity;
   function cancelCommand() {
@@ -42,7 +43,7 @@ export async function createSimulation(container, onProgress, onReadings) {
         lastReadingMs = now;
       }
     }
-    if (!suturing) view.render(count > 0);
+    if (!workcell) view.render(count > 0);
     if (work === 0 && pending) {
       if (roverMoving) {
         engine.finishRover();
@@ -56,11 +57,11 @@ export async function createSimulation(container, onProgress, onReadings) {
   }
   frameId = requestAnimationFrame(animate);
   function requireDynamics() {
-    if (suturing) throw new Error('Use a practice-pad command in Suturing Lab.');
+    if (workcell) throw new Error('Use the commands for this workcell.');
   }
-  function requireSuturing() {
-    if (!suturing) throw new Error('Open a Suturing Lab practice pad first.');
-    return suturing;
+  function requireWorkcell() {
+    if (!workcell) throw new Error('Open a two-arm workcell first.');
+    return workcell;
   }
   function setJoint(name, value) {
     requireDynamics();
@@ -77,7 +78,7 @@ export async function createSimulation(container, onProgress, onReadings) {
     });
   }
   function reset(armOnly = false) {
-    if (suturing) return suturing.reset();
+    if (workcell) return workcell.reset();
     // An invalid arm-only retry must leave an existing rover drive running.
     if (armOnly) engine.resetArm();
     else engine.reset();
@@ -91,12 +92,16 @@ export async function createSimulation(container, onProgress, onReadings) {
   }
   return {
     version: engine.version,
-    getState: () => suturing ? suturing.state() : engine.state(),
-    runSuturing: (source) => requireSuturing().run(source),
-    stopSuturing: () => requireSuturing().stop(),
-    setSuturingSpeed: (speed) => requireSuturing().setSpeed(speed),
-    suturingTargets: (marker) => requireSuturing().setTargets(marker),
-    whenViewReady: () => suturing?.ready ?? Promise.resolve(),
+    getState: () => workcell ? workcell.state() : engine.state(),
+    runWorkcell: (source) => requireWorkcell().run(source),
+    stopWorkcell: () => requireWorkcell().stop(),
+    setWorkcellSpeed: (speed) => requireWorkcell().setSpeed(speed),
+    // Preserve the standalone Suturing Lab API.
+    runSuturing: (source) => requireWorkcell().run(source),
+    stopSuturing: () => requireWorkcell().stop(),
+    setSuturingSpeed: (speed) => requireWorkcell().setSpeed(speed),
+    suturingTargets: (marker) => requireWorkcell().setTargets(marker),
+    whenViewReady: () => workcell?.ready ?? Promise.resolve(),
     setJoint,
     settle,
     reset: () => reset(),
@@ -125,26 +130,26 @@ export async function createSimulation(container, onProgress, onReadings) {
       return settle();
     },
     setView(name) {
-      if (suturing) suturing.setView(name);
+      if (workcell) workcell.setView(name);
       else view.setView(name);
     },
     setMission(options = {}) {
       if (typeof options === 'string') options = { cargo: options === 'transfer' };
-      if (options?.setting === 'suturing') {
-        if (!suturing) {
+      const factory = options?.openarm ? createOpenArmWorkbench
+        : options?.setting === 'suturing' ? createSuturingWorkbench : null;
+      if (factory !== workcellFactory) {
+        workcell?.dispose();
+        workcell = workcellFactory = null;
+        if (factory) {
           cancelCommand();
           work = 0;
           roverMoving = false;
-          suturing = createSuturingWorkbench(container, onReadings);
+          workcell = factory(container, onReadings);
+          workcellFactory = factory;
           dynamicsCanvas.remove();
-        }
-        return suturing.configure(options);
+        } else container.prepend(dynamicsCanvas);
       }
-      if (suturing) {
-        suturing.dispose();
-        suturing = null;
-        container.prepend(dynamicsCanvas);
-      }
+      if (workcell) return workcell.configure(options);
       engine.configure(options ?? {});
       view.setGuide(options ?? {});
       return reset();
@@ -152,7 +157,7 @@ export async function createSimulation(container, onProgress, onReadings) {
     dispose() {
       cancelAnimationFrame(frameId);
       cancelCommand();
-      suturing?.dispose();
+      workcell?.dispose();
       view.dispose();
       engine.dispose();
     },

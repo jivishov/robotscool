@@ -116,3 +116,23 @@
 .editor-actions:has(.stitch-pace:not([hidden])) { flex-wrap:wrap; gap:6px 12px; }
 .stitch-pace:not([hidden]) { display:inline-flex; align-items:center; gap:4px; margin-inline-start:auto; color:#50475b; font-size:13px; }
 .stitch-pace select { min-height:26px; padding:2px 3px; border:1px solid #a49aae; border-radius:4px; color:#372e45; background:#fffaf2; font:inherit; }
+
+/* The paired OpenArm exercises use the same editor, arm bar and log in both series. */
+[data-openarm] .orbit-note, [data-openarm] .mission-dial { display:none; }
+[data-openarm] .model-tag { padding:6px 9px; }
+[data-openarm] .camera-tools { margin-left:auto; }
+[data-openarm][data-series=mars] .suture-dock { background:#352831; border-color:#906e61; }
+[data-openarm][data-series=mars] .suture-lab-tools button { background:#574149; border-color:#96756d; }
+.openarm-view { position:absolute; inset:0; overflow:hidden; }
+.openarm-marker {
+  position:absolute; z-index:1; width:23px; height:23px; border-radius:50%;
+  transform:translate(-50%,-50%); border:2px solid #ffda90; pointer-events:none;
+  box-shadow:0 0 0 1px #241c18aa,inset 0 0 0 1px #241c18bb;
+}
+.openarm-marker[data-arm=left] { border-color:#ffaf78; }
+.openarm-marker[data-arm=right] { border-color:#77efdd; }
+.openarm-marker span {
+  position:absolute; left:50%; bottom:calc(100% + 6px); transform:translateX(-50%);
+  white-space:nowrap; padding:4px 7px; border-radius:5px; background:#181d24e6;
+  color:#fff9ea; font:600 12px/1.2 var(--display);
+}

@@ -5,6 +5,8 @@ import { SUTURING_MISSIONS, SUTURING_PATTERNS, checkSuturingMission } from '../s
 import { createEngine } from '../src/sim/suturing/engine.js';
 import { lessonPrograms } from './suturing-programs.js';
 
+const padLessons = SUTURING_MISSIONS.slice(0, 7);
+
 function makeWorkcell(options = {}) {
   let elapsed = 0;
   return createEngine({ speed: 12, frame: async () => (elapsed += 20), ...options });
@@ -16,23 +18,32 @@ async function attempt(mission, source, answer, engine = makeWorkcell()) {
   return { suturing, ...checkSuturingMission(mission.id, { state: { suturing }, answer }) };
 }
 
-test('the seven standalone lessons retain their starters, pattern targets and independent rubric dimensions', () => {
-  assert.deepEqual(SUTURING_MISSIONS.map(m => m.id), Object.keys(lessonPrograms));
-  assert.deepEqual(SUTURING_MISSIONS.map(m => m.scene.targets), ['ready', 'ready', 'handoff', 'none', 'none', 'none', 'handoff']);
-  assert.deepEqual(SUTURING_PATTERNS.map(p => p.id), ['separate', 'continuous', 'crossed']);
+test('the original pad lessons lead into two OpenArm lessons on the same map', () => {
+  assert.equal(SUTURING_MISSIONS.length, 9);
+  assert.deepEqual(SUTURING_MISSIONS.slice(7).map(m => m.scene.openarm), ['interrupted', 'mattress']);
   for (const m of SUTURING_MISSIONS) {
+    assert.equal(m.scene.setting, 'suturing');
+    assert.equal(m.mode, 'python');
     assert.equal(m.hints.length, 3);
     assert.equal(m.goals.length, m.rubrics.length);
-    // The independent challenge intentionally starts with a blank exercise.
-    if (m.id !== 'challenge') assert.ok(compileProgram(m.starter, 'suturing').commands.length > 0);
     assert.equal(checkSuturingMission(m.id).passed, false);
   }
-  const finale = SUTURING_MISSIONS.at(-1);
+});
+
+test('the seven standalone lessons retain their starters, pattern targets and independent rubric dimensions', () => {
+  assert.deepEqual(padLessons.map(m => m.id), Object.keys(lessonPrograms));
+  assert.deepEqual(padLessons.map(m => m.scene.targets), ['ready', 'ready', 'handoff', 'none', 'none', 'none', 'handoff']);
+  assert.deepEqual(SUTURING_PATTERNS.map(p => p.id), ['separate', 'continuous', 'crossed']);
+  for (const m of padLessons) {
+    // The independent challenge intentionally starts with a blank exercise.
+    if (m.id !== 'challenge') assert.ok(compileProgram(m.starter, 'suturing').commands.length > 0);
+  }
+  const finale = padLessons.at(-1);
   assert.deepEqual(finale.rubrics, ['recognition', 'construction', 'coordination', 'coordination']);
   assert.deepEqual(finale.targetPaths, [['A2', 'B3'], ['A3', 'B2']]);
 });
 
-for (const mission of SUTURING_MISSIONS) {
+for (const mission of padLessons) {
   test('the port runs and checks the standalone ' + mission.id + ' programs', async () => {
     const fixture = lessonPrograms[mission.id];
     const engine = makeWorkcell();
@@ -47,8 +58,8 @@ for (const mission of SUTURING_MISSIONS) {
   });
 }
 
-test('the finale separates recognition, thread geometry and coordinated handling', async () => {
-  const m = SUTURING_MISSIONS.at(-1);
+test('the original challenge separates recognition, thread geometry and coordinated handling', async () => {
+  const m = padLessons.at(-1);
   const p = lessonPrograms.challenge;
   for (const [code, answer, expected] of [
     [p.correct, p.wrongChoice, [false, true, true, true]],

@@ -72,7 +72,7 @@ def main():
         page.locator('[data-action="series"]').tap()
         page.get_by_role('dialog').locator('[data-series-choice="mars"]').tap()
         stations = page.locator('[data-mission-index]')
-        expect(stations).to_have_count(8)
+        expect(stations).to_have_count(10)
         assert stations.evaluate_all("""cards => cards.every(card => {
             const r = card.getBoundingClientRect();
             return r.left >= 0 && r.right <= innerWidth;

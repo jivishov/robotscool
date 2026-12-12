@@ -1,3 +1,5 @@
+import { OPENARM_MARS } from './openarm.js';
+
 // The control room, station, and rover in this adventure are fictional.
 export const MARS_MISSIONS = [
   {
@@ -112,14 +114,15 @@ export const MARS_MISSIONS = [
     starter: 'dock = -66\n# Approach pad B with the jaw open\n# Pick up the capsule\n# Carry it high and release on A', joints: ['base', 'shoulder', 'gripper'], targets: {base: -35}, scene: {setting: 'mars', chapter: 8, cargo: true, route: 'return'},
     reference: [['arm.shoulder(dock - 16)', 'Use the higher clearance for either turn.'], ['arm.shoulder(dock)', 'Return to pad height.'], ['arm.gripper(54)', 'Release after lowering the sample.']],
     success: 'Core ready for pickup. Your wheels reached Return Gate, and your arm set the capsule on the dock. Over to Pip.'
-  }
+  },
+  ...OPENARM_MARS,
 ];
 
 export const MARS_SERIES = {
   id: 'mars', title: 'Mars Relay',
-  summary: 'Drive a rover across eight Mars science sites and prepare a rock core for pickup.',
-  intro: 'You’re Kite at a fictional Houston Mission Control. A storm cut Ember Station’s sample run short. Drive your survey rover across eight sites and use its arm at each stop. Pip has one pickup left at Return Gate.',
-  endingTitle: 'Sample aboard',
-  ending: 'Pip radios from Return Gate. “One rock core, ready for home.” From Whisper Dish to the final dock, your rover made every stop. Houston closes the interrupted sample run.',
+  summary: 'Drive a rover across eight sites, then use two OpenArm robots to collect basalt and deploy a sensor.',
+  intro: 'You’re Kite at a fictional Houston Mission Control. A storm cut Ember Station’s sample run short. Drive your survey rover across eight sites and use its arm at each stop. Meet Pip at Return Gate, then switch to a pair of OpenArm robots for two field tasks.',
+  endingTitle: 'Station online',
+  ending: 'Pip radios from Return Gate. “Core aboard, basalt sealed. We’re listening for marsquakes.” Your rover made every stop, and the two arms placed the seismometer together.',
   missions: MARS_MISSIONS
 };

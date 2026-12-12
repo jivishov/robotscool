@@ -2,7 +2,29 @@
 
 The learner suites open the production workbench, move native sliders and enter programs through the Python editor. Each starts in an empty Chromium profile. The tests record which requests load WebAssembly, whether any program submission makes a network request, failed HTTP responses and uncaught browser errors.
 
-## Guided curved-needle workshop
+## Bimanual OpenArm additions
+
+The 35-mission build has 57 learner files. A second Vite build reproduced them byte for byte. The SHA-256 of the HTML entry is `91b3ebb998b2f365f9779c89bacf953fa7a468f93de64098174df6ba643fa46a`. The Node suite passed 122 checks, including the original missions and migration from the previous course lengths. Run `node --test --test-isolation=none tests/*.test.mjs` to list each check separately.
+
+`tests/browser_openarm.py` starts with the 8 rover chapters and 7 SO-101 pad lessons marked complete in a fresh browser profile. It opens the next unlocked chapters through the map, stops playback, tries incomplete and invalid code, reloads saved drafts, checks the run log, solves all four lessons, verifies both endings and revisits each original workbench. Returning from OpenArm to a rover chapter once displayed empty joint targets. Reopening the six-guide pad could send its first readings to the previous stitch diagram. The new walkthrough checks that both original simulators return to a live state before reloading the saved OpenArm programs.
+
+| Mission | Motion and grading checks |
+| --- | --- |
+| Sample return | Left stays on the handle. Right holds the basalt until release, the sample falls into the liner, and the tool follows the moving lid tab. |
+| Seismic station | Both handles stay a fixed distance apart. The instrument lands before the grippers release it. |
+| Interrupted stitch | The curved needle emerges before the second jaw takes it. The rest supports the needle before the arms tighten the strand. |
+| Mattress stitch | The receiving arm becomes the driver. The return path appears only after the second pass. Both passes share one strand. |
+
+The wider Home view keeps both wrist housings visible. Close-up frames the task. All four lessons ran at normal animation settings with playback speed set to 2×. The teaching panel and page fit at 1440 × 900, 1366 × 600 and 1280 × 650. At 390 × 844 the page scrolls vertically with no horizontal overflow. The four-series map suite checked 160 combinations of progress, viewport, zoom and owner controls. At 1366 × 600 both expanded maps use five columns, with their completed grids spanning y = 224–523. The original two eight-mission maps retain four columns.
+
+With the production build served on port 3000, run the following checks in Chromium.
+
+```sh
+python tests/browser_openarm.py --url http://127.0.0.1:3000/
+python tests/browser_openarm.py --url http://127.0.0.1:3000/ --no-webgl
+```
+
+## Earlier guided curved-needle workshop
 
 The release candidate’s HTML entry has SHA-256 `dbd1a0ec8411ba2717ceb82a4c081a1065fd66a204efe128a7e6c120cc312116`. A clean offline install and build reproduced all 51 learner files. All 93 automated tests passed with none skipped.
 

@@ -615,7 +615,7 @@ dialog .icon-button:focus-visible{outline:3px solid currentColor;outline-offset:
 
 /* Course selection and saved progress stay together in the existing masthead. */
 .series-progress{margin-left:auto;display:flex;align-items:center;gap:16px;min-width:0}
-.series-progress .course-progress{margin-left:0;width:139px}
+.series-progress .course-progress{margin-left:0;width:139px;flex-shrink:1;min-width:max-content}
 .series-trigger{display:inline-flex;align-items:center;gap:7px;border:1px solid #7e8aa5;border-radius:7px;background:#293756;color:#fffbe8;padding:7px 10px;line-height:1.1;white-space:nowrap}
 .series-trigger-caption{font-size:11px;color:#e2e6f0}
 .series-trigger strong{font:680 15px/1.15 var(--display)}
@@ -658,6 +658,9 @@ dialog .icon-button:focus-visible{outline:3px solid currentColor;outline-offset:
 [data-series=mars] .mission-complete .mission-banner{background:#385f57}
 [data-series=mars] .readouts{background:#382d40;border-color:#72536a}
 [data-series=mars] .readout-list>div{border-color:#745e70}
+@media(min-width:961px) and (max-width:1000px){
+  .header-inner{gap:12px}
+}
 @media(max-width:960px){
   .series-progress{gap:9px}
   .series-progress .course-progress{width:67px}
@@ -669,8 +672,12 @@ dialog .icon-button:focus-visible{outline:3px solid currentColor;outline-offset:
 }
 @media(max-width:720px){
   .series-progress .course-progress{width:31px}
+  .series-progress .progress-caption b{word-spacing:-.5em}
   .series-trigger-caption{display:none}
   .series-progress{gap:5px}
+}
+@media(min-width:651px) and (max-width:700px){
+  .header-inner{gap:5px;padding-inline:10px}
 }
 @media(max-width:540px){
   .header-inner{gap:5px;padding-inline:7px}

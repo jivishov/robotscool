@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { MISSIONS, MARS_SERIES } from '../src/learning/missions.js';
+import { MEDICAL_SERIES } from '../src/learning/medical.js';
+import { SUTURING_SERIES } from '../src/learning/suturing.js';
 import { createProgressStore, LEGACY_KEY, MAX_DRAFT } from '../src/progress.js';
 
 const course = (id, ids) => ({id, missions: ids.map(id => ({id}))});
@@ -184,4 +187,39 @@ test('storage events include v5 writes and storage clearing; later legacy update
   store.complete('field', 0);
   disk.clear();
   assert.deepEqual(store.read().courses.field, first);
+});
+
+test('existing v2 saves unlock the next OpenArm lesson while preserving earlier work', () => {
+  const disk = localStore();
+  const courses = [{id: 'field', missions: MISSIONS}, MARS_SERIES, MEDICAL_SERIES, SUTURING_SERIES];
+  const ids = courses.flatMap(c => c.missions.map(m => m.id));
+  assert.equal(ids.length, 35);
+  assert.equal(new Set(ids).size, ids.length);
+  // Use the previous release's disk keys, independent of the current catalog.
+  const original = {
+    mars: ['mars-carrier', 'mars-horizon', 'mars-seal', 'mars-fan', 'mars-clearance', 'mars-lift', 'mars-interlock', 'mars-return'],
+    suturing: ['orient', 'parallel', 'exchange', 'separate', 'continuous', 'debug', 'challenge'],
+  };
+  for (const [id, missions] of Object.entries(original)) {
+    const key = 'robotscool.progress.v2:course:' + id + ':';
+    for (const mission of missions) disk.setItem(key + 'done:' + mission, '1');
+    disk.setItem(key + 'current', missions.at(-1));
+    disk.setItem(key + 'draft:' + missions.at(-1), '# ' + id + ' draft');
+  }
+  disk.setItem('robotscool.progress.v2:course:suturing:answer:challenge', 'crossed');
+  const store = createProgressStore(courses, disk);
+  assert.equal(store.answer('suturing', 6), 'crossed');
+  for (const [id, missions] of Object.entries(original)) {
+    const next = missions.length;
+    assert.deepEqual(store.read().courses[id], {current: next - 1, completed: missions.map((_, i) => i)});
+    assert.equal(store.draft(id, next - 1), '# ' + id + ' draft');
+    assert.equal(store.draft(id, next), null);
+    assert.equal(store.select(id, next + 1), false);
+    assert.equal(store.select(id, next), true);
+    assert.equal(store.complete(id, next), true);
+    assert.equal(store.select(id, next + 1), true);
+    const restored = createProgressStore(courses, disk);
+    assert.equal(restored.read().courses[id].current, next + 1);
+    assert.equal(restored.draft(id, next - 1), '# ' + id + ' draft');
+  }
 });

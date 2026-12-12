@@ -1,5 +1,12 @@
 // Original embroidered landmarks for the fictional Ember Station expedition.
 const cream = '#fff3d3', clay = '#ef936b', rust = '#c76651', plum = '#533a55', sky = '#a1c5c5'
+const seismometer = `<path d="M32 56l-6 8m36-8 6 8m-21-4v10" stroke-width="4"/>
+  <path d="M32 51H20v-8m42 8h12v-8" stroke-width="3.5"/>
+  <path d="M28 42v12c0 10 38 10 38 0V42Z" fill="#f5b859"/>
+  <path d="M34 48v9m8-8v10m10-10v10m8-11v9" stroke="#ac6934" stroke-width="1.8"/>
+  <ellipse cx="47" cy="42" rx="19" ry="7" fill="${cream}"/>
+  <ellipse cx="47" cy="42" rx="10" ry="3.5" fill="${plum}"/>
+  <g fill="${clay}"><rect x="17" y="39" width="6" height="9" rx="2"/><rect x="71" y="39" width="6" height="9" rx="2"/></g>`
 export const marsPatches = {
   'mars-carrier': {
     shape:'orbit', color:'#efa17f',
@@ -65,6 +72,21 @@ export const marsPatches = {
       <g fill="${plum}" stroke="${cream}" stroke-width="2"><circle cx="27" cy="58" r="5"/><circle cx="41" cy="63" r="5"/><circle cx="59" cy="59" r="5"/></g>
       <path d="m20 28 11-4m-9 9 8-3" fill="none" stroke-width="2"/>`,
   },
+  'mars-openarm-sample': {
+    shape:'seal', color:'#e7af95',
+    art:`<ellipse cx="44" cy="66" rx="23" ry="4" fill="#bd7c70" stroke="none"/>
+      <path d="M25 42v18c0 9 36 9 36 0V42Z" fill="${cream}"/>
+      <path d="M25 46v8c0 8 36 8 36 0v-8" fill="${clay}"/>
+      <ellipse cx="43" cy="42" rx="18" ry="6" fill="${plum}" stroke="${cream}" stroke-width="3"/>
+      <path d="m36 30 4-9 10-2 6 8-5 9-10-1Z" fill="${rust}"/>
+      <path d="m40 23 4 4 7-2" stroke="#ffd094" stroke-width="1.8"/>
+      <path d="m65 19-8 6 3 7 7-3 4 5-10 6-6-6" fill="${sky}"/>
+      <path d="M24 49h-5v9h7" stroke-width="3.3"/><path d="M69 46v12m-5-5 5 5 5-5" stroke-width="2.6"/>`,
+  },
+  'mars-openarm-sensor': {
+    shape:'pennant', color:'#a5cecf',
+    art:`<path d="M20 29h11l4-5 5 10 7-17 6 16 5-8 4 4h12" stroke="${plum}" stroke-width="3.1"/>` + seismometer,
+  },
 }
 
 // The orbital track and rover view recur in the series picker and story page.
@@ -78,6 +100,11 @@ export function relayLandscape(landed = false) {
     <path d="M0 128q79-41 151-18t144-5q41-14 85-7v52H0Z" fill="#efab7c"/>
     <path d="M0 140q66-33 123-20m29 13q34 10 57 6m68-21 24-6" stroke="#bc7c65" stroke-width="2" fill="none"/>
     <path d="M0 150q57-29 106-24t94 19" fill="#c77e65"/>
+    ${landed ? `<g transform="translate(171 64)" stroke="#362d3e" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+      <ellipse cx="47" cy="65" rx="28" ry="9" fill="#b77263" stroke="${cream}"/>
+      ${seismometer}
+      <circle cx="47" cy="42" r="2.5" fill="#a5ee99" stroke="none"/>
+    </g>` : ''}
     <g transform="translate(257 82)" stroke="#362d3e" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
       <path d="m19 35-19 8m34-5-13 6" stroke="#9e6b61" opacity=".8"/>
       <path d="m14 22 25-11 26 8-24 13Z" fill="#fff0d0"/><path d="m14 22 27 10 24-13-4 13-20 10-25-9Z" fill="#82a5a2"/>

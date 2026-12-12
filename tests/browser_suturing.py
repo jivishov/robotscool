@@ -47,7 +47,7 @@ def checkpoint_states(page):
 
 def check_count(page, count):
     expect(page.get_by_role('progressbar')).to_have_attribute('aria-valuenow', str(count))
-    expect(page.get_by_role('progressbar')).to_have_attribute('aria-valuemax', '7')
+    expect(page.get_by_role('progressbar')).to_have_attribute('aria-valuemax', '9')
 
 
 def graph(page, side):
@@ -200,8 +200,9 @@ def exercise_suturing(page: Page, output: Path):
     photograph(page, output / 'four-series.png')
     page.get_by_role('dialog').locator('[data-series-choice=suturing]').press('Enter')
     expect(page.locator('[data-map-title]')).to_be_focused()
-    expect(page.locator('[data-mission-index]')).to_have_count(7)
-    expect(page.locator('[data-status=locked]')).to_have_count(6)
+    expect(page.locator('[data-page-summary]')).to_contain_text('OpenArm')
+    expect(page.locator('[data-mission-index]')).to_have_count(9)
+    expect(page.locator('[data-status=locked]')).to_have_count(8)
     photograph(page, output / 'suturing-map.png')
     resume_series(page)
     expect(page.locator('[data-mission-title]')).to_have_text('Meet the two arms')
@@ -273,13 +274,21 @@ def exercise_suturing(page: Page, output: Path):
     (output / 'workbench-layouts.json').write_text(json.dumps(layouts, indent=2) + '\n')
     (output / 'observed-goals.json').write_text(json.dumps(results, indent=2) + '\n')
     action(page, 'next').press('Enter')
-    expect(page.locator('[data-series-ending]')).to_be_visible()
+    expect(page.locator('[data-mission-title]')).to_have_text('Interrupted stitch')
+    expect(action(page, 'run')).to_be_enabled(timeout=90_000)
+    action(page, 'map').press('Enter')
+    expect(page.locator('[data-series-ending]')).to_be_hidden()
     expect(page.locator('[data-status=complete]')).to_have_count(7)
-    photograph(page, output / 'suturing-ending.png')
-    # All other maps, their original lengths and their workbenches remain available.
-    for series, first_title in [('mars', 'Find the carrier'), ('medical', 'Open the lab'), ('field', 'First contact')]:
+    expect(page.locator('[data-mission-index="7"]')).to_have_attribute('data-status', 'current')
+    expect(page.locator('[data-mission-index="8"]')).to_be_disabled()
+    photograph(page, output / 'suturing-openarm-unlocked.png')
+    page.locator('[data-mission-index="6"]').press('Enter')
+    expect(page.locator('[data-mission-title]')).to_have_text('Read a new pad layout')
+    # All other maps and their workbenches remain available.
+    for series, total, first_title in [('mars', 10, 'Find the carrier'), ('medical', 8, 'Open the lab'),
+                                       ('field', 8, 'First contact')]:
         select_series(page, series)
-        expect(page.locator('[data-mission-index]')).to_have_count(8)
+        expect(page.locator('[data-mission-index]')).to_have_count(total)
         expect(page.locator('[data-status=complete]')).to_have_count(0)
         resume_series(page)
         expect(page.locator('[data-mission-title]')).to_have_text(first_title)

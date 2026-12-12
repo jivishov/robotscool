@@ -1,3 +1,4 @@
+import { OPENARM_SUTURING, checkOpenArmMission } from './openarm.js';
 import { lessons, padMap, patternCatalog } from './suturing-lessons.js';
 
 export { padMap as SUTURING_PAD_MAP, patternCatalog as SUTURING_PATTERNS };
@@ -71,20 +72,21 @@ export const SUTURING_MISSIONS = lessons.map(lesson => ({
     ? 'recognition' : domain === 'motion' ? 'coordination' : 'construction'),
   reference: guidance[lesson.id].reference,
   success: guidance[lesson.id].success
-}));
+})).concat(OPENARM_SUTURING);
 
 export const SUTURING_SERIES = {
   id: 'suturing', title: 'Suturing Lab',
   summary: 'Team up two arms to guide a curved needle through a split practice pad.',
-  intro: 'One arm guides the needle under the seam. The other catches it and draws the thread through. Write the code for three stitch patterns on a synthetic pad.',
-  endingTitle: 'Pattern matched',
-  ending: 'You passed the needle, drew two diagonal stitches and clipped each strand. The two bridges cross above the seam.',
+  intro: 'One arm guides the needle under the seam. The other catches it and draws the thread through. Practice three patterns on a synthetic pad, then guide two OpenArm robots through an interrupted stitch and a mattress stitch.',
+  endingTitle: 'Two passes, one knot',
+  ending: 'You guided the needle across the practice pad and back. The arms traded roles, parked the needle and tightened the two ends together.',
   missions: SUTURING_MISSIONS
 };
 
 export function checkSuturingMission(id, { state, answer = null } = {}) {
   const mission = SUTURING_MISSIONS.find(item => item.id === id);
   if (!mission) throw new RangeError('Unknown suturing mission: ' + id);
+  if (mission.scene.openarm) return checkOpenArmMission(id, { state });
   const workcell = state?.suturing;
   const checks = workcell ? mission.assess(workcell, answer) : [];
   const criteria = mission.goals.map((label, index) => ({

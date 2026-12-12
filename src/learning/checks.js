@@ -1,3 +1,4 @@
+import { checkOpenArmMission } from './openarm.js';
 import { MISSIONS, MARS_MISSIONS } from './missions.js';
 import { atTargetAngle } from '../sim/joints.js';
 import { DOCK_TOLERANCE, ROUTES, isDocked, signedDegrees } from '../sim/routes.js';
@@ -133,6 +134,7 @@ function arrival(route, rover) {
 export function checkMission(id, context = {}) {
   const mission = MISSIONS.find(m => m.id === id) ?? MARS_MISSIONS.find(m => m.id === id);
   if (!mission) throw new RangeError('Unknown mission: ' + id);
+  if (mission.scene.openarm) return checkOpenArmMission(id, context);
   const rows = measuredRows(context.program, context.trace);
   if (mission.scene.setting !== 'mars') return armResult(mission, context, rows);
   const leg = ROUTES[mission.scene.chapter - 1];

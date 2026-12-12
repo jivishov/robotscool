@@ -41,31 +41,34 @@ export const sutureDialog = `<dialog class="suture-dialog" aria-labelledby="sutu
 // A route alternates between a needle pass under the pad and a surface link.
 // In the close-up diagrams the clipped bridge is drawn just above the dashed
 // route so both layers remain legible when they share the same endpoints.
-function diagram(routes, name) {
-  const guides = Object.entries(SUTURING_PAD_MAP).map(([site, [x, y]]) => {
+function diagram(routes, name, guidesMap = SUTURING_PAD_MAP) {
+  const guides = Object.entries(guidesMap).map(([site, [x, y]]) => {
     const left = site.startsWith('A')
     return `<text x="${x + (left ? -8 : 8)}" y="${y + 3.4}" text-anchor="${left ? 'end' : 'start'}">${site}</text><circle cx="${x}" cy="${y}" r="3.6"/>`
   }).join('')
-  const strands = routes.filter(route => route.sites.length).map(({sites, linkCount, clipped}) => {
-    const points = sites.map(site => SUTURING_PAD_MAP[site])
+  const strands = routes.filter(route => route.sites.length).map(({sites, linkCount, clipped, tied}) => {
+    const points = sites.map(site => guidesMap[site])
     const trace = '<polyline data-sites="' + sites.join(' ') + '" points="' + points.map(p => p.join(',')).join(' ') + '"/>'
     let surface = ''
     for (let i = 0; i < linkCount; i++) {
       surface += '<path class="on-pad" d="M' + points[2 * i + 1] + 'L' + points[2 * i + 2] + '"/>'
     }
-    if (clipped && points.length === 2) {
+    if ((clipped || tied) && points.length === 2) {
       const [[x1,y1], [x2,y2]] = points
       surface += '<path class="on-pad" d="M' + x1 + ',' + y1 + 'Q' + (x1+x2)/2 + ',' + ((y1+y2)/2-13) + ' ' + x2 + ',' + y2 + '"/>'
+    }
+    if (tied && points.length === 4) {
+      surface += '<path class="on-pad" d="M' + points[3] + 'L' + points[0] + '"/>'
     }
     return trace + surface
   }).join('')
   const attached = [...new Set(routes.flatMap(route => route.sites))].map(site => {
-    const [x,y] = SUTURING_PAD_MAP[site]
+    const [x,y] = guidesMap[site]
     return `<circle class="attached-guide" cx="${x}" cy="${y}" r="3.2"/>`
   }).join('')
-  const description = routes.map(({sites, linkCount, clipped}) => {
+  const description = routes.map(({sites, linkCount, clipped, tied}) => {
     const arcs = sites.filter((_, i) => i % 2 === 0).map((entry, i) => entry + ' to ' + sites[2*i + 1])
-    const upper = clipped ? 'clipped bridge' : (linkCount + ' surface links')
+    const upper = tied ? 'tied strand' : clipped ? 'clipped bridge' : (linkCount + ' surface links')
     return arcs.join(', ') + ' under pad, ' + upper
   }).join('; ') || 'no drawn passes'
   return `<svg class="peg-diagram" viewBox="-7 1 114 78" role="img" aria-label="${escapeText(name + ', ' + description)}" focusable="false"><path class="pad-seam" d="M50 2v77"/>${guides}${strands}${attached}</svg>`
@@ -74,6 +77,23 @@ function diagram(routes, name) {
 const targetRoutes = paths => paths.map(sites => ({
   sites, linkCount: sites.length / 2 - 1, clipped: sites.length === 2,
 }))
+
+// OpenArm pads have one or two rows. Use the same A/B convention as the
+// six-guide trainer, but draw only the guides actually on this fixture.
+function openArmGuides(mission) {
+  if (!mission.scene?.openarm) return SUTURING_PAD_MAP
+  return mission.targetPaths[0].length === 2
+    ? {A1:[24,40], B1:[76,40]}
+    : {A1:[24,22], B1:[76,22], A2:[24,58], B2:[76,58]}
+}
+
+function openArmRoutes(cell, mission) {
+  if (!cell) return []
+  const done = cell.mission.steps.slice(0, cell.step)
+  const count = done.filter(step => step.kind === 'pull').length
+  const sites = mission.targetPaths[0].slice(0, count * 2)
+  return count ? [{sites, linkCount: count - 1, tied: done.at(-1).kind === 'tie'}] : []
+}
 
 function observedRoutes(strands) {
   return strands.map(strand => {
@@ -103,7 +123,7 @@ function describeEvent(event) {
     case 'capture': return cap(event.receiver || event.arm) + ' caught the emerged needle.'
     case 'draw': return cap(event.receiver || event.arm) + ' drew the thread through.'
     case 'finish': return 'Clipped strand ' + (event.strand + 1) + ' · ' + (event.sites || []).join(' → ')
-    case 'blocked': return event.message
+    case 'openarm': case 'blocked': return event.message
     case 'complete': return 'Program finished.'
     case 'stop': case 'stopped': return 'Program stopped.'
     default: return cap(event.type)
@@ -140,7 +160,7 @@ export function mountSuturing(root, handlers) {
     const content = $('[data-suture-content]')
     content.innerHTML = events.length ? '<ol class="suture-log">' + events.map(event =>
       '<li><b>Line ' + (Number(event.line) || 1) + '</b><span>' + escapeText(describeEvent(event)) + '</span></li>').join('') + '</ol>' :
-      '<p>Run a program to see the arm moves, needle passes and clipped strands.</p>'
+      '<p>Run a program to see what the arms did on each line.</p>'
   }
   function openReference(title) {
     currentDialog = title
@@ -165,6 +185,12 @@ export function mountSuturing(root, handlers) {
     snapshot = value
     if (dock.hidden || !activeMission) return
     for (const {side, site, role} of arms) {
+      if (activeMission.scene?.openarm) {
+        const pose = snapshot?.poses?.[side]
+        text(site, pose?.holding || 'Open')
+        text(role, '')
+        continue
+      }
       const arm = snapshot?.arms?.[side]
       text(site, arm?.moving ? 'Moving' : cap(arm?.site || (arm ? 'free pose' : '')))
       text(role, snapshot?.holder ? (side === snapshot.holder ? 'Needle' : 'Receiver') : '')
@@ -173,13 +199,17 @@ export function mountSuturing(root, handlers) {
     if (!inspection.hidden) {
       const pass = snapshot?.passage
       phase.dataset.stage = pass?.stage || 'idle'
-      text(phase, passageLabel(pass, snapshot?.shuttle?.tip))
+      const step = snapshot?.mission?.steps?.[snapshot.step]
+      text(phase, activeMission.scene?.openarm
+        ? (step ? step.action : 'Knot secured')
+        : passageLabel(pass, snapshot?.shuttle?.tip))
       const strands = snapshot?.strands || []
-      const routes = observedRoutes(strands)
-      const finished = strands.filter(strand => strand.finished).length
+      const openarm = activeMission.scene?.openarm
+      const routes = openarm ? openArmRoutes(snapshot, activeMission) : observedRoutes(strands)
+      const finished = openarm ? Number(!!routes[0]?.tied) : strands.filter(strand => strand.finished).length
       const key = JSON.stringify([routes, finished])
       if (key !== actualKey) {
-        actual.innerHTML = diagram(routes, 'Your pad')
+        actual.innerHTML = diagram(routes, 'Your pad', openArmGuides(activeMission))
         const passCount = routes.reduce((total, route) => total + route.sites.length / 2, 0)
         text(strandCount, passCount + (passCount === 1 ? ' pass' : ' passes') + ' · ' + finished + (finished === 1 ? ' finished strand' : ' finished strands'))
         actualKey = key
@@ -190,9 +220,12 @@ export function mountSuturing(root, handlers) {
     logLength = eventCount
   }
   function update(state, mission) {
-    const active = state.seriesId === 'suturing'
+    const openarm = !!mission.scene?.openarm
+    const active = state.seriesId === 'suturing' || openarm
+    dock.setAttribute('aria-label', state.seriesId === 'mars' ? 'Arm measurements' : 'Practice pad and arm measurements')
+    $('[data-suture-atlas]').hidden = openarm
     dock.hidden = !active
-    scores.hidden = !active
+    scores.hidden = !active || !mission.rubrics?.length
     if (!active) { activeMission = null; return }
     activeMission = mission
     inspection.hidden = !mission.targetPaths?.length
@@ -200,12 +233,17 @@ export function mountSuturing(root, handlers) {
     dock.classList.toggle('has-quiz', !!mission.quiz)
     if (targetId !== mission.id) {
       targetId = mission.id
-      target.innerHTML = inspection.hidden ? '' : diagram(targetRoutes(mission.targetPaths), 'Target stitches')
+      if (inspection.hidden) target.innerHTML = ''
+      else {
+        const routes = targetRoutes(mission.targetPaths)
+        if (openarm) routes[0].tied = true
+        target.innerHTML = diagram(routes, 'Target stitches', openArmGuides(mission))
+      }
       actualKey = ''
     }
     select.value = state.patternAnswer || ''
     select.disabled = !!state.busy
-    updateLive(state.suturing)
+    updateLive(openarm ? state.openarm : state.suturing)
     const marks = state.stepChecks || [], domains = mission.rubrics || []
     const key = mission.id + '/' + marks.map(Boolean).join('/')
     if (scoreKey === key) return

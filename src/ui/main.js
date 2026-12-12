@@ -297,7 +297,7 @@ export function mountUI(root, handlers = {}) {
   }
 
   function renderRover() {
-    const mars = state.seriesId === 'mars'
+    const mars = state.seriesId === 'mars' && !activeMission().scene?.openarm
     dock.hidden = !mars
     if (!mars) return
     const rover = state.rover
@@ -349,33 +349,41 @@ export function mountUI(root, handlers = {}) {
   }
   function updateSeriesChooser() {
     const items = state.series || [activeSeries()]
-    const key = JSON.stringify([state.seriesId, items.map(({id,title,summary,missions,completed}) =>
+    const openarm = !!activeMission().scene?.openarm
+    const key = JSON.stringify([state.seriesId, openarm, items.map(({id,title,summary,missions,completed}) =>
       [id,title,summary,missions?.length || 0,completed?.length || 0])])
     if (key === seriesOptionsKey) return
     seriesOptionsKey = key
     const selected = activeSeries()
     root.dataset.series = selected.id
+    root.toggleAttribute('data-openarm', openarm)
     assignText($('[data-series-current-name]'), selected.title)
     $('[data-action=series]').title = 'Choose mission series · ' + selected.title
     $('[data-action=series]').setAttribute('aria-label', 'Choose mission series, current series ' + selected.title)
-    $('[data-mission-science]').hidden = selected.id !== 'mars'
-    $('[data-rover-shortcuts]').hidden = selected.id !== 'mars'
-    $('[data-action=camera-rover]').hidden = selected.id !== 'mars'
-    $('[data-action=camera-arm]').hidden = selected.id !== 'mars'
+    $('[data-mission-science]').hidden = selected.id !== 'mars' || openarm
+    $('[data-rover-shortcuts]').hidden = selected.id !== 'mars' || openarm
+    $('[data-action=camera-rover]').hidden = selected.id !== 'mars' || openarm
+    $('[data-action=camera-arm]').hidden = selected.id !== 'mars' || openarm
     const medical = selected.id === 'medical', suturing = selected.id === 'suturing'
-    $('[data-action=camera-pad]').hidden = !suturing
-    $('[data-action=camera-side]').hidden = !suturing
-    $('.segmented').hidden = suturing
-    assignText($('[data-model-name]'), medical || suturing ? 'Twin SO-101' : selected.id === 'mars' ? 'LeKiwi · SO-101' : 'SO-101')
+    const detail = $('[data-action=camera-pad]')
+    detail.hidden = !suturing && !openarm
+    detail.title = openarm ? 'Close-up' : 'Pad detail'
+    detail.setAttribute('aria-label', detail.title)
+    $('[data-action=camera-side]').hidden = !suturing || openarm
+    $('[data-action=camera-top]').hidden = openarm
+    $('.segmented').hidden = suturing || openarm
+    assignText($('[data-model-name]'), openarm ? 'Twin OpenArm' : medical || suturing ? 'Twin SO-101' : selected.id === 'mars' ? 'LeKiwi · SO-101' : 'SO-101')
     $('[data-mode=sliders]').textContent = medical ? 'Manual' : 'Sliders'
     assignText($('[data-side-description]'), medical ? 'Your arm commands, written in Python.' : 'Your slider moves, written in Python.')
-    $('[data-guide-intro]').innerHTML = suturing ?
+    $('[data-guide-intro]').innerHTML = openarm ?
+      'Orange marks the left arm and teal marks the right. Use <strong>move</strong> to line up the jaws with the marked target, then give the action on a separate line. Run a few lines at a time and check the run log. Each run starts with both arms home. The model follows guided paths.' +
+        (suturing ? ' This exercise uses a silicone practice pad and a simplified knot. It does not simulate tissue or thread forces.' : '') : suturing ?
       'Watch the curved practice needle in the jaws. One arm drives it beneath the split pad, the other catches it at the opposite guide and draws the thread through. The pattern atlas shows the route above and below the seam. A bench clip finishes each strand. The model checks arm clearance and needle travel. It uses fixed guides and leaves out tissue forces, thread tension and knots.' : medical ?
       'Choose the left or right arm. Move it to a marked station, then open or close its gripper. Each move appears in the Python mirror. Give one arm room to leave the exchange cradle before the other moves in.' :
       'Start with the mission goals. Move the arm, watch how it responds, then choose <strong>Check mission</strong>. Open a hint when you want a clue.'
-    $('[data-guide-key]').innerHTML = medical ? '<kbd>Space</kbd> / <kbd>Enter</kbd>' : '<kbd>←</kbd> <kbd>→</kbd>'
-    assignText($('[data-guide-key-action]'), suturing ? 'Orbit the focused workcell. Use + or − to zoom.' : medical ? 'Activate a focused arm control' : 'Adjust a focused slider by one degree')
-    $('.stage').setAttribute('aria-label', suturing ? 'Two-arm synthetic pad workcell' : medical ? 'Twin-arm training simulator' : selected.id === 'mars' ? 'Rover and arm simulator' : 'Arm simulator')
+    $('[data-guide-key]').innerHTML = openarm ? '<kbd>Esc</kbd>' : medical ? '<kbd>Space</kbd> / <kbd>Enter</kbd>' : '<kbd>←</kbd> <kbd>→</kbd>'
+    assignText($('[data-guide-key-action]'), openarm ? 'Stop playback' : suturing ? 'Orbit the focused workcell. Use + or − to zoom.' : medical ? 'Activate a focused arm control' : 'Adjust a focused slider by one degree')
+    $('.stage').setAttribute('aria-label', openarm ? (suturing ? 'Twin OpenArm practice pad' : 'Twin OpenArm Mars station') : suturing ? 'Two-arm synthetic pad workcell' : medical ? 'Twin-arm training simulator' : selected.id === 'mars' ? 'Rover and arm simulator' : 'Arm simulator')
     const tabs = [], choices = []
     for (const item of items) {
       const isMars = item.id === 'mars', isCurrent = item.id === selected.id
@@ -438,7 +446,10 @@ export function mountUI(root, handlers = {}) {
     updateStory()
     const count = state.missions?.length || 0
     $('[data-map-list]').dataset.count = count
-    $('.map-route path').setAttribute('d', 'M12 24H89Q96 24 96 37V63Q96 76 89 76H' + (count === 7 ? '25' : '12'))
+    // The return row is centred when it has one fewer mission.
+    const halfTile = 50 / Math.max(1, Math.ceil(count / 2))
+    const end = count % 2 ? 2 * halfTile : halfTile
+    $('.map-route path').setAttribute('d', `M${halfTile} 24H89Q96 24 96 37V63Q96 76 89 76H${end}`)
     const done = completed()
     const unlocked = state.unlocked ? new Set(state.unlocked) : null
     const frontier = (state.missions || []).findIndex((_, idx) => !done.has(idx))
@@ -498,12 +509,21 @@ export function mountUI(root, handlers = {}) {
     }).join('')
   }
   function updateLines() {
-    const count = Math.min(65, Math.max(5, editor.value.split('\n').length))
+    const openarm = !!activeMission().scene?.openarm
+    const count = Math.min(openarm ? 160 : 65, Math.max(5, editor.value.split('\n').length))
     const active = state.busy ? state.activeLine : state.feedback?.line
     const key = count + '/' + active
     if (lineKey !== key) {
       $('[data-line-rail]').innerHTML = Array.from({length:count}, (_, i) => '<span' + (i + 1 === active ? ' class="active-line"' : '') + '>' + two(i + 1) + '</span>').join('')
       lineKey = key
+      if (openarm && active && editor.clientHeight) {
+        const style = getComputedStyle(editor)
+        const height = parseFloat(style.lineHeight)
+        const top = (active - 1) * height + parseFloat(style.paddingTop)
+        if (top < editor.scrollTop || top + height > editor.scrollTop + editor.clientHeight) {
+          editor.scrollTop = top - (editor.clientHeight - height) / 2
+        }
+      }
     }
     $('[data-line-rail]').scrollTop = editor.scrollTop
   }
@@ -548,7 +568,7 @@ export function mountUI(root, handlers = {}) {
   function renderReadings() {
     const joints = state.joints || []
     renderDialPosition()
-    const visible = state.seriesId !== 'medical' && state.seriesId !== 'suturing' && armDocked() && joints.some(joint => Number.isFinite(measured[joint.id]))
+    const visible = !activeMission().scene?.openarm && state.seriesId !== 'medical' && state.seriesId !== 'suturing' && armDocked() && joints.some(joint => Number.isFinite(measured[joint.id]))
     $('[data-readouts]').hidden = !visible
     if (!visible) return
     const key = JSON.stringify(joints.map(({id, label, guided}) => [id, label, guided]))
@@ -571,7 +591,7 @@ export function mountUI(root, handlers = {}) {
       text: typeof goal === 'string' ? goal : goal.text, met: !!state.stepChecks?.[i],
     }))
     const goalHeading = $('[data-goal-heading]')
-    if (state.seriesId === 'mars') {
+    if (state.seriesId === 'mars' && !mission.scene?.openarm) {
       const parked = armDocked(), stop = state.rover?.target?.name || 'the science stop'
       assignText(goalHeading, (parked ? 'Parked at ' : 'Park at ') + stop)
       goalHeading.dataset.met = String(parked)
@@ -605,7 +625,7 @@ export function mountUI(root, handlers = {}) {
       if (mapOpen) toggleMap(false)
     }
     const total = state.missions?.length || 0, done = completed().size
-    const isMars = state.seriesId === 'mars', isMedical = state.seriesId === 'medical', isSuturing = state.seriesId === 'suturing'
+    const isMars = state.seriesId === 'mars', isMedical = state.seriesId === 'medical', isWorkcell = state.seriesId === 'suturing' || !!mission.scene?.openarm
     renderRover()
     $('[data-rover-last]').hidden = !isMars || !state.lastRoverCode
     assignText($('[data-rover-command]'), state.lastRoverCode || '')
@@ -616,7 +636,7 @@ export function mountUI(root, handlers = {}) {
       assignText($('[data-held-label]'), state.holding ? 'Holding' : 'Clear')
     }
     const ready = state.ready !== false && !state.loadError, loading = !ready
-    const codeMode = isSuturing || (state.mode || mission.mode) === 'code'
+    const codeMode = isWorkcell || (state.mode || mission.mode) === 'code'
     suturingBench.update(state, mission)
     medicalBench.show(isMedical, !codeMode)
     if (isMedical) medicalBench.update(state.medical, ready, state.busy)
@@ -652,7 +672,7 @@ export function mountUI(root, handlers = {}) {
     $('[data-action=check]').hidden = won
     $('[data-action=check]').disabled = !ready || state.busy || state.roverBusy
     $('[data-action=next]').hidden = !won
-    assignText($('[data-next-label]'), missionIndex + 1 < total ? 'Next mission' : isMars || isMedical || isSuturing ? 'Read the ending' : 'View mission map')
+    assignText($('[data-next-label]'), missionIndex + 1 < total ? 'Next mission' : isMars || isMedical || isWorkcell ? 'Read the ending' : 'View mission map')
     $('[data-stage-message]').hidden = !loading
     $('[data-action=retry]').hidden = !state.loadError
     $('.loader').hidden = !!state.loadError
@@ -669,19 +689,22 @@ export function mountUI(root, handlers = {}) {
     $('[data-joint-list]').hidden = isMedical
     if (isMedical) $('[data-action=all-joints]').hidden = true
     else if (!codeMode) renderSliders(mission)
-    if (editor.value !== (state.code ?? '')) editor.value = state.code ?? ''
+    if (editor.value !== (state.code ?? '')) {
+      editor.value = state.code ?? ''
+      editor.scrollTop = editor.scrollLeft = 0
+    }
     editor.readOnly = !!state.busy
     editor.setAttribute('aria-invalid', String(feedback.kind === 'error' && Number.isFinite(feedback.line)))
     updateLines()
     const wasStopping = document.activeElement === $('[data-action=suture-stop]')
     const wasRunning = document.activeElement === $('[data-action=run]')
     $('[data-action=run]').disabled = !ready || state.busy || state.roverBusy
-    $('[data-action=run]').hidden = !!(isSuturing && state.busy)
-    $('[data-action=suture-stop]').hidden = !isSuturing || !state.busy
-    $('[data-stitch-pace]').hidden = !isSuturing
+    $('[data-action=run]').hidden = !!(isWorkcell && state.busy)
+    $('[data-action=suture-stop]').hidden = !isWorkcell || !state.busy
+    $('[data-stitch-pace]').hidden = !isWorkcell
     $('[data-playback-speed]').disabled = !ready
-    if (isSuturing && wasStopping && !state.busy) $('[data-action=run]').focus({preventScroll:true})
-    if (isSuturing && wasRunning && state.busy) $('[data-action=suture-stop]').focus({preventScroll:true})
+    if (isWorkcell && wasStopping && !state.busy) $('[data-action=run]').focus({preventScroll:true})
+    if (isWorkcell && wasRunning && state.busy) $('[data-action=suture-stop]').focus({preventScroll:true})
     assignText($('[data-run-label]'), state.busy && !state.roverBusy ? 'Running…' : 'Run Python')
     $('[data-mirror-heading]').hidden = codeMode
     $('[data-side-description]').hidden = codeMode || isMedical
@@ -699,7 +722,7 @@ export function mountUI(root, handlers = {}) {
       currentCodeKey = codeKey
     }
     const refs = state.commandReference?.length ? state.commandReference : helpCommands
-    const roverReference = isMars ? '<details class="rover-reference"><summary>Drive with Python</summary><p>Put rover commands first. A program with a rover command starts this leg from its departure mark. An arm-only run keeps your parked rover in place.</p>' + referenceRows(travelCommands) + '</details>' : ''
+    const roverReference = isMars && !isWorkcell ? '<details class="rover-reference"><summary>Drive with Python</summary><p>Put rover commands first. A program with a rover command starts this leg from its departure mark. An arm-only run keeps your parked rover in place.</p>' + referenceRows(travelCommands) + '</details>' : ''
     const refHtml = referenceRows(refs) + roverReference
     if (referenceKey !== refHtml) {
       assignText($('[data-examples-count]'), refs.length + (refs.length === 1 ? ' example' : ' examples'))
@@ -827,7 +850,7 @@ export function mountUI(root, handlers = {}) {
   }
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && viewportExpanded) {syncExpanded(false); expandButton.focus()}
-    else if (e.key === 'Escape' && state.seriesId === 'suturing' && state.busy && !mapOpen && !root.querySelector('dialog[open]')) handlers.onSuturing?.('stop')
+    else if (e.key === 'Escape' && (state.seriesId === 'suturing' || activeMission().scene?.openarm) && state.busy && !mapOpen && !root.querySelector('dialog[open]')) handlers.onSuturing?.('stop')
   })
 
   return { viewport, render, showMap() { toggleMap(true) }, setSuturing(value) {

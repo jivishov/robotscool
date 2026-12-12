@@ -88,9 +88,15 @@ The CPU viewport uses `public/sim/lod.bin`, a RobotScool derivative of the 15 SO
 
 To regenerate it, install MuJoCo 4.1.0 and NumPy in Python, make Blender 4.3.2 available on PATH, and run `python src/sim/build-lod.py`. SHA-256 of the supplied file is `6de9d5792e768bb321a640e7894b88e965fdd85dd97a1b5d972ee75aa37fda57`. Each of the 15 blocks in mesh-ID order contains little-endian uint32 vertex and face counts, packed float32 XYZ positions, then packed uint32 triangle indices. [Generator](src/sim/build-lod.py)
 
+## Bimanual OpenArm
+
+Mars Relay 9–10 and Suturing Lab 8–9 use the [OpenArm 2.0 geometry and joint dimensions](public/openarm/NOTICE.md) from Enactic’s `openarm_description` revision `1717c4fa8948cb8156fb1eea48307f5634a269e2`. The local GLB contains the indexed link and pinch-gripper meshes. Two instances share the geometry. RobotScool supplies the seven-joint inverse kinematics per arm, virtual forceps, training fixtures and command paths. The detailed Mars and lab backdrops in `public/openarm/` are generated artwork. The robots, tools and moving objects are rendered in 3D over those images. The original rover missions retain their Curiosity imagery.
+
+The guided sample release uses 3.71 m/s² acceleration. Linked motions keep the seismic instrument level. On the silicone pad the driver and receiver overlap their grips before the release. Needle, thread and pad motion are geometric approximations. A scripted closure represents tightening a knot. The model omits tissue mechanics, force feedback, general collision solving, soil dynamics and seismic measurements. It has no clinical validation and does not control hardware.
+
 ## Distributed assets
 
-The preview carries copies of the licenses in `public/licenses/`.
+The preview carries copies of the licenses in `public/licenses/` and `public/openarm/`.
 
 | Component | Version or origin | Notice |
 | --- | --- | --- |
@@ -98,6 +104,7 @@ The preview carries copies of the licenses in `public/licenses/`.
 | LeKiwi V1 CAD and display derivative | SIGRobotics-UIUC/LeKiwi, efa608d | [Apache 2.0](public/licenses/LeKiwi-Apache-2.0.txt) |
 | Rover model adaptation | Dr. Emil Jivishov, RoboBuddy IDE, ba3c5f9 | [MIT](public/licenses/RoboBuddy-IDE-MIT.txt) |
 | SO-101 CAD and base kinematics | TheRobotStudio/SO-ARM100 | [Apache 2.0](public/licenses/SO-ARM100-Apache-2.0.txt) |
+| OpenArm 2.0 CAD and dimensions | Enactic, Inc., 1717c4f | [Adaptation notice](public/openarm/NOTICE.md), [Apache 2.0](public/openarm/LICENSE-OpenArm.txt) |
 | MuJoCo browser runtime | Google DeepMind, @mujoco/mujoco 4.1.0 | [Apache 2.0](public/licenses/MuJoCo-Apache-2.0.txt), [MuJoCo release dependency notices](public/licenses/MuJoCo-third-party.md) |
 | Three.js renderer | three.js authors, 0.187.0 | [MIT](public/licenses/three-MIT.txt) |
 | DM Sans typeface | The DM Sans Project Authors | [SIL Open Font License 1.1](public/licenses/DM-Sans-OFL.txt) |

@@ -46,7 +46,6 @@ const RESERVED = new Set([
   "try",
   "yield",
   "parallel",
-  ...SIGNATURES.keys(),
 ]);
 const IDENTIFIER = /^[a-zA-Z][a-zA-Z0-9_]*$/;
 
@@ -82,38 +81,38 @@ function readLine(raw, index) {
   };
 }
 
-function atom(value, line) {
+function atom(value, line, signatures) {
   const s = value.trim();
   if (/^"[^"\\]*"$/.test(s) || /^'[^'\\]*'$/.test(s))
     return { literal: s.slice(1, -1) };
   if (/^-?(?:0|[1-9]\d*)(?:\.\d+)?$/.test(s) && Number.isFinite(Number(s)))
     return { literal: Number(s) };
-  if (IDENTIFIER.test(s) && !RESERVED.has(s)) return { variable: s };
+  if (IDENTIFIER.test(s) && !RESERVED.has(s) && !signatures.has(s)) return { variable: s };
   fail("Use a quoted name, a number, or a variable defined earlier.", line);
 }
 
-function args(text, line) {
+function args(text, line, signatures) {
   // Arguments are scalar robot names and numbers. A comma in a string has no use in this vocabulary.
   if (!text.trim()) return [];
   const parts = text.split(",");
   if (!parts.at(-1).trim()) parts.pop();
   if (parts.length > 16) fail("Use at most 16 values in a list.", line);
-  return parts.map((s) => atom(s, line));
+  return parts.map((s) => atom(s, line, signatures));
 }
 
-function expression(text, line) {
+function expression(text, line, signatures) {
   if (text.startsWith("[") && text.endsWith("]"))
-    return { list: args(text.slice(1, -1), line) };
-  return atom(text, line);
+    return { list: args(text.slice(1, -1), line, signatures) };
+  return atom(text, line, signatures);
 }
 
-function variable(name, line) {
-  if (!IDENTIFIER.test(name) || RESERVED.has(name))
+function variable(name, line, signatures) {
+  if (!IDENTIFIER.test(name) || RESERVED.has(name) || signatures.has(name))
     fail("Choose a simple variable name.", line);
   return name;
 }
 
-function parse(source) {
+function parse(source, signatures, unknownCommand) {
   if (typeof source !== "string" || source.length > 8192)
     fail("Programs may contain up to 8,192 characters.", 1);
   const raw = source.split(/\r?\n/);
@@ -138,8 +137,8 @@ function parse(source) {
           loop
             ? {
                 kind: "for",
-                name: variable(loop[1], line),
-                values: expression(loop[2].trim(), line),
+                name: variable(loop[1], line, signatures),
+                values: expression(loop[2].trim(), line, signatures),
                 body,
                 line,
               }
@@ -149,10 +148,9 @@ function parse(source) {
       }
       const call = /^([a-zA-Z_][a-zA-Z0-9_]*)\s*\((.*)\)$/.exec(code);
       if (call) {
-        if (!SIGNATURES.has(call[1]))
-          fail("Use a workcell command such as move, drive, catch_shuttle, draw, finish or transfer.", line);
-        const values = args(call[2], line);
-        const allowed = [SIGNATURES.get(call[1])].flat();
+        if (!signatures.has(call[1])) fail(unknownCommand, line);
+        const values = args(call[2], line, signatures);
+        const allowed = [signatures.get(call[1])].flat();
         if (!allowed.includes(values.length))
           fail(
             `${call[1]} needs ${allowed.join(" or ")} argument(s).`,
@@ -165,8 +163,8 @@ function parse(source) {
       if (assign) {
         result.push({
           kind: "assign",
-          name: variable(assign[1], line),
-          value: expression(assign[2].trim(), line),
+          name: variable(assign[1], line, signatures),
+          value: expression(assign[2].trim(), line, signatures),
           line,
         });
         continue;
@@ -182,7 +180,14 @@ function parse(source) {
 }
 
 export function compileSuturingProgram(source) {
-  const ast = parse(source);
+  return compileWorkcellProgram(source, SIGNATURES,
+    "Use a workcell command such as move, drive, catch_shuttle, draw, finish or transfer.");
+}
+
+// Share the classroom syntax and execution limits. Each robot exposes only
+// the actions its simulation can perform.
+export function compileWorkcellProgram(source, signatures, unknownCommand) {
+  const ast = parse(source, signatures, unknownCommand);
   const names = new Map();
   const actions = [];
   let visits = 0;

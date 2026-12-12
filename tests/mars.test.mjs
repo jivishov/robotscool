@@ -61,19 +61,21 @@ function atStation(index, context) {
 
 function grade(index, context) { return checkMission(MARS_MISSIONS[index].id, atStation(index, context)); }
 
-test('Mars is its own eight-chapter course with unique identifiers and suitable physical scenes', () => {
+test('Mars keeps its eight rover routes and continues with two OpenArm missions', () => {
   assert.equal(MISSIONS.length, 8);
-  assert.equal(MARS_MISSIONS.length, 8);
+  assert.equal(ROUTES.length, 8);
+  assert.equal(MARS_MISSIONS.length, 10);
   assert.equal(MARS_SERIES.missions, MARS_MISSIONS);
   const ids = [...MISSIONS, ...MARS_MISSIONS].map(m => m.id);
-  assert.equal(new Set(ids).size, 16);
+  assert.equal(new Set(ids).size, 18);
   MARS_MISSIONS.forEach((m, i) => {
     assert.equal(m.scene.setting, 'mars');
     assert.equal(m.scene.chapter, i + 1);
     assert.equal(new Set(m.hints).size, 3);
     assert.equal(m.mode, i ? 'python' : 'sliders');
   });
-  assert.equal(MARS_MISSIONS.at(-1).scene.route, 'return');
+  assert.equal(MARS_MISSIONS[ROUTES.length - 1].scene.route, 'return');
+  assert.deepEqual(MARS_MISSIONS.slice(ROUTES.length).map(m => m.scene.openarm), ['sample', 'sensor']);
 });
 
 test('relay checks both measured axes rather than just control targets', () => {
@@ -83,7 +85,7 @@ test('relay checks both measured axes rather than just control targets', () => {
   assert.equal(grade(0, { state: { joints: targets } }).passed, true);
 });
 
-for (const [i, m] of MARS_MISSIONS.entries()) {
+for (const [i, m] of MARS_MISSIONS.slice(0, ROUTES.length).entries()) {
   if (!i) continue;
   test('Mars solution: ' + m.title, () => {
     assert.equal(grade(i, run(programs[i], contacts[i])).passed, true);

@@ -17,9 +17,9 @@ SERIES = {'field': 'Field Crew', 'mars': 'Mars Relay', 'medical': 'Bayou Shift',
 LAPTOPS = [(1902,877), (1440,770), (1366,650), (1280,650), (1366,600)]
 MISSIONS = {
     'field':'first-contact speak-python sweep-the-bench size-the-gap mirror-moves signal-in-threes repair-the-route special-delivery'.split(),
-    'mars':'mars-carrier mars-horizon mars-seal mars-fan mars-clearance mars-lift mars-interlock mars-return'.split(),
+    'mars':'mars-carrier mars-horizon mars-seal mars-fan mars-clearance mars-lift mars-interlock mars-return mars-openarm-sample mars-openarm-sensor'.split(),
     'medical':'med-left med-right med-together med-cradle med-relay med-clearance med-dispatch med-finale'.split(),
-    'suturing': 'orient parallel exchange separate continuous debug challenge'.split(),
+    'suturing': 'orient parallel exchange separate continuous debug challenge suturing-openarm-interrupted suturing-openarm-mattress'.split(),
 }
 REFLOW = [(768,1024), (390,844)]
 OVERLAY = (110,56)
@@ -30,6 +30,7 @@ MEASURE = """() => {
  };
  const visible=e=>e.getClientRects().length>0;
  const maps=q('[data-map]'),head=q('[data-map-title]'),grid=q('[data-map-list]'),doc=document.documentElement;
+ const progress=q('[data-progress-label]'),count=progress.getBoundingClientRect();
  const bs=[...grid.querySelectorAll('[data-mission-index]')];
  const title=e=>e.getAttribute('aria-label')||e.innerText.trim();
  const info=e=>{const cs=getComputedStyle(e);return {...box(e),font:parseFloat(cs.fontSize)}};
@@ -58,6 +59,10 @@ MEASURE = """() => {
  return {width:innerWidth,height:innerHeight,dpr:devicePixelRatio,scale:visualViewport.scale,
   overflowX:Math.max(0,doc.scrollWidth-innerWidth),overflowY:Math.max(0,doc.scrollHeight-innerHeight),nested,
   heading:head.innerText,headingBox:info(head),grid:box(grid),columns:getComputedStyle(grid).gridTemplateColumns,
+  progress:progress.textContent,progressOverlap:visible(progress)&&(
+    count.left<q('.series-trigger').getBoundingClientRect().right ||
+    count.right>q('.guide-trigger').getBoundingClientRect().left),
+  columnGap:parseFloat(getComputedStyle(grid).columnGap),rowGap:parseFloat(getComputedStyle(grid).rowGap),
   cards,clippedLabels,primary:actionable.filter(e=>!e.dataset.missionIndex).map(e=>({name:title(e),...box(e)})),
   outside:actionable.filter(clipped).map(title),blocked:actionable.filter(e=>!e.disabled&&!clipped(e)&&blocked(e)).map(title),
   overlayControls:actionable.filter(e=>intersects(e.getBoundingClientRect())).map(title),overlayText};
@@ -136,6 +141,8 @@ def capture(page, course, variant, overlay, output, save_image, state):
         mission_count = len(MISSIONS[course])
         assert len(set(row['iconHashes'])) == mission_count
         assert len(cards) == mission_count and all(card['name'] for card in cards)
+        done = {'fresh': 0, 'frontier': mission_count - 1, 'finished': mission_count}[state]
+        assert row['progress'] == f'{done} / {mission_count}'
         if state == 'fresh':
             assert cards[0]['status'] == 'current'
             assert all(card['disabled'] for card in cards[1:])
@@ -211,25 +218,39 @@ def uniform_sizes(group):
     variant = group[0]['variant']
     problems = []
     # Long story copy may move a grid down on narrow screens after reflow.
-    dimensions = ['w', 'h', 'x', 'y'] if desktop_fit(variant) else ['w', 'h', 'x']
-    for index in range(max(len(row['cards']) for row in group)):
-        rows = [row for row in group if index < len(row['cards'])]
-        cards = [row['cards'][index] for row in rows]
-        for key in dimensions:
-            values = []
-            for row, card in zip(rows, cards):
-                value = card[key]
-                # Seven-tile desktop routes center the three tiles on their second row.
-                if key == 'x' and index >= 4 and row['width'] > 960 and len(row['cards']) == 7:
-                    top_row_spacing = row['cards'][1]['x'] - row['cards'][0]['x']
-                    value += top_row_spacing / 2
-                values.append(value)
-            if max(values) - min(values) > 1:
-                problems.append(f'{variant} card {index + 1}, unequal {key}')
-        for key in ['w', 'h']:
-            values = [card['icon'][key] for card in cards]
-            if max(values) - min(values) > 1:
-                problems.append(f'{variant} emblem {index + 1}, unequal {key}')
+    # The two longer routes have a fifth desktop column. Compare each
+    # card with its required slot, including the centred four-tile return
+    # row in Suturing Lab. Narrow maps flow in reading order.
+    for row in group:
+        cards, grid = row['cards'], row['grid']
+        wide = row['width'] > 960
+        columns = math.ceil(len(cards) / 2) if wide else 2
+        pitch = (grid['w'] + row['columnGap']) / columns
+        for i, card in enumerate(cards):
+            line, column = divmod(i, columns)
+            if wide and line == 1:
+                column = columns - 1 - column - (len(cards) % 2) / 2
+            expected = {
+                'x': grid['x'] + column * pitch,
+                'y': grid['y'] + line * (cards[0]['h'] + row['rowGap']),
+                'w': pitch - row['columnGap'],
+                'h': cards[0]['h'],
+            }
+            for key, value in expected.items():
+                if abs(card[key] - value) > 1:
+                    problems.append(f"{variant} {row['course']} card {i + 1}, misplaced {key}")
+    heights = [row['cards'][0]['h'] for row in group]
+    if max(heights) - min(heights) > 1:
+        problems.append(f'{variant} unequal tile heights')
+    dimensions = ['w', 'x', 'y'] if desktop_fit(variant) else ['w', 'x']
+    for key in dimensions:
+        values = [row['grid'][key] for row in group]
+        if max(values) - min(values) > 1:
+            problems.append(f'{variant} unequal grid {key}')
+    for key in ['w', 'h']:
+        values = [card['icon'][key] for row in group for card in row['cards']]
+        if max(values) - min(values) > 1:
+            problems.append(f'{variant} unequal emblem {key}')
     text_sizes = [[row['headingBox']['font'] for row in group]]
     for part in ['title', 'concept', 'badge']:
         text_sizes.append([row['cards'][0][part]['font'] for row in group])
@@ -245,6 +266,8 @@ def check_results(rows, baseline):
         tag = f"{row['course']} {row['variant']} {row['state']}"
         if row['overflowX'] or row['nested'] or row['clippedLabels'] or not row['lastTileReachable']:
             problems.append(f'{tag}, clipping or unreachable tile')
+        if row['progressOverlap']:
+            problems.append(f'{tag}, series progress overlaps a header button')
         if desktop_fit(row['variant']) and any(
             row[key] for key in ('overflowY', 'outside', 'blocked', 'overlayText', 'overlayControls')
         ):
@@ -284,6 +307,8 @@ def main():
             for state in ['frontier', 'finished']:
                 with browser.new_context(reduced_motion='reduce') as context:
                     variants = [(tag, size, size == (1366, 600)) for tag, size, _ in laptops]
+                    if state == 'finished':
+                        variants.append(('reflow-390x844', (390, 844), True))
                     inspect(context, args.url, variants, rows, args.out, state)
 
         # Native page zoom at a fixed window size. Pinch zoom remains at 1.

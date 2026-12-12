@@ -1,5 +1,5 @@
-/* Every route uses one page, story and tile geometry. The theme changes
-   the paper, printed ink and illustration without changing any measurements. */
+/* The four series share their story and tile styling. On desktop, the
+   route runs across two rows, with four or five missions in the first. */
 .map-section {
   --map-paper: #f9f2df;
   --map-dot: #a6a48e66;
@@ -187,24 +187,33 @@
   padding: 0;
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-auto-rows: 1fr;
-  grid-template-areas: 's1 s2 s3 s4' 's8 s7 s6 s5';
   gap: var(--map-row-gap) clamp(13px, 2.1vw, 30px);
 }
-.mission-list li:nth-child(1) { grid-area: s1; }
-.mission-list li:nth-child(2) { grid-area: s2; }
-.mission-list li:nth-child(3) { grid-area: s3; }
-.mission-list li:nth-child(4) { grid-area: s4; }
-.mission-list li:nth-child(5) { grid-area: s5; }
-.mission-list li:nth-child(6) { grid-area: s6; }
-.mission-list li:nth-child(7) { grid-area: s7; }
-.mission-list li:nth-child(8) { grid-area: s8; }
 @media (min-width: 961px) {
-  .mission-list[data-count="7"] {
-    grid-template-columns: repeat(8, minmax(0, 1fr));
-    grid-template-areas: 's1 s1 s2 s2 s3 s3 s4 s4' '. s7 s7 s6 s6 s5 s5 .';
+  .mission-list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-areas: 's1 s2 s3 s4' 's8 s7 s6 s5';
   }
+  .mission-list[data-count="9"] {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    grid-template-areas: 's1 s1 s2 s2 s3 s3 s4 s4 s5 s5' '. s9 s9 s8 s8 s7 s7 s6 s6 .';
+  }
+  .mission-list[data-count="10"] {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-areas: 's1 s2 s3 s4 s5' 's10 s9 s8 s7 s6';
+  }
+  .mission-list li:nth-child(1) { grid-area: s1; }
+  .mission-list li:nth-child(2) { grid-area: s2; }
+  .mission-list li:nth-child(3) { grid-area: s3; }
+  .mission-list li:nth-child(4) { grid-area: s4; }
+  .mission-list li:nth-child(5) { grid-area: s5; }
+  .mission-list li:nth-child(6) { grid-area: s6; }
+  .mission-list li:nth-child(7) { grid-area: s7; }
+  .mission-list li:nth-child(8) { grid-area: s8; }
+  .mission-list li:nth-child(9) { grid-area: s9; }
+  .mission-list li:nth-child(10) { grid-area: s10; }
 }
 .mission-list button {
   position: relative;
@@ -323,7 +332,6 @@
   .map-sheet { padding: 16px 18px; }
   .map-header { grid-template-columns: minmax(0, 2.25fr) minmax(0, 1fr); }
   .map-route { display: none; }
-  .mission-list { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: 's1 s2' 's3 s4' 's5 s6' 's7 s8'; }
 }
 @media (min-width: 621px) and (max-width: 960px) {
   .map-resume { grid-row: 1; }

@@ -46,9 +46,11 @@ let previewJoints = [...(mission.joints || [])];
 let previewJoint = null;
 let medical = null;
 let suturing = null;
+let openarm = null;
+const usesWorkcell = () => seriesId === 'suturing' || !!mission.scene?.openarm;
 let patternAnswer = store.answer(seriesId, index);
 let suturingRunCode = null;
-let suturingSpeed = 1;
+let workcellSpeed = 1;
 let labHistory = [];
 let draft = store.draft(seriesId, index);
 let code = draft ?? startingCode();
@@ -144,10 +146,21 @@ function recognitionOnly() {
   }));
 }
 
-function onReadings(joints, measuredRover, measuredMedical, measuredSuturing) {
+function onReadings(joints, measuredRover, measuredMedical, measuredSuturing, measuredOpenArm) {
+  if (mission.scene?.openarm) {
+    openarm = measuredOpenArm;
+    if (busy && openarm?.status === 'running') {
+      activeLine = openarm.line;
+      criteria = grade({state: {openarm}}).criteria;
+      render();
+    }
+    return;
+  }
   if (seriesId === 'suturing') {
     suturing = measuredSuturing || null;
-    ui.setSuturing?.(suturing);
+    // The shared dock still describes the outgoing mission during setMission.
+    // Publish the new pad to it after the matching lesson has rendered.
+    if (sceneReady) ui.setSuturing?.(suturing);
     if (busy && suturing?.status === 'running' && suturing.line !== activeLine) {
       activeLine = suturing.line;
       render();
@@ -164,9 +177,14 @@ function onReadings(joints, measuredRover, measuredMedical, measuredSuturing) {
   ui.setRover(rover);
   if (mission.scene?.cargo && seriesId === 'mars' && sim) {
     const contact = sim.getState().cargo?.held === true;
-    if (contact !== holding) { holding = contact; render(); }
+    if (contact !== holding) {
+      holding = contact;
+      // setMission publishes its initial reading synchronously, before the
+      // incoming joint targets and starter replace the previous workcell.
+      if (sceneReady) render();
+    }
   }
-  if (mission.mode !== 'sliders' || mode !== 'sliders' || busy) return;
+  if (!sceneReady || mission.mode !== 'sliders' || mode !== 'sliders' || busy) return;
   const measured = checkMission(mission.id, {state: {joints, rover}}).criteria;
   if (measured.some((step, i) => step.met !== Boolean(criteria[i]?.met))) {
     criteria = measured;
@@ -186,7 +204,7 @@ function render() {
     stepChecks: criteria.map(c => c.met),
     hint: hintCount ? mission.hints[hintCount - 1] : '',
     hintCount, hintTotal: mission.hints.length, commandReference: mission.reference ?? references[mission.id],
-    busy, roverBusy, rover, medical, suturing, patternAnswer, lastRoverCode, ready: sceneReady, loadError, saveWarning,
+    busy, roverBusy, rover, medical, suturing, openarm, patternAnswer, lastRoverCode, ready: sceneReady, loadError, saveWarning,
   });
 }
 
@@ -221,6 +239,7 @@ function openMission(course, next) {
   holding = null;
   medical = null;
   suturing = null;
+  openarm = null;
   rover = null;
   if (sim) {
     configureMission();
@@ -266,6 +285,7 @@ function onReset() {
   if (rover) message = 'Back at departure. Your rover is ready to drive.';
   if (seriesId === 'medical') message = 'Both arms are home. The practice block is back at its starting station.';
   if (seriesId === 'suturing') message = 'Both arms are home. The practice pad is clear and the starter is ready.';
+  if (mission.scene?.openarm) message = 'Both arms are home. The starter program is ready.';
   feedback = {kind: 'info', text: message};
   render();
 }
@@ -273,7 +293,7 @@ function onReset() {
 // Manual driving and Python replay share one physical rover. Braking interrupts
 // the pending wheel command at its current pose. Superseded promises stay silent.
 async function onRover(action, value) {
-  if (!sim || seriesId !== 'mars' || busy || (roverBusy && action !== 'park')) return;
+  if (!sim || seriesId !== 'mars' || usesWorkcell() || busy || (roverBusy && action !== 'park')) return;
   const current = ++version;
   trace = [];
   decisions = [];
@@ -367,7 +387,7 @@ function onJoint(name, value) {
 
 function onMode(next) {
   if (busy || roverBusy || !['sliders','code'].includes(next) || mode === next) return;
-  if (seriesId === 'suturing') return;
+  if (usesWorkcell()) return;
   mode = next;
   criteria = [];
   feedback = null;
@@ -408,14 +428,14 @@ function reportError(err) {
 }
 
 function onSuturing(action, value) {
-  if (seriesId !== 'suturing' || !sim) return;
+  if (!usesWorkcell() || !sim) return;
   if (action === 'speed' && [0.5, 1, 2].includes(value)) {
-    suturingSpeed = value;
-    sim.setSuturingSpeed(value);
+    workcellSpeed = value;
+    sim.setWorkcellSpeed(value);
     return;
   }
   if (action === 'stop' && busy) {
-    sim.stopSuturing();
+    sim.stopWorkcell();
     return;
   }
   if (action !== 'pattern' || busy || !mission.quiz) return;
@@ -468,21 +488,23 @@ async function onRun() {
   if (seriesId !== 'medical') trace = [];
   decisions = [];
   try {
-    if (seriesId === 'suturing') {
+    if (usesWorkcell()) {
       busy = true;
       suturingRunCode = null;
       sim.reset();
       criteria = recognitionOnly();
       render();
-      const state = await sim.runSuturing(code);
+      const state = await sim.runWorkcell(code);
       if (current !== version) return;
       suturing = state.suturing;
+      openarm = state.openarm;
+      const result = openarm ?? suturing;
       suturingRunCode = code;
-      if (suturing.status === 'complete') {
+      if (result.status === 'complete') {
         reportResult();
       } else {
         criteria = grade({state}).criteria;
-        if (suturing.status === 'blocked') reportError({line: suturing.line, message: suturing.error});
+        if (result.status === 'blocked') reportError({line: result.line, message: result.error});
         else feedback = {kind: 'info', text: 'Stopped. The tips hold their last checked positions. Run your code to start again.'};
       }
       return;
@@ -571,12 +593,12 @@ function configureMission() {
     sim.setMission(mission.scene);
     sim.setView(mission.scene?.view ?? 'home');
     values = sim.getState().targets || {};
-    if (seriesId !== 'suturing') {
+    if (!usesWorkcell()) {
       sceneReady = true;
       return;
     }
-    sim.setSuturingSpeed(suturingSpeed);
-    // This campaign loads its own articulated CAD. A learner should be able
+    sim.setWorkcellSpeed(workcellSpeed);
+    // These workcells load their own articulated CAD. A learner should be able
     // to watch the arms before a run can earn credit.
     sim.whenViewReady().then(() => {
       if (generation !== sceneGeneration) return;

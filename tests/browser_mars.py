@@ -1,4 +1,4 @@
-"""Run the eight Mars chapters in Chromium, including campaign switching and real grip sensing."""
+"""Run the eight Mars rover chapters in Chromium, including campaign switching and real grip sensing."""
 
 from pathlib import Path
 
@@ -97,14 +97,15 @@ def exercise_mars(page: Page, screenshots: Path):
     expect(page.locator('[data-rover-dock]')).to_be_hidden()
     select_series(page, 'mars')
     cards = page.locator('[data-mission-index]')
-    expect(cards).to_have_count(8)
+    expect(cards).to_have_count(10)
     expect(page.locator('[data-map-title]')).to_have_text('Mars Relay')
     expect(page.locator('[data-page-summary]')).to_contain_text('Houston')
     expect(page.locator('[data-page-summary]')).to_contain_text('Pip')
+    expect(page.locator('[data-page-summary]')).to_contain_text('OpenArm')
     art = cards.locator('.mission-patch').evaluate_all('items => items.map(item => item.innerHTML)')
-    assert len(set(art)) == 8, 'Each Mars station should have its own patch'
+    assert len(set(art)) == 10, 'Each Mars station should have its own patch'
     hero = page.locator('[data-mission-patch] .mission-patch')
-    expect(page.locator('[data-mission-index][data-status="locked"]')).to_have_count(7)
+    expect(page.locator('[data-mission-index][data-status="locked"]')).to_have_count(9)
     page.set_viewport_size({'width': 1440, 'height': 770})
     photograph(page, screenshots / 'mars-map-fresh.png')
     page.set_viewport_size({'width': 1366, 'height': 650})
@@ -195,13 +196,19 @@ def exercise_mars(page: Page, screenshots: Path):
     photograph(page, screenshots / 'mars-delivery.png')
     page.locator('[data-viewport] canvas').screenshot(path=screenshots / 'return-delivery-stage.png')
     expect(page.get_by_role('progressbar')).to_have_attribute('aria-valuenow', '8')
+    expect(page.get_by_role('progressbar')).to_have_attribute('aria-valuemax', '10')
     action(page, 'next').press('Enter')
-    expect(page.locator('[data-series-ending]')).to_be_visible()
-    expect(page.locator('[data-series-ending]')).to_contain_text('Pip')
-    expect(page.locator('[data-series-ending]')).to_contain_text('Houston')
+    expect(title).to_have_text('Sample return')
+    expect(page.locator('[data-rover-dock]')).to_be_hidden()
+    expect(action(page, 'run')).to_be_enabled(timeout=90_000)
+    action(page, 'map').press('Enter')
+    expect(page.locator('[data-series-ending]')).to_be_hidden()
     expect(page.locator('[data-mission-index][data-status="complete"]')).to_have_count(8)
-    photograph(page, screenshots / 'mars-ending.png')
-    page.locator('[data-series-ending]').screenshot(path=screenshots / 'ending-summary.png')
+    expect(cards.nth(8)).to_have_attribute('data-status', 'current')
+    expect(cards.nth(9)).to_be_disabled()
+    photograph(page, screenshots / 'mars-openarm-unlocked.png')
+    cards.nth(7).press('Enter')
+    expect(title).to_have_text('Catch the rover')
     page.reload(wait_until='domcontentloaded')
     expect(action(page, 'run')).to_be_enabled(timeout=90_000)
     expect(title).to_have_text('Catch the rover')

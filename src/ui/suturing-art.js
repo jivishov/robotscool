@@ -21,6 +21,10 @@ function drawnRoute(kind) {
 }
 const tips = `<g transform="translate(18 54)">${holder(coral)}</g><g transform="translate(75 54) scale(-1 1)">${holder(teal)}</g>`
 const curvedTool = `<path d="M36 41c2 10 16 13 23 1-8 8-19 6-20-2Z" fill="${silver}" stroke="${ink}" stroke-width="1.2"/><path d="M37 41c-7-5-9 3-15 3" fill="none" stroke="${thread}" stroke-width="1.7"/>`
+const tiedEnd = `<path d="m58 44 8-5m-8 5 8 5" stroke="${thread}" stroke-width="3"/><circle cx="58" cy="44" r="3.5" fill="${cream}" stroke="${thread}"/>`
+const mattress = `<path d="M34 32h24M34 56h24" stroke="${thread}" stroke-width="1.8" stroke-dasharray="2 4"/>
+  <path d="M34 32q-5 12 0 24M58 32v24" stroke="${thread}" stroke-width="3.5"/>
+  <g stroke="${thread}" fill="${cream}" stroke-width="1.8"><circle cx="34" cy="32" r="2.8"/><circle cx="58" cy="32" r="2.8"/><circle cx="34" cy="56" r="2.8"/><circle cx="58" cy="56" r="2.8"/></g>` + tiedEnd
 export const suturingPatches = {
   orient: {shape:'shield', color:'#c2b7e2', art:tips + curvedTool},
   parallel: {shape:'octagon',color:'#a9d8ca',art:`<g transform="translate(19 49)">${holder(coral)}</g><g transform="translate(40 59)">${holder(teal)}</g><path d="m23 31 12-10m-5 0h6l-1 6m18 5 10-9m-5 0h6l-1 6" fill="none"/>`},
@@ -29,14 +33,20 @@ export const suturingPatches = {
   continuous: {shape:'pennant',color:'#f3c58b',art:drawnRoute('continuous')},
   debug: {shape:'octagon',color:'#d3b9dc',art:drawnRoute('crossed')},
   challenge: {shape:'shield',color:'#f0ce83',art:drawnRoute('shifted')},
+  'suturing-openarm-interrupted': {
+    shape:'octagon', color:'#b7d5e3',
+    art:pad + `<path d="M34 44h24" stroke="${thread}" stroke-width="3.6"/>
+      <circle cx="34" cy="44" r="2.8" fill="${cream}" stroke="${thread}"/>
+      <path d="M31 32h11m-4-4 4 4-4 4m24 20H51m4 4-4-4 4-4" stroke="${cream}"/>` + tiedEnd,
+  },
+  'suturing-openarm-mattress': {
+    shape:'seal', color:'#e7be95', art:pad + mattress,
+  },
 }
 
 // A section across the practice seam exposes the curved shuttle beneath its
 // two guides. The filament leaves the eye held by the coral driving jaw.
 export function suturingLandscape(completed = false) {
-  const rearStitch = completed
-    ? 'M183 54q10 6 22 10m-27-1q14-1 34-7'
-    : 'M182 56q16 6 32 0'
   return `<svg class="suturing-landscape" viewBox="0 0 380 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
     <rect width="380" height="150" fill="#514561"/>
     <path d="m0 47 380-29M0 83l380-29M0 119l380-29M52 150l328-25M60 0 33 150M141 0l-26 150M222 0l-26 150M303 0l-26 150" fill="none" stroke="#71657d" stroke-width="1.2"/>
@@ -46,12 +56,13 @@ export function suturingLandscape(completed = false) {
       <path d="m68 82 39-28 86 3-25 31-4 21-94-5Zm112 8 27-32 93 3-39 31-1 21-82-3Z" fill="#ad6d65" stroke-width="1.8"/>
       <path d="m68 81 38-29q3-2 8-2l81 3-25 32-4 6-94-4Zm109 10 28-37 91 3q6 1 6 4l-39 32Z" fill="${rubber}" stroke-width="1.6"/>
       <path d="m170 85 25-32 8 1-25 34" fill="#754e50" stroke-width="1"/>
-      <path d="${rearStitch}" fill="none" stroke="${thread}" stroke-width="3"/>
+      ${completed ? `<g transform="matrix(1.65 .06 -.69 .92 143 26)" fill="none" stroke-width="2">${mattress}</g>` : `
+      <path d="M182 56q16 6 32 0" fill="none" stroke="${thread}" stroke-width="3"/>
       <g fill="#304d59" stroke="#f4cbb2" stroke-width="1.6"><ellipse cx="151" cy="88" rx="5" ry="2.5"/><ellipse cx="207" cy="90" rx="5" ry="2.5"/></g>
       <path d="M94 43c11 6 1 16 12 21 8 4 15-4 27-6" fill="none" stroke="${thread}" stroke-width="4"/>
       <path d="M131 53c6 9 12 26 22 36 14 16 35 19 52 2 7-7 13-15 15-23-1 12-5 21-12 28-18 18-42 15-58-2-11-12-17-28-22-36Z" fill="${silver}" stroke="#3d424c" stroke-width="1.8"/>
       <path d="M158 95c17 14 31 13 44 1" fill="none" stroke="#faf5db" stroke-width="1.6"/>
-      <path d="M131 57l2 3" stroke="#53565b" stroke-width="1.9"/>
+      <path d="M131 57l2 3" stroke="#53565b" stroke-width="1.9"/>`}
       <g stroke-width="2.5">
         <path d="m-8 1 20-9 44 16 30 4 13 15-7 14-23-6-29-12-24-4Z" fill="${coral}"/>
         <circle cx="78" cy="25" r="8" fill="#65565d"/><circle cx="78" cy="25" r="3" fill="#d4aa84" stroke-width="1.5"/>
