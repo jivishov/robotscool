@@ -123,6 +123,7 @@ function describeEvent(event) {
     case 'capture': return cap(event.receiver || event.arm) + ' caught the emerged needle.'
     case 'draw': return cap(event.receiver || event.arm) + ' drew the thread through.'
     case 'finish': return 'Clipped strand ' + (event.strand + 1) + ' · ' + (event.sites || []).join(' → ')
+    case 'decision': return [event.left, event.test, event.right, '→', event.pass ? 'True' : 'False'].join(' ')
     case 'openarm': case 'blocked': return event.message
     case 'complete': return 'Program finished.'
     case 'stop': case 'stopped': return 'Program stopped.'
@@ -222,7 +223,7 @@ export function mountSuturing(root, handlers) {
   function update(state, mission) {
     const openarm = !!mission.scene?.openarm
     const active = state.seriesId === 'suturing' || openarm
-    dock.setAttribute('aria-label', state.seriesId === 'mars' ? 'Arm measurements' : 'Practice pad and arm measurements')
+    dock.setAttribute('aria-label', state.seriesId === 'reef' ? 'Subsea tools and run log' : state.seriesId === 'mars' ? 'Arm measurements' : 'Practice pad and arm measurements')
     $('[data-suture-atlas]').hidden = openarm
     dock.hidden = !active
     scores.hidden = !active || !mission.rubrics?.length

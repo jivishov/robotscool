@@ -1,4 +1,4 @@
-import { BufferGeometry, BufferAttribute, Matrix4, Vector3 } from 'three';
+import { BufferGeometry, BufferAttribute, Matrix3, Matrix4, Vector3 } from 'three';
 
 // These are decimated copies of the compiled CAD meshes, in MuJoCo's local geom frames.
 // They affect display detail only. Both renderers use the same full model and physics data.
@@ -44,6 +44,8 @@ export class SoftwareRenderer {
     this.cameraMatrix = new Matrix4();
     this.savedCamera = new Matrix4();
     this.combined = new Matrix4();
+    this.normalMatrix = new Matrix3();
+    this.normal = new Vector3();
     this.geometry = new WeakMap();
     this.texture = new WeakMap();
     this.objectBuffers = new WeakMap();
@@ -201,7 +203,9 @@ export class SoftwareRenderer {
       this.lineSegments(screen, mat);
       return;
     }
-    const world = mesh.matrixWorld.elements;
+    // Both metre-to-millimetre mounts and nonuniform scales (the reef
+    // ridge and telescoping clamp) need the inverse transpose for light.
+    const normals = this.normalMatrix.getNormalMatrix(mesh.matrixWorld);
     const reflected = mesh.matrixWorld.determinant() < 0;
     const hex = mat.color.getHex(),
       red = hex >> 16,
@@ -228,9 +232,7 @@ export class SoftwareRenderer {
         const x = vertexNormals[j],
           y = vertexNormals[j + 1],
           z = vertexNormals[j + 2];
-        const nx = world[0] * x + world[4] * y + world[8] * z,
-          ny = world[1] * x + world[5] * y + world[9] * z,
-          nz = world[2] * x + world[6] * y + world[10] * z;
+        const { x:nx, y:ny, z:nz } = this.normal.set(x,y,z).applyNormalMatrix(normals);
         const key = Math.max(0, nx * sun.x + ny * sun.y + nz * sun.z),
           back = Math.max(0, nx * rim.x + ny * rim.y + nz * rim.z);
         smooth[j / 3] = 0.56 + 0.48 * key + 0.15 * back + 0.14 * Math.max(0, nz);
@@ -266,9 +268,7 @@ export class SoftwareRenderer {
         const x = faceNormals[i],
           y = faceNormals[i + 1],
           z = faceNormals[i + 2];
-        const nx = world[0] * x + world[4] * y + world[8] * z;
-        const ny = world[1] * x + world[5] * y + world[9] * z;
-        const nz = world[2] * x + world[6] * y + world[10] * z;
+        const { x:nx, y:ny, z:nz } = this.normal.set(x,y,z).applyNormalMatrix(normals);
         const key = Math.max(0, nx * sun.x + ny * sun.y + nz * sun.z);
         const back = Math.max(0, nx * rim.x + ny * rim.y + nz * rim.z);
         shade = 0.52 + 0.49 * key + 0.16 * back + 0.14 * Math.max(0, nz);

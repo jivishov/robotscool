@@ -617,11 +617,11 @@ dialog .icon-button:focus-visible{outline:3px solid currentColor;outline-offset:
 .series-trigger strong{font:680 15px/1.15 var(--display)}
 .series-trigger svg{transform:rotate(90deg);color:#ffd48c}
 .series-trigger:hover{background:#394967}
-.series-dialog{width:min(94vw,1320px);max-height:88svh;overflow:auto;border:1.5px solid #3c3e53;border-radius:15px;padding:0;background:#faf4e5;color:var(--ink);box-shadow:0 22px 85px #17203166}
+.series-dialog{width:min(95vw,1470px);max-height:88svh;overflow:auto;border:1.5px solid #3c3e53;border-radius:15px;padding:0;background:#faf4e5;color:var(--ink);box-shadow:0 22px 85px #17203166}
 .series-dialog::backdrop{background:#181c30ad}
 .series-dialog-head{display:flex;align-items:center;justify-content:space-between;padding:17px 20px 13px;background:#faf4e5}
 .series-dialog-head h2{font:750 28px/1.13 var(--display);letter-spacing:-.04em}
-.series-choices{padding:0 19px 20px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:13px}
+.series-choices{padding:0 19px 20px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:13px}
 .series-choice{min-width:0;display:flex;flex-direction:column;align-items:stretch;overflow:hidden;text-align:left;padding:0;background:#fffdf1;border:1.5px solid #a7a79b;border-radius:9px;box-shadow:0 2px 0 #c9c8b9}
 .series-choice:hover,.series-choice:focus-visible{border-color:#384881;background:#fff7db}
 .series-choice[aria-pressed=true]{border-color:#39428c}

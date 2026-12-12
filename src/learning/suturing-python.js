@@ -88,6 +88,10 @@ function atom(value, line, signatures) {
   if (/^-?(?:0|[1-9]\d*)(?:\.\d+)?$/.test(s) && Number.isFinite(Number(s)))
     return { literal: Number(s) };
   if (IDENTIFIER.test(s) && !RESERVED.has(s) && !signatures.has(s)) return { variable: s };
+  if (signatures.has("read")) {
+    const offset = /^([a-zA-Z][a-zA-Z0-9_]*)\s*([+-])\s*(\d+(?:\.\d+)?)$/.exec(s);
+    if (offset) return { variable: variable(offset[1],line,signatures), offset: Number(offset[2]+offset[3]) };
+  }
   fail("Use a quoted name, a number, or a variable defined earlier.", line);
 }
 
@@ -128,6 +132,28 @@ function parse(source, signatures, unknownCommand) {
       if (actual !== indent)
         fail("Align this line with the other commands in the block.", line);
       const loop = /^for\s+([a-zA-Z][a-zA-Z0-9_]*)\s+in\s+(.+):$/.exec(code);
+      if (signatures.has("read")) {
+        const sensor = /^([a-zA-Z][a-zA-Z0-9_]*)\s*=\s*read\s*\((.*)\)$/.exec(code);
+        if (sensor) {
+          result.push({kind:"read", name:variable(sensor[1],line,signatures),
+            values:[atom(sensor[2],line,signatures)],line});
+          continue;
+        }
+        const branch = /^if\s+(.+?)\s*(<=|>=|==|!=|>|<)\s*(.+)\s*:$/.exec(code);
+        if (branch) {
+          if (!(rows[cursor]?.indent > indent)) fail("Indent the commands under if.",line);
+          const yes=block(rows[cursor].indent,depth+1);
+          let no=[];
+          if (rows[cursor]?.indent===indent && /^else\s*:$/.test(rows[cursor].code)) {
+            const other=rows[cursor++].line;
+            if (!(rows[cursor]?.indent > indent)) fail("Indent the commands under else.",other);
+            no=block(rows[cursor].indent,depth+1);
+          }
+          result.push({kind:"if",left:atom(branch[1],line,signatures),test:branch[2],
+            right:atom(branch[3],line,signatures),yes,no,line});
+          continue;
+        }
+      }
       if (loop || /^with\s+parallel\(\s*\)\s*:$/.test(code)) {
         const childIndent = rows[cursor]?.indent;
         if (!(childIndent > indent))
@@ -187,16 +213,26 @@ export function compileSuturingProgram(source) {
 // Share the classroom syntax and execution limits. Each robot exposes only
 // the actions its simulation can perform.
 export function compileWorkcellProgram(source, signatures, unknownCommand) {
+  return [...iterateWorkcellProgram(source,signatures,unknownCommand)];
+}
+
+// Execute one instruction at a time so a sensor value can reflect a change
+// the learner just made. Existing workcells still compile to a flat array.
+export function* iterateWorkcellProgram(source,signatures,unknownCommand,onDecision) {
   const ast = parse(source, signatures, unknownCommand);
   const names = new Map();
-  const actions = [];
+  let actions = 0;
   let visits = 0;
   function resolve(expr, line) {
     if ("literal" in expr) return expr.literal;
     if (expr.list) return expr.list.map((x) => resolve(x, line));
     if (!names.has(expr.variable))
       fail(`Define ${expr.variable}, or quote it as a name.`, line);
-    return names.get(expr.variable);
+    const value=names.get(expr.variable);
+    if (expr.offset === undefined) return value;
+    if (!Number.isFinite(value) || !Number.isFinite(value+expr.offset))
+      fail("Add a distance to a number from a sensor.",line);
+    return value+expr.offset;
   }
   function command(node) {
     return {
@@ -205,7 +241,7 @@ export function compileWorkcellProgram(source, signatures, unknownCommand) {
       line: node.line,
     };
   }
-  function expand(nodes) {
+  function* expand(nodes) {
     for (const node of nodes) {
       if (++visits > 512)
         fail("This program exceeds the 512-step evaluation budget.", node.line);
@@ -215,10 +251,19 @@ export function compileWorkcellProgram(source, signatures, unknownCommand) {
           fail("A for loop needs a list of values.", node.line);
         for (const value of list) {
           names.set(node.name, value);
-          expand(node.body);
+          yield* expand(node.body);
         }
       } else if (node.kind === "assign") {
         names.set(node.name, resolve(node.value, node.line));
+      } else if (node.kind === "if") {
+        const x=resolve(node.left,node.line), y=resolve(node.right,node.line);
+        if (!Number.isFinite(x) || !Number.isFinite(y))
+          fail("Compare two numbers. Save a sensor reading first.",node.line);
+        const pass={"<":x<y,">":x>y,"<=":x<=y,">=":x>=y,"==":x===y,"!=":x!==y}[node.test];
+        onDecision?.({line:node.line, left:x, test:node.test, right:y, pass});
+        yield* expand(pass ? node.yes : node.no);
+      } else if (++actions > 160) {
+        fail("Use at most 160 robot actions per run.",node.line);
       } else if (node.kind === "parallel") {
         if (
           node.body.length !== 2 ||
@@ -229,15 +274,13 @@ export function compileWorkcellProgram(source, signatures, unknownCommand) {
         const moves = node.body.map(command);
         if (moves[0].args[0] === moves[1].args[0])
           fail("A parallel move needs two different arms.", node.line);
-        actions.push({ kind: "parallel", moves, line: node.line });
+        yield { kind: "parallel", moves, line: node.line };
       } else {
-        actions.push(command(node));
+        const reading = yield command(node);
+        if (node.name) names.set(node.name,reading);
       }
-      if (actions.length > 160)
-        fail("Use at most 160 robot actions per run.", node.line);
     }
   }
-  expand(ast);
-  if (!actions.length) fail("The program needs at least one robot action.", 1);
-  return actions;
+  yield* expand(ast);
+  if (!actions) fail("The program needs at least one robot action.", 1);
 }

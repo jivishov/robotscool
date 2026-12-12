@@ -1,3 +1,4 @@
+import { ROBOTS, robotChoices, singleWithClamp } from './robots.js';
 import { mountUI } from './ui/main.js';
 import { JOINTS } from './sim/joints.js';
 import { SKILLS_SERIES, checkSkillsMission } from './learning/skills.js';
@@ -5,6 +6,7 @@ import { MISSIONS, MARS_SERIES, checkMission, compileProgram, admitMove, pythonF
 import { MEDICAL_SERIES } from './learning/medical.js';
 import { checkMedicalMission } from './learning/medical-checks.js';
 import { SUTURING_SERIES, checkSuturingMission } from './learning/suturing.js';
+import { REEF_SERIES, checkReefMission } from './learning/reef.js';
 import { isDocked } from './sim/routes.js';
 import { createProgressStore } from './progress.js';
 
@@ -15,7 +17,7 @@ const series = [SKILLS_SERIES, {
   endingTitle: 'Field sample delivered',
   ending: 'Your crew received the parcel on pad B. Both jaws let go and the sample stayed put.',
   missions: MISSIONS,
-}, MARS_SERIES, MEDICAL_SERIES, SUTURING_SERIES].map(course => ({
+}, MARS_SERIES, MEDICAL_SERIES, SUTURING_SERIES, REEF_SERIES].map(course => ({
   ...course,
   missions: course.missions.map(m => ({ ...m, steps: m.goals, mode: m.mode === 'python' ? 'code' : 'sliders' })),
 }));
@@ -30,6 +32,7 @@ let seriesId = progress.activeSeries;
 let missions = series.find(course => course.id === seriesId).missions;
 let index = progress.courses[seriesId].current;
 let mission = missions[index];
+let robot = store.robot(seriesId, index);
 let sim;
 let loading = false;
 let sceneReady = false;
@@ -52,10 +55,18 @@ let openarm = null;
 let skills = null;
 let blocks, blockSource, blockError;
 let blockRevision = 0;
-const usesWorkcell = () => seriesId === 'skills' || seriesId === 'suturing' || !!mission.scene?.openarm;
+function workbench(id = seriesId, lesson = mission) {
+  if (id === 'skills') return 'skills';
+  return id === 'suturing' || lesson.scene?.openarm ? 'guided' : 'physics';
+}
+const usesWorkcell = () => workbench() !== 'physics';
 let patternAnswer = store.answer(seriesId, index);
 let suturingRunCode = null;
 let workcellSpeed = 1;
+let surveyVariant = 0;
+// Optional second test. Only compare successful runs of the exact same
+// source on the same mission and equipment in this visit.
+let surveySolutions = [];
 let labHistory = [];
 let draft = store.draft(seriesId, index);
 let code = draft ?? startingCode();
@@ -108,8 +119,9 @@ const references = {
 };
 
 const ui = mountUI(document.getElementById('app'), {
-  onJoint, onCode, onMode, onBlocks, onRun, onCheck, onReset, onMission, onSeries, onRover, onMedical, onSuturing,
+  onRobot, onJoint, onCode, onMode, onBlocks, onRun, onCheck, onReset, onMission, onSeries, onRover, onMedical, onSuturing,
   onCamera: action => sim?.setView(action),
+  onLocateSensor: site => sim?.locateSensor?.(site),
   onRetryLoad() {
     if (!loadError || loading) return;
     ++sceneGeneration;
@@ -137,6 +149,7 @@ function startingCode() {
 }
 
 function grade(context) {
+  if (seriesId === 'reef') return checkReefMission(mission.id,context);
   if (seriesId === 'skills') return checkSkillsMission(mission.id, context);
   if (seriesId === 'suturing') return checkSuturingMission(mission.id, {...context, answer: patternAnswer});
   return seriesId === 'medical'
@@ -220,7 +233,7 @@ function render() {
     stepChecks: criteria.map(c => c.met),
     hint: hintCount ? mission.hints[hintCount - 1] : '',
     hintCount, hintTotal: mission.hints.length, commandReference: mission.reference ?? references[mission.id],
-    skills, blockRevision, blocks, blockSource, blockError, hasDraft: draft !== null,
+    robot, skills, blockRevision, blocks, blockSource, blockError, hasDraft: draft !== null,
     busy, roverBusy, rover, medical, suturing, openarm, patternAnswer, lastRoverCode, ready: sceneReady, loadError, saveWarning,
   });
 }
@@ -243,13 +256,17 @@ function cancelAttempt() {
 function openMission(course, next) {
   if (!Number.isInteger(next) || next < 0 || next >= course.missions.length || next > progress.courses[course.id].completed.length) return;
   cancelAttempt();
-  if ((course.id === 'skills') !== (seriesId === 'skills')) {
+  const nextRobot = store.robot(course.id, next);
+  if (workbench(course.id, course.missions[next]) !== workbench() || (course.id === 'skills' && nextRobot !== robot)) {
     ++sceneGeneration;
     sim?.dispose();
     sim = null;
     values = homeTargets();
     sceneReady = false;
   }
+  robot = nextRobot;
+  surveyVariant = 0;
+  surveySolutions = [];
   seriesId = course.id;
   missions = course.missions;
   index = next;
@@ -273,6 +290,29 @@ function openMission(course, next) {
   recordWrite(store.select(seriesId, index));
   progress = store.read();
   if (!sim) loadArm();
+  render();
+}
+
+// A change of hardware starts a fresh attempt. Keep edits, hints and
+// completed missions, but never mix evidence from two different robots.
+function onRobot(choice, remember) {
+  if (busy || roverBusy || !robotChoices(seriesId, mission).includes(choice)) return;
+  recordWrite(store.setRobot(seriesId, index, choice, remember));
+  if (choice === robot) { render(); return; }
+  robot = choice;
+  surveySolutions = [];
+  cancelAttempt();
+  ++sceneGeneration;
+  sceneReady = false;
+  if (seriesId === 'skills') {
+    sim?.dispose();
+    sim = null;
+  }
+  skills = openarm = medical = suturing = rover = holding = null;
+  if (sim) configureMission();
+  else loadArm();
+  if (mission.mode === 'sliders' && draft === null) code = previewCode();
+  criteria = recognitionOnly();
   render();
 }
 
@@ -311,11 +351,12 @@ function onReset() {
   }
   code = startingCode();
   let message = 'Back at the starting pose. Try another move.';
-  if (seriesId === 'skills') message = 'OpenArm is back at the start. Try another program.';
+  if (seriesId === 'skills') message = ROBOTS[robot].label + ' is back at the start. Try another program.';
   if (rover) message = 'Back at departure. Your rover is ready to drive.';
   if (seriesId === 'medical') message = 'Both arms are home. The practice block is back at its starting station.';
   if (seriesId === 'suturing') message = 'Both arms are home. The practice pad is clear and the starter is ready.';
   if (mission.scene?.openarm) message = 'Both arms are home. The starter program is ready.';
+  if (singleWithClamp(seriesId, mission, robot)) message = 'The arm and clamp are home. The starter is ready.';
   feedback = {kind: 'info', text: message};
   render();
 }
@@ -485,6 +526,14 @@ function reportResult() {
   const result = grade({ state: sim.getState(), trace, program, decisions });
   criteria = result.criteria;
   feedback = {kind: result.passed ? 'success' : 'error', text: result.message};
+  if (result.passed && seriesId === 'reef') {
+    surveySolutions[surveyVariant] = code;
+    const other = 1 - surveyVariant;
+    const proven = surveySolutions[other] === code;
+    feedback.text += proven
+      ? ' The same program passed surveys A and B.'
+      : ' Try survey ' + (other ? 'B' : 'A') + ' to test this code on new readings.';
+  }
   if (result.passed && !progress.courses[seriesId].completed.includes(index)) {
     recordWrite(store.complete(seriesId, index));
     progress = store.read();
@@ -500,6 +549,14 @@ function reportError(err) {
 
 function onSuturing(action, value) {
   if (!usesWorkcell() || !sim) return;
+  if (action === 'survey' && seriesId === 'reef' && sceneReady && !busy) {
+    cancelAttempt();
+    surveyVariant = 1 - surveyVariant;
+    configureMission();
+    feedback = {kind:'info',text:'Survey '+(surveyVariant ? 'B' : 'A')+' loaded. The readings have changed. Run your program again to test it.'};
+    render();
+    return;
+  }
   if (action === 'speed' && [0.5, 1, 2].includes(value)) {
     workcellSpeed = value;
     sim.setWorkcellSpeed(value);
@@ -666,14 +723,10 @@ function configureMission() {
   sceneReady = false;
   loadError = '';
   try {
-    sim.setMission(mission.scene);
+    sim.setMission({...mission.scene, robot, surveyVariant});
     sim.setView(mission.scene?.view ?? 'home');
     values = sim.getState().targets || {};
-    if (!usesWorkcell()) {
-      sceneReady = true;
-      return;
-    }
-    sim.setWorkcellSpeed(workcellSpeed);
+    if (usesWorkcell()) sim.setWorkcellSpeed(workcellSpeed);
     // These workcells load their own articulated CAD. A learner should be able
     // to watch the arms before a run can earn credit.
     sim.whenViewReady().then(() => {
@@ -696,13 +749,21 @@ async function loadArm() {
   loadError = '';
   render();
   try {
-    // The introductory arm needs only its own CAD and joint playback.
-    // Fetch MuJoCo and the other robots when a learner enters their courses.
-    const introductory = seriesId === 'skills';
-    sim = introductory
-      ? await (await import('./sim/skills/workbench.js')).createSkillsWorkbench(ui.viewport, onSkillsReadings)
-      : await (await import('./sim/index.js')).createSimulation(ui.viewport, undefined, onReadings);
-    if (introductory !== (seriesId === 'skills')) {
+    // Load only the simulator this lesson uses. Check again when the
+    // request finishes because a learner can switch during a download.
+    const kind = workbench();
+    const loadedRobot = robot;
+    if (kind === 'skills') {
+      const {createSkillsWorkbench} = await import('./sim/skills/workbench.js');
+      sim = await createSkillsWorkbench(ui.viewport, onSkillsReadings, loadedRobot);
+    } else if (kind === 'guided') {
+      const {createGuidedWorkbench} = await import('./sim/guided.js');
+      sim = createGuidedWorkbench(ui.viewport, onReadings);
+    } else {
+      const {createSimulation} = await import('./sim/index.js');
+      sim = await createSimulation(ui.viewport, undefined, onReadings);
+    }
+    if (kind !== workbench() || (kind === 'skills' && loadedRobot !== robot)) {
       sim.dispose();
       sim = null;
       return;

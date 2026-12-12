@@ -9,6 +9,7 @@ import { makeMarsSurface } from './mars-surface.js';
 import { MarsHorizon } from './mars-horizon.js';
 import { RoverCamera } from './rover-camera.js';
 import { ROUTES } from './routes.js';
+import { MeasuredTools } from './robots/measured.js';
 import { MedicalView } from './medical-view.js';
 
 // Render the meshes after MuJoCo's mesh compiler has applied STL scale, centering and alignment.
@@ -175,6 +176,7 @@ export class WorkbenchView {
       this.links.push({ id, object });
       this.scene.add(object);
     }
+    this.tools=new MeasuredTools(this);
     this.setGuide({ targetAngle: 30 });
     this.observer = new ResizeObserver(() => this.resize());
     this.observer.observe(host);
@@ -232,7 +234,6 @@ export class WorkbenchView {
       this.sky.color.set(mars?'#ffe9cf':'#fff8e8');this.sky.groundColor.set(mars?'#a17c69':medical?'#a4c8bd':'#91a8a6');
       this.sun.color.set(mars?'#ffebca':medical?'#fff3dd':'#fff0d5');
       this.rim.intensity=mars?.95:medical?1.21:1.9;
-      this.renderer.domElement.setAttribute('aria-label',mars?'Mars landscape with a moving three-wheel LeKiwi rover and its SO-101 science arm':medical?'Bayou Shift training lab with independent teal Left and coral Right robot arms and a yellow practice block':'Live SO-101 robot arm on the simulation workbench');
       if(!mars){this.sun.position.set(-.36,-.4,.69);this.sun.target.position.set(.1,0,0);this.setView('home');}
     }
     this.guide.root.position.set(0,0,0);this.guide.root.rotation.z=0;
@@ -245,6 +246,7 @@ export class WorkbenchView {
       for(const child of p.userData.variants.mars)child.visible=mars;
     }
     this.config=config;
+    this.ready=this.tools.configure(config.robot ?? (medical?'dual-so101':'so101'));
     this.dirty = true;
   }
 
@@ -265,10 +267,11 @@ export class WorkbenchView {
 
   render(moving) {
     if (!moving && !this.dirty) return;
+    this.tools.update();
     if(this.medical) {
       this.clinic.update(this.engine);
       this.scene.updateMatrixWorld();
-      this.framing.update(this.clinic.links,this.clinic.stations,this.clinic.board);
+      this.framing.update(this.tools.links,this.clinic.stations,this.clinic.board);
       this.renderer.render(this.scene,this.camera);
       this.dirty=false;
       return;
@@ -311,12 +314,13 @@ export class WorkbenchView {
       object.matrixWorldNeedsUpdate = true;
     }
     this.scene.updateMatrixWorld();
-    if(!this.mars)this.framing.update(this.links, this.guide.root, this.slab);
+    if(!this.mars)this.framing.update(this.tools.links, this.guide.root, this.slab);
     this.renderer.render(this.scene, this.camera);
     this.dirty = false;
   }
 
   dispose() {
+    this.tools.revision=null;
     this.bench.dispose();
     this.clinic?.room.dispose();
     this.observer.disconnect();

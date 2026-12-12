@@ -1,10 +1,15 @@
 import { compileOpenArmProgram, openArmCommand, openArmCue } from '../../learning/openarm.js';
+import { reefCue } from '../../learning/reef.js';
+import { startSurvey, reefProgram, reefCommand } from '../reef/model.js';
+import { sensorMarker, surveyFor } from '../reef/sites.js';
 import { begin, current, missions } from './missions.js';
 import { actionMotion, approachMotion } from './motion.js';
 
 // Only completed commands change the evidence used to grade a program.
 // Animation samples may show an object in flight or a needle in both jaws.
-export function createOpenArmWorkbench(container, onReadings) {
+export function createOpenArmWorkbench(container, onReadings, robot, world) {
+  const reef = world === 'reef';
+  let variant = 0;
   const host = document.createElement('div');
   host.className = 'openarm-view';
   const marker = document.createElement('div');
@@ -15,24 +20,31 @@ export function createOpenArmWorkbench(container, onReadings) {
   host.append(marker);
   container.append(host);
 
-  let view, model, status, error, line, events;
-  let generation = 0, disposed = false, closeUp = false, speed = 1;
+  let view, model, status, error, line, events, selectedSite;
+  let generation = 0, disposed = false, cameraMode = 'home', speed = 1;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
   function updateMarker() {
-    const goal = model && current(model);
-    marker.hidden = !view || !goal || status === 'running';
+    const goal = model && (reef ? sensorMarker(model,selectedSite) ?? reefCue(model) : current(model));
+    marker.hidden = !view || !goal?.target || status === 'running';
     if (marker.hidden) return;
     const [x, y] = view.project(goal.target);
     marker.style.left = x + 'px';
     marker.style.top = y + 'px';
     marker.dataset.arm = goal.arm;
+    if (reef) {
+      label.textContent=goal.label;
+      // Keep the name fully legible on narrow screens and in Close-up.
+      const inset=label.offsetWidth/2 + 6;
+      label.style.marginLeft=(Math.min(host.clientWidth-inset,Math.max(inset,x))-x)+'px';
+      return;
+    }
     const cue = openArmCue(model);
     label.textContent = cue.label + (cue.target.match(/^[AB]\d$/) ? ' · ' + cue.target : '');
   }
   function mount() {
     view.setup(model.mission);
-    view.zoom(closeUp);
+    view.setView(cameraMode);
     view.draw(model);
     updateMarker();
   }
@@ -40,7 +52,7 @@ export function createOpenArmWorkbench(container, onReadings) {
   // while a model is loading must not reattach an abandoned canvas.
   const ready = import('./scene.js').then(async ({createView}) => {
     if (disposed) return;
-    view = await createView(host, updateMarker);
+    view = await createView(host, updateMarker, robot, world);
     if (disposed) view.dispose();
     else mount();
   });
@@ -54,9 +66,9 @@ export function createOpenArmWorkbench(container, onReadings) {
   }
   function reset(mission = model.mission) {
     generation++;
-    model = begin(mission);
+    model = reef ? startSurvey(mission,variant) : begin(mission);
     status = 'idle';
-    error = line = null;
+    selectedSite = error = line = null;
     events = [];
     view?.draw(model);
     notify();
@@ -72,7 +84,7 @@ export function createOpenArmWorkbench(container, onReadings) {
     return state();
   }
   async function animate(result, started) {
-    const motion = result.contact ? actionMotion(model, result) : approachMotion(result.next, model.poses);
+    const motion = reef ? result.motion : result.contact ? actionMotion(model, result) : approachMotion(result.next, model.poses);
     let previous = performance.now(), elapsed = 0;
     while (elapsed < motion.duration) {
       const now = await new Promise(requestAnimationFrame);
@@ -82,7 +94,7 @@ export function createOpenArmWorkbench(container, onReadings) {
       previous = now;
       if (reducedMotion.matches || elapsed >= motion.duration) break;
       const frame = motion.at(elapsed / motion.duration);
-      view.draw(result.contact ? frame : {...result.next, poses: frame});
+      view.draw(reef || result.contact ? frame : {...result.next, poses: frame});
     }
     model = result.next;
     view.draw(model);
@@ -95,12 +107,17 @@ export function createOpenArmWorkbench(container, onReadings) {
     if (started !== generation || disposed) throw new DOMException('Workcell reset.', 'AbortError');
     status = 'running';
     try {
-      const commands = compileOpenArmProgram(source);
-      for (const command of commands) {
+      const commands = reef ? reefProgram(source, decision => {
+        events.push({type:'decision', ...decision});
+      }) : compileOpenArmProgram(source).values();
+      let response;
+      for (let op = commands.next(); !op.done; op = commands.next(response)) {
+        const command = op.value;
         line = command.line;
         notify();
-        const result = openArmCommand(model, command);
-        const message = result.contact ? current(model).action : command.kind === 'parallel'
+        const result = reef ? reefCommand(model, command) : openArmCommand(model, command);
+        response = result.value;
+        const message = reef ? result.message : result.contact ? current(model).action : command.kind === 'parallel'
           ? 'Both arms moved together' : 'Move ' + command.args[0] + ' to ' + command.args[1];
         await animate(result, started);
         if (status === 'stopped') return state();
@@ -121,16 +138,22 @@ export function createOpenArmWorkbench(container, onReadings) {
   return {
     state, reset, run, stop, ready,
     configure(scene) {
-      closeUp = false;
-      const mission = missions.find(item => item.id === scene.openarm);
+      cameraMode = 'home';
+      variant = scene.surveyVariant ?? 0;
+      const mission = reef ? surveyFor(scene.openarm) : missions.find(item => item.id === scene.openarm);
       if (!mission) throw new RangeError('Unknown OpenArm mission: ' + scene.openarm);
       if (view) view.setup(mission);
       return reset(mission);
     },
+    locateSensor(site) {
+      if (!reef || status === 'running') return;
+      selectedSite = site;
+      updateMarker();
+    },
     setSpeed(value) { speed = value; },
     setView(name) {
-      closeUp = name === 'pad';
-      view?.zoom(closeUp);
+      cameraMode = name === 'pad' ? 'close' : name === 'top' ? 'top' : 'home';
+      view?.setView(cameraMode);
     },
     dispose() {
       generation++;

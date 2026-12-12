@@ -2,7 +2,27 @@
 
 The learner suites open the production workbench, move native sliders and enter programs through the Python editor. Each starts in an empty Chromium profile. The tests record which requests load WebAssembly, whether any program submission makes a network request, failed HTTP responses and uncaught browser errors.
 
-## Python Skills opening path
+## Selectable robots and Reef Rescue
+
+The 53-mission build contains six series and 67 static files. A clean checkout of the source, with `npm ci --offline --ignore-scripts`, produced a byte-identical build under a separate output directory. The normal `npm test` run passed all 16 test files. The expanded run with `node --test --test-isolation=none --test-reporter=tap tests/*.test.mjs` reported 174 passing checks.
+
+- **Equipment** — The robot walkthrough opens the actual chooser for all 53 missions. A completed local profile makes every station selectable. It checks all 148 supported mission and robot combinations, including 27 bimanual OpenArm options and the 15 original SO-101 pairs. It also runs selected solutions on alternate hardware, checks that the single-arm clamp is labelled, and tests block preservation, edited Python, per-mission overrides and a series default after reload. It does not run 148 complete programs.
+- **Motion** — The robot tests compare the factory SO-101 grasp center with each station and check that the transport arc clears a 37 mm parcel. They sample the SO-101 partner on the four advanced Mars and practice-pad routes. They also forward-transform the alternate OpenArm chain at registered pad and field targets. Reef tests sample the twin OpenArm joint angles, rates and grip alignment for both datasets and compare the SO-101 tool center with the same targets. These are checks on virtual tools and reference poses. They do not certify hardware safety or contact accuracy on a physical robot.
+- **Reef Rescue** — Both the software and WebGL 2 browser walkthroughs completed all eight dives and the ending using the same programs on surveys A and B. They exercise stop, missing readings, a flat cell, an insufficient clearance, the 50 g boundary, incomplete verification, decision logs and a full download. The recovery panel was checked from 320 to 1366 CSS pixels. The separate direct-entry test verifies that the initial dive loads without a WebAssembly request, the sensor labels fit, all 64 observation fields and eight note lines are editable, and the filled handout prints on two pages on both A4 and US Letter.
+- **Navigation** — The six-series map test checked 240 progress and viewport combinations with zero layout differences or obstructions. The touch test switched through all four paired-task choices at 320 × 640 and exercised the orbit, slider, hint, chooser and rover controls at 768 × 1024. Browser physics checks exercised the existing medical handoff and the Mars rover, including rejection of an invalid arm retry. The standalone suturing simulation passed CAD retry, cancellation, exchange and renderer checks in WebGL 2 and Canvas 2D.
+
+Serve the production build and point these checks at its base URL. The same tests work with a `/v2/` prefix. The motion and physics scripts that import source modules still need a Vite development server.
+
+```sh
+python3 tests/browser_robots.py --url http://127.0.0.1:3000/ --no-webgl
+python3 tests/browser_reef.py --url http://127.0.0.1:3000/
+python3 tests/browser_reef.py --url http://127.0.0.1:3000/ --no-webgl
+python3 tests/browser_notebook.py --url http://127.0.0.1:3000/
+python3 tests/browser_maps.py --url http://127.0.0.1:3000/ --out /tmp/robotscool-maps
+python3 tests/browser_touch.py --url http://127.0.0.1:3000/ --no-webgl
+```
+
+## Earlier Python Skills opening path
 
 The 45-mission build has 64 static files. An isolated offline install and build reproduced all 64 byte for byte. A run of `node --test --test-isolation=none tests/*.test.mjs` passed 148 checks. These include the new parser commands, trace grading, progress migration, independent drafts and the single-arm CAD. The motion tests load the shipped OpenArm model, compare its finger pads with the 37 mm crate and check transfer height and approach to both stands.
 

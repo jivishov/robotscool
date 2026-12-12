@@ -1,5 +1,13 @@
 # RobotScool source notes
 
+## Reef Rescue and robot choice
+
+Beacon Reef, the storm recovery story, the eight exercises and the A/B datasets are original classroom scenarios. Sensor inputs are synthetic. The numbers describe the fictional station and its payloads. The lesson on turbidity treats an elevated reading as a reason to collect a sample. Identifying the source would require additional investigation.
+
+The fixed [reef environment](public/openarm/reef.webp) was generated with OpenAI image generation for this project. The deck, connectors, tools, samples, hydrophone, recovery case, net and scaled rock ridge are procedural Three.js geometry in [the reef scene](src/sim/reef/fixtures.js). The illustrated expedition map and dive badges are original SVG artwork. The [field notebook](public/reef-notebook.html) uses the existing robot mark and the reef background.
+
+The robot selector reuses the existing [SO-101 model](#so-101-arm) and [OpenArm geometry](#bimanual-openarm) under their original licenses. The single-arm alternative on paired tasks uses a simulated powered rail clamp with a telescoping reach and a separate gripper. It is an original teaching fixture. The compact OpenArm adapter uses a uniform 0.74 geometry scale and solves for the wrist in the measured tool frame. The toy factory and guided dual-tool stations use the full OpenArm link lengths. The [implementation](src/sim/robots/) adapts the same classroom program to both types of tool. The reference contact model for Field Crew, rover stops and Bayou Shift remains the existing SO-101 MuJoCo model.
+
 ## Python Skills
 
 The [original Skills launch path](https://github.com/jivishov/robotscool/blob/7e03c36072a8d713cd1e9622d85aa791c27573a0/data/skills/skill_map.json) and [challenge definitions](https://github.com/jivishov/robotscool/blob/7e03c36072a8d713cd1e9622d85aa791c27573a0/data/skills/challenges.json) informed the ten opening missions. Home pose, joint targets, sequencing, pauses and a loop introduce the functions used in the following Python exercises.

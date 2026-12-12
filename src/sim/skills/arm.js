@@ -1,3 +1,5 @@
+import { createSO101 } from '../robots/so101.js';
+import { NEUTRAL_ROLL } from '../suturing/arm-model.js';
 import { Float32BufferAttribute, MathUtils, Quaternion, Vector3 } from 'three';
 import { axes, offsets, jawLength } from '../openarm/kinematics.js';
 import { group, box, black, steel, rubber, cylinder, hose } from '../openarm/model.js';
@@ -56,7 +58,7 @@ function jointCap(joint,accent,x,y,angle) {
   }
 }
 
-export function makeSkillsArm(parent, library, orange, teal, software) {
+export function makeSkillsArm(parent, library, orange, teal, software, prepare = true) {
   const root = group(parent,0,0,pedestal);
   root.quaternion.copy(mount).multiply(upright);
   root.userData.layer = 'arm';
@@ -67,7 +69,7 @@ export function makeSkillsArm(parent, library, orange, teal, software) {
     part.position.x = x;
     part.traverse(child => {
       if (!child.isMesh) return;
-      child.geometry.scale(1000,1000,1000);
+      if (prepare) child.geometry.scale(1000,1000,1000);
       // glTF stores quantised normals. The shared software renderer reads
       // raw arrays rather than using WebGL's normalised attribute fetch.
       if(software) {
@@ -117,6 +119,7 @@ export function makeSkillsArm(parent, library, orange, teal, software) {
   }
   hose(wrist,rubber,3.3,[[3,13,-7],[33,22,-8],[52,29,-33],[53,28,-55],[45,27,-65]]);
   hose(wrist,orange,1.9,[[4,9,-7],[34,17,-8],[54,23,-33],[55,22,-55],[45,22,-65]]);
+  const jaw = new Vector3(0,1,0).applyQuaternion(hand);
   const base=joints[0];
   cylinder(base,orange,49,6,0,-3,0);
   cylinder(base,black,49,2,0,-7,0);
@@ -125,6 +128,7 @@ export function makeSkillsArm(parent, library, orange, teal, software) {
   box(datum,orange,20,5,10,54,-3,0,2);
 
   return {
+    root, joints, fingers, hand, reach, label:'OpenArm', heading:Math.atan2(jaw.x,-jaw.y),
     tool, landmarks: [base,joints[3],wrist,tool],
     move(pose, cargo) {
       const lift=cargo ? transitLift(pose.turn || 0, cargo.held) : 0;
@@ -135,5 +139,32 @@ export function makeSkillsArm(parent, library, orange, teal, software) {
       fingers[0].rotation.x=angle;
       fingers[1].rotation.x=-angle;
     }
+  };
+}
+
+// On this smaller arm the hinge swings one jaw. At 19.7° the gap
+// is 37 mm, centred 10.6 mm from the gripper frame's centreline.
+export function makeSkillsSO101(parent, library) {
+  const stand = group(parent);
+  stand.scale.setScalar(1000);
+  const mount = {position:[-.0388353,0,pedestal / 1000], yaw:0};
+  const arm = createSO101(stand, library, mount);
+  const tool = group(arm.palm, .0106, 0, -.087);
+  const correction = Math.atan2(.0106 - .0001778, .241);
+  function move({turn=0, shoulder=0, elbow=0, wrist=0, gripper=15}, cargo) {
+    // The shorter links need extra lift to clear a 37 mm crate.
+    const lift = cargo ? 1.18 * transitLift(turn,cargo.held) : 0;
+    const loaded = cargo && (cargo.held || turn === -20 && !cargo.misplaced && cargo.remaining > 0);
+    const jaw = Math.max(loaded ? 19.7 : -10, -10 + gripper * 2.8);
+    // The wrist flex has a +95° mechanical stop. Match the classroom
+    // wrist sign and use a neutral angle that leaves room on either side.
+    arm.set([correction - rad(turn), rad(-shoulder-lift), rad(elbow-10), rad(80 - wrist * .42), NEUTRAL_ROLL, rad(jaw)]);
+  }
+  move({});
+  const tip = tool.getWorldPosition(new Vector3());
+  const orientation = tool.getWorldQuaternion(new Quaternion());
+  return {
+    move, tool, label:'SO-101', reach:tip, hand:orientation, heading:-correction,
+    landmarks:[arm.joints[0],arm.joints[2],arm.palm,tool],
   };
 }

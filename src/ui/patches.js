@@ -1,3 +1,4 @@
+import { reefPatches } from './reef-art.js'
 import { medicalPatches } from './medical-art.js'
 import { marsPatches } from './mars-art.js'
 import { suturingPatches } from './suturing-art.js'
@@ -16,6 +17,7 @@ const cases = {
 }
 const patches = {
   ...skillsPatches,
+  ...reefPatches,
   ...marsPatches,
   ...medicalPatches,
   ...suturingPatches,

@@ -1,7 +1,6 @@
-import { createOpenArmWorkbench } from './openarm/workbench.js';
+import { createGuidedWorkbench } from './guided.js';
 import { loadEngine } from './engine.js';
 import { createWorkbenchView } from './viewport.js';
-import { createSuturingWorkbench } from './suturing/workbench.js';
 export { JOINTS } from './joints.js';
 
 /** Share a viewport between the MuJoCo simulator and the two-arm workcells. */
@@ -19,7 +18,7 @@ export async function createSimulation(container, onProgress, onReadings) {
     lastMs = performance.now(),
     pending = null;
   const dynamicsCanvas = view.renderer.domElement;
-  let workcell = null, workcellFactory = null;
+  let workcell = null;
   let roverMoving = false;
   let lastReadingMs = -Infinity;
   function cancelCommand() {
@@ -92,16 +91,16 @@ export async function createSimulation(container, onProgress, onReadings) {
   }
   return {
     version: engine.version,
-    getState: () => workcell ? workcell.state() : engine.state(),
-    runWorkcell: (source) => requireWorkcell().run(source),
-    stopWorkcell: () => requireWorkcell().stop(),
-    setWorkcellSpeed: (speed) => requireWorkcell().setSpeed(speed),
+    getState: () => workcell ? workcell.getState() : engine.state(),
+    runWorkcell: (source) => requireWorkcell().runWorkcell(source),
+    stopWorkcell: () => requireWorkcell().stopWorkcell(),
+    setWorkcellSpeed: (speed) => requireWorkcell().setWorkcellSpeed(speed),
     // Preserve the standalone Suturing Lab API.
-    runSuturing: (source) => requireWorkcell().run(source),
-    stopSuturing: () => requireWorkcell().stop(),
-    setSuturingSpeed: (speed) => requireWorkcell().setSpeed(speed),
-    suturingTargets: (marker) => requireWorkcell().setTargets(marker),
-    whenViewReady: () => workcell?.ready ?? Promise.resolve(),
+    runSuturing: (source) => requireWorkcell().runWorkcell(source),
+    stopSuturing: () => requireWorkcell().stopWorkcell(),
+    setSuturingSpeed: (speed) => requireWorkcell().setWorkcellSpeed(speed),
+    suturingTargets: (marker) => requireWorkcell().suturingTargets(marker),
+    whenViewReady: () => workcell?.whenViewReady() ?? view.ready ?? Promise.resolve(),
     setJoint,
     settle,
     reset: () => reset(),
@@ -135,21 +134,21 @@ export async function createSimulation(container, onProgress, onReadings) {
     },
     setMission(options = {}) {
       if (typeof options === 'string') options = { cargo: options === 'transfer' };
-      const factory = options?.openarm ? createOpenArmWorkbench
-        : options?.setting === 'suturing' ? createSuturingWorkbench : null;
-      if (factory !== workcellFactory) {
-        workcell?.dispose();
-        workcell = workcellFactory = null;
-        if (factory) {
+      if (options?.openarm || options?.setting === 'suturing') {
+        if (!workcell) {
           cancelCommand();
           work = 0;
           roverMoving = false;
-          workcell = factory(container, onReadings);
-          workcellFactory = factory;
+          workcell = createGuidedWorkbench(container, onReadings);
           dynamicsCanvas.remove();
-        } else container.prepend(dynamicsCanvas);
+        }
+        return workcell.setMission(options);
       }
-      if (workcell) return workcell.configure(options);
+      if (workcell) {
+        workcell.dispose();
+        workcell = null;
+        container.prepend(dynamicsCanvas);
+      }
       engine.configure(options ?? {});
       view.setGuide(options ?? {});
       return reset();

@@ -15,23 +15,33 @@ const turn = (axis, radians) => new Quaternion().setFromAxisAngle(axis, radians)
 
 // Solve in the right shoulder frame (X forward, Y inward, Z up). The left
 // assembly mirrors this frame. A fixed elbow pole keeps the two arms apart.
-export function solveArm(side, [x,y,z], extension = 0) {
+export function solveArm(side, [x,y,z], extension = 0, reef = false) {
   const tip = new Vector3(mount.depth-z, mount.halfWidth+122.5-side*x, y-mount.height);
-  const forward = (extension ? new Vector3(.48,.71,-.56) : new Vector3(.53,.71,-.47)).normalize();
+  // Approach the grooved subsea handles from farther outboard. The
+  // forward-facing Mars grip would over-rotate joint five on a high lift.
+  const forward = (extension ? new Vector3(.48,.71,-.56) : new Vector3(.53,reef ? .95 : .71,-.47)).normalize();
   const lateral = Z.clone().cross(forward).normalize();
   const back = forward.clone().negate();
   const up = lateral.clone().cross(back);
   const hand = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(up,lateral,back));
   // The +20.5 mm flange and -21.93 mm finger offset almost cancel.
   const wrist = tip.clone().addScaledVector(back, jawLength+extension).addScaledVector(up, 1.43);
-  const span = wrist.length();
+  return solveChain(wrist,hand);
+}
+
+// Wrist in the shoulder frame, after subtracting the tool offset. Keep
+// even a freely explored, unreachable target finite at full extension.
+export function solveChain(target,hand,pole = new Vector3(0,-1,-.22)) {
+  const span = Math.max(upper-lower+1e-6,Math.min(upper+lower,target.length()));
+  const wrist = target.lengthSq() ? target.clone().setLength(span) : new Vector3(span,0,0);
   const along = wrist.clone().normalize();
-  const pole = new Vector3(0,-1,-.22);
-  pole.addScaledVector(along,-pole.dot(along)).normalize();
+  pole = pole.clone().addScaledVector(along,-pole.dot(along));
+  if (pole.lengthSq()<1e-10) pole.crossVectors(along, Math.abs(along.z)>.9 ? X : Z);
+  pole.normalize();
   const distance = (upper**2 - lower**2 + span**2) / (2*span);
   const elbow = along.multiplyScalar(distance).addScaledVector(pole, Math.sqrt(Math.max(0,upper**2-distance**2)));
   const a = -Math.atan2(elbow.x,-elbow.z);
-  const b = Math.asin(elbow.y/upper);
+  const b = Math.asin(Math.max(-1,Math.min(1,elbow.y/upper)));
   const shoulder = turn(Y,a).multiply(turn(X,b));
   const forearm = wrist.sub(elbow).applyQuaternion(shoulder.clone().invert());
   const c = Math.atan2(forearm.y,forearm.x);

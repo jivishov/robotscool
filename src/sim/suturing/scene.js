@@ -1,5 +1,9 @@
 import * as T from "three";
 import { SoftwareRenderer } from "../software-renderer.js";
+import { loadSO101, createSO101 } from "../robots/so101.js";
+import { makeFollower, openArmLibrary, pivot, scale as openArmScale } from "../robots/follower.js";
+import { makeRailClamp } from "../robots/fixture.js";
+import { ROBOTS } from "../../robots.js";
 import { solveArm, MOUNTS, PALM_TO_TIP } from "./arm-model.js";
 import { SITES, PAD, POSES } from "./engine.js";
 import { attachShuttle, createChucks, createFilament, createPracticeFixture, readPracticeModel } from "./fixture-view.js";
@@ -163,77 +167,6 @@ function makeBench(stage) {
 
 }
 
-function unpackMesh(meta, buffer, scale) {
-  const packed = new Int16Array(buffer, meta.offset, meta.vertices * 3);
-  const xyz = Float32Array.from(packed, (v) => v * scale);
-  const indices = new Uint16Array(
-    buffer,
-    meta.offset + packed.byteLength,
-    meta.indices,
-  );
-  const geom = new T.BufferGeometry();
-  geom.setAttribute("position", new T.BufferAttribute(xyz, 3));
-  geom.setIndex(new T.BufferAttribute(indices, 1));
-  geom.computeVertexNormals();
-  geom.userData.compiledCAD = true;
-  return geom;
-}
-function filePose(obj, node) {
-  obj.position.set(...node.pos);
-  const [w, x, y, z] = node.quat;
-  obj.quaternion.set(x, y, z, w).normalize();
-}
-function buildArm(stage, side, data, geometries) {
-  const mount = new T.Group();
-  mount.userData.layer = "arm";
-  mount.position.set(...MOUNTS[side].position);
-  mount.rotation.z = MOUNTS[side].yaw;
-  stage.add(mount);
-  const plastic = material(colors[side], { roughness: 0.48 });
-  const motor = material(colors.motor, { roughness: 0.58, metalness: 0.2 });
-  const joints = [];
-  function loadBody(parent, node) {
-    // Joint rotation follows the MJCF body transform; body and mesh origins remain distinct.
-    const jointFrame = new T.Group();
-    filePose(jointFrame, node);
-    parent.add(jointFrame);
-    const link = new T.Group();
-    jointFrame.add(link);
-    if (node.name !== "base") joints.push(link);
-    for (const visual of node.geoms) {
-      const mesh = addMesh(
-        link,
-        geometries[visual.mesh],
-        visual.mesh.startsWith("sts3215") ? motor : plastic,
-      );
-      filePose(mesh, visual);
-    }
-    if (node.name === "gripper") {
-      const collet = material("#5c7179", { metalness: 0.6, roughness: 0.36 });
-      const gauge = material("#dfe8e3", { metalness: 0.62, roughness: 0.28 });
-      // Blunt removable practice tip, with a high-contrast collar at the CAD jaw.
-      // The source fixed jaw spans x = −17..−8 mm at this depth.
-      // Seat the collet inside it before curving in toward the measured centreline.
-      tubeBetween(
-        link,
-        [-0.013, 0, -0.091],
-        [-0.01, 0, -0.104],
-        0.0048,
-        collet,
-      );
-      tubeBetween(
-        link,
-        [-0.01, 0, -0.102],
-        [0, 0, -PALM_TO_TIP + .011],
-        0.0028,
-        gauge,
-      );
-    }
-    for (const child of node.children) loadBody(link, child);
-  }
-  loadBody(mount, data.body);
-  return { mount, joints };
-}
 function targetMarkers(stage, container) {
   const markers = sides.map((side) => {
     const group = new T.Group();
@@ -358,13 +291,16 @@ const defaultState = {
   holder: "left",
 };
 /** Attach an on-demand 3D viewport. Angles are radians, zoom(delta) uses positive to zoom in. */
-export function createScene(container) {
+export function createScene(container, robot = "dual-so101") {
+  const single = !robot.startsWith("dual-");
+  const useOpenArm = robot.endsWith("openarm");
   const canvas = document.createElement("canvas");
+  canvas.dataset.robot = robot;
   canvas.setAttribute("tabindex", "0");
   canvas.setAttribute("role", "img");
   canvas.setAttribute(
     "aria-label",
-    "Bimanual SO-101 workbench. Arrow keys orbit, plus and minus zoom, Home restores the overview.",
+    ROBOTS[robot].name + (single ? " and powered clamp" : "") + " practice pad. Arrow keys orbit, plus and minus zoom, Home restores the overview.",
   );
   Object.assign(canvas.style, {
     display: "block",
@@ -537,7 +473,19 @@ export function createScene(container) {
         0.075 + 0.42 * (current.jawAmount ?? (current.jaw === "open" ? 1 : 0)),
       ];
       angles[4] = current.wristRoll ?? angles[4];
-      arms[side].joints.forEach((joint, i) => (joint.rotation.z = angles[i]));
+      const arm = arms[side];
+      if (single && side === "left") {
+        arm.set(current.position, 0);
+        // The collet at the end of the slide is vertical, including
+        // during transfers. Give the swivel a stable transverse axis.
+        pose.points.palm = vec(current.position).add(new T.Vector3(0,0,.08)).toArray();
+      } else if (useOpenArm) {
+        const mount = MOUNTS[side];
+        const shaft = vec(current.position).sub(vec(pose.points.palm)).normalize();
+        const socket = vec(current.position).addScaledVector(shaft,-.056);
+        arm.aim(pivot(mount),mount.yaw,socket.toArray(),Math.atan2(shaft.y,shaft.x),
+          Math.asin(shaft.z),0,.013);
+      } else arm.set(angles);
     }
     attachShuttle(shuttle, state.shuttle);
     updateChucks(state,poses);
@@ -583,36 +531,48 @@ export function createScene(container) {
     syncCamera();
   }
   const unbind = controls(canvas, rotate, zoom, () => setView("orbit"));
-  const ready = Promise.all(
-    ["arm.json", "arm.bin", "practice-pad.glb", "practice-shuttle.glb"].map(async (file) => {
+  const ready = Promise.all([
+    useOpenArm ? openArmLibrary() : loadSO101(),
+    ...["practice-pad.glb", "practice-shuttle.glb"].map(async (file) => {
       const label = file === "practice-pad.glb" ? "Practice pad" :
-        file === "practice-shuttle.glb" ? "Curved shuttle" : "SO-101 model";
+        "Curved shuttle";
       try {
         const res = await fetch(new URL(import.meta.env.BASE_URL + "sim/suturing/" + file, document.baseURI));
         if (!res.ok) throw new Error("Missing asset");
-        if (file.endsWith(".json")) return await res.json();
-        const bytes = await res.arrayBuffer();
-        return file.endsWith(".glb") ? await readPracticeModel(bytes) : bytes;
+        return await readPracticeModel(await res.arrayBuffer());
       } catch {
         throw new Error(label + " could not be loaded.");
       }
     }),
-  )
-    .then(([data, blob, pad, tool]) => {
+  ])
+    .then(([library, pad, tool]) => {
       if (disposed) {
         for (const group of [pad,tool]) group.traverse(node=>{ node.geometry?.dispose(); node.material?.dispose(); });
         return;
       }
       fixture.attach(pad);
       shuttle.add(tool);
-      const geos = Object.fromEntries(
-        Object.entries(data.meshes).map(([name, meta]) => [
-          name,
-          unpackMesh(meta, blob, data.positionScale),
-        ]),
-      );
+      let prepare = true;
       for (const side of sides) {
-        arms[side] = buildArm(stage, side, data, geos);
+        if (side === "left" && single) {
+          arms.left = makeRailClamp(stage,{x:-.269,span:.408,fine:true,pad:true});
+          continue;
+        }
+        const collet = material("#5c7179", { metalness: 0.6, roughness: 0.36 });
+        const gauge = material("#dfe8e3", { metalness: 0.62, roughness: 0.28 });
+        if (useOpenArm) {
+          const follower = makeFollower(stage,library,colors[side],!gl,prepare);
+          prepare = false;
+          tubeBetween(follower.tool,[0,0,9],[0,0,-16],8,collet);
+          tubeBetween(follower.tool,[0,0,-16],[0,0,-.045/openArmScale],3.5,gauge);
+          arms[side] = follower;
+          continue;
+        }
+        const arm = createSO101(stage, library, MOUNTS[side], colors[side]);
+        // Seat the carrier inside the fixed jaw, then curve to the centre line.
+        tubeBetween(arm.palm, [-.013,0,-.091], [-.010,0,-.104], .0048, collet);
+        tubeBetween(arm.palm, [-.010,0,-.102], [0,0,-PALM_TO_TIP + .011], .0028, gauge);
+        arms[side] = arm;
       }
       sectionShadow = null;
       canvas.dataset.model = "cad";

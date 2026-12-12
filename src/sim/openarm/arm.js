@@ -90,8 +90,8 @@ export function makeArm(scene, library, side) {
   hose(wrist,rubber,3.3,[[3,13,-7],[33,22,-8],[52,29,-33],[53,28,-55],[45,27,-65]]);
   hose(wrist,accent,1.9,[[4,9,-7],[34,17,-8],[54,23,-33],[55,22,-55],[45,22,-65]]);
 
-  return function update({tip,gap},fine) {
-    const angles = solveArm(side,tip,fine ? extension : 0);
+  return function update({tip,gap},fine,reef) {
+    const angles = solveArm(side,tip,fine ? extension : 0,reef);
     joints.forEach((joint,index)=>joint.quaternion.setFromAxisAngle(axes[index],angles[index]));
     instrument.tool.visible = fine;
     instrument.pinch(gap);

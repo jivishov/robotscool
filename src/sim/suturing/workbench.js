@@ -3,13 +3,13 @@ import { createScene } from './scene.js';
 
 // The standalone trainer has its own 6-peg geometry, joint-limited kinematics and strand model.
 // Mount its scene inside the same stage the other courses use, with a single visible canvas.
-export function createSuturingWorkbench(container, onReadings) {
+export function createSuturingWorkbench(container, onReadings, robot) {
   const host = document.createElement('div');
   host.style.cssText = 'position:absolute;inset:0;overflow:hidden';
   container.append(host);
   let view;
   try {
-    view = createScene(host);
+    view = createScene(host, robot);
   } catch (error) {
     host.remove();
     throw error;

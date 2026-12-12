@@ -1,3 +1,5 @@
+import { robotChoices } from './robots.js';
+
 // Each completion, mission pointer and draft has its own key. An older tab can
 // update one of them without writing a stale copy of another course or mission.
 export const LEGACY_KEY = 'robotscool.progress.v1';
@@ -123,6 +125,21 @@ export function createProgressStore(series, storage) {
       const course = courses.get(seriesId);
       if (!validIndex(course, index) || index > readCourse(course).completed.length) return false;
       return put(missionKey(course, 'done', index), '1');
+    },
+    robot(seriesId, index) {
+      const course = courses.get(seriesId);
+      if (!validIndex(course, index)) return null;
+      const options = robotChoices(seriesId, course.missions[index]);
+      const choice = get(missionKey(course, 'robot', index), 24);
+      if (options.includes(choice)) return choice;
+      const preferred = get(courseKey(course) + 'robotDefault', 24);
+      return options.includes(preferred) ? preferred : options[0];
+    },
+    setRobot(seriesId, index, robot, remember = false) {
+      const course = courses.get(seriesId);
+      if (!validIndex(course, index) || !robotChoices(seriesId, course.missions[index]).includes(robot)) return false;
+      const saved = put(missionKey(course, 'robot', index), robot);
+      return remember ? put(courseKey(course) + 'robotDefault', robot) && saved : saved;
     },
     draft(seriesId, index) {
       const course = courses.get(seriesId);

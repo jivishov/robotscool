@@ -254,6 +254,7 @@ export function createChucks(stage) {
       const hub=tcp.clone().addScaledVector(back,.011);
       bearing.position.copy(hub);
       const normal=new T.Vector3(back.y,-back.x,0).normalize();
+      if (!normal.lengthSq()) normal.set(1,0,0);
       const tool=state.shuttle;
       if(tool?.points) {
         let near=0, distance=Infinity;

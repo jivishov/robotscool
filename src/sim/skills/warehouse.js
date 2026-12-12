@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { box, cylinder, decal, group, material, mesh, black, steel, white, rubber, hose } from '../openarm/model.js';
-import { crateSize, hand, reach, pedestal } from './arm.js';
+import { crateSize, pedestal } from './arm.js';
 
 export const orange = material(0xff8527,.16,.34);
 export const teal = material(0x0ab49f,.2,.36);
@@ -35,7 +35,7 @@ function printed(parent,w,h,z,width,paint,x=0) {
   return plane;
 }
 
-function dial(c) {
+function dial(c, arm) {
   const w=974,h=766;
   c.fillStyle='#174652';
   c.fillRect(-w/2,-h/2,w,h);
@@ -65,7 +65,7 @@ function dial(c) {
     c.fillRect(139, -1.1, i%30===0 ? 16 : 8, 2.2);
     c.restore();
   }
-  const r=reach.x;
+  const r=arm.reach.x;
   c.strokeStyle='#8ebfbe';
   c.lineWidth=3;
   c.beginPath(); c.arc(0,0,r,rad(-30),rad(30)); c.stroke();
@@ -93,7 +93,7 @@ function dial(c) {
   }
   c.fillStyle='#a4d4d0';
   c.font='bold 24px sans-serif';
-  c.fillText('OpenArm  2.0',-136,328);
+  c.fillText(arm.label,-136,328);
   c.fillStyle='#ffb251';
   for(let i=0;i<5;i++) c.fillRect(-136+10*i,290,6,6);
   const grounding=c.createRadialGradient(0,0,78,0,0,152);
@@ -122,7 +122,7 @@ function wood(c) {
   }
 }
 
-function footing(parent) {
+function footing(parent, label) {
   const plate=group(parent);
   plate.rotation.z=rad(35);
   box(plate,black,185,181,11,0,0,6,5);
@@ -143,7 +143,7 @@ function footing(parent) {
     if (i>2 && i<22) box(vent,rubber,7,3,23,0,-81,47,1);
   }
   box(plate,black,83,12,30,0,-79,47,4);
-  decal(plate,'OpenArm',75,24,'#161e2a','#f6f5e8',0,-85.2,47).rotation.x=Math.PI/2;
+  decal(plate,label,75,24,'#161e2a','#f6f5e8',0,-85.2,47).rotation.x=Math.PI/2;
   for(const x of [-105,-87]) {
     hose(parent,rubber,7,[[x+35,0,48],[x-10,6,45],[x-62,20,9],[x-159,56,8],[x-266,147,8],[x-445,105,8],[x-518,82,8]],48);
     box(parent,black,35,12,17,x+22,0,48,3);
@@ -202,21 +202,19 @@ function room(parent) {
   box(rack,trim,840,52,20,0,180,371);
 }
 
-export function makeWarehouse(parent) {
+export function makeWarehouse(parent, arm) {
   room(parent);
   box(parent,paint,1930,1250,58,160,0,-72,20);
   box(parent,paper,2000,1300,39,160,0,-27,11);
   printed(parent,2000,1300,-7,1536,wood,160);
   box(parent,rubber,980,772,7,160,0,-3.8,3);
-  printed(parent,974,766,0,2048,dial,160);
-  footing(parent);
+  printed(parent,974,766,0,2048,c=>dial(c,arm),160);
+  footing(parent,arm.label);
 }
 
-const r=reach.x, level=reach.z, side=crateSize;
-const jaw=new T.Vector3(0,1,0).applyQuaternion(hand);
-const heading=Math.atan2(jaw.x,-jaw.y);
+const side=crateSize;
 
-function elevator(parent, sign) {
+function elevator(parent, sign, r, level) {
   const stand=group(parent);
   stand.rotation.z=rad(sign*20);
   const lift=group(stand,r,0,0);
@@ -255,10 +253,11 @@ function carton(parent) {
   return crate;
 }
 
-export function makeCargo(parent, tool) {
+export function makeCargo(parent, {tool,reach,hand,heading}) {
+  const r=reach.x, level=reach.z;
   const stations=group(parent);
-  const pickup=elevator(stations,-1);
-  const drop=elevator(stations,1);
+  const pickup=elevator(stations,-1,r,level);
+  const drop=elevator(stations,1,r,level);
   const incoming=carton(pickup);
   const delivered=carton(drop);
   for(const crate of [incoming,delivered]) {
@@ -266,6 +265,8 @@ export function makeCargo(parent, tool) {
     crate.position.z=level;
   }
   const carried=carton(tool);
+  // The SO-101 hierarchy stores metres, the factory set stores millimetres.
+  carried.scale.setScalar(1 / tool.getWorldScale(new T.Vector3()).x);
   carried.quaternion.copy(hand).invert().multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),heading));
   const spare=carton(drop);
   spare.position.set(64,64,43+side/2);

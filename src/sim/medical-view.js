@@ -41,7 +41,7 @@ function attachArm(group, fieldLinks, side, engine) {
     if (object.userData.shell) mobile.material = shell;
     mobile.matrixAutoUpdate = false;
     group.add(mobile);
-    return { id: engine.armGeomId(id, side), object: mobile };
+    return { id: engine.armGeomId(id, side), object: mobile, side };
   });
 }
 

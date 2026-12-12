@@ -2,8 +2,8 @@ import { compileSkillsProgram } from '../../learning/skills.js';
 import { finishCommand, interpolatePose, playbackDuration, startSkills } from './program.js';
 import { createSkillsView } from './scene.js';
 
-export async function createSkillsWorkbench(container, onChange) {
-  const view = await createSkillsView(container);
+export async function createSkillsWorkbench(container, onChange, robot) {
+  const view = await createSkillsView(container, robot);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let scene, state, speed = 1, generation = 0;
   const snapshot = () => ({skills: state, targets: {}});

@@ -1,0 +1,101 @@
+[data-reef-notebook] a { font-weight:700; color:#075c66; text-underline-offset:3px }
+.reef-landscape { display:block; width:100%; height:100% }
+.series-choice[data-series-choice=reef] .series-choice-footer { color:#164b52; background:#c9eeea; border-color:#92c7c4 }
+[data-series=reef] .map-section {
+  --map-paper:#dff1ea; --map-dot:#5f999553; --map-ink:#123d51; --map-accent:#0b616c;
+  --map-story:#fff0d3; --map-card:#fffdf4; --map-current:#d7f5ed;
+  --map-line:#8faead; --map-rule:#c2dbd3; --map-ribbon:#dfeee5;
+  --map-route:#569a9c; --map-shadow:#aacac3;
+}
+[data-series=reef] .masthead { background:#102f42; border-color:#0c293b }
+[data-series=reef] .series-trigger { background:#194559; border-color:#6a9fa6 }
+[data-series=reef] .nav-tab[aria-current=page] { background:#d8f9ed; color:#123c49; box-shadow:inset 0 -2px #71bbbb }
+[data-series=reef] .mission-banner { background:#10616e; border-color:#114c5b }
+[data-series=reef] .mission-banner::after {
+  background:repeating-radial-gradient(ellipse at 80% 154%,transparent 0 11px,#87e3d550 12px 13px,transparent 14px 21px);
+  mask-image:linear-gradient(90deg,transparent,#000 48%);
+}
+[data-series=reef] .mission-complete .mission-banner { background:#256054 }
+[data-series=reef] .mission-number { color:#18374a; background:#ffd296 }
+[data-series=reef] .concept-chip { color:#dbfcf7 }
+[data-series=reef] .run-button { background:#075c66; border-color:#14394b }
+[data-series=reef] .suture-stop { background:#8a462f }
+[data-series=reef] .stage { display:flex; flex-direction:column; background:#0a3e53 }
+[data-series=reef] .scene-window { display:block; flex:1; position:relative; min-height:0; overflow:hidden }
+[data-series=reef] .suture-dock { background:#102f42; border-color:#2d555f }
+[data-series=reef] .suture-arms dt { color:#c2dcdf }
+[data-series=reef] .suture-lab-tools button { background:#244c5d; border-color:#639298 }
+[data-series=reef] .suture-lab-tools button:hover { background:#366673 }
+.survey {
+  display:flex; align-items:center; gap:clamp(12px,2vw,29px); flex:none; padding:10px clamp(10px,1.4vw,22px);
+  color:#faffef; background:#104455; border-top:1px solid #59848d;
+}
+.instrument-title { display:flex; gap:11px; align-items:center }
+.instrument-title svg { flex:none; color:#60d9c7 }
+.survey[data-complete=true] .instrument-title svg { color:#d1ff92 }
+.instrument-title strong { font:700 15px/1.15 var(--display); display:block; white-space:nowrap }
+.instrument-title small { display:block; margin-top:3px; color:#bfdfdf; font-size:12px; line-height:1.2 }
+.survey dl { display:flex; gap:6px; flex:1; margin:0 }
+.survey dl div {
+  position:relative; flex:1 1 auto; text-align:center; border-radius:6px; padding:5px 7px; min-width:49px; max-width:148px;
+  background:#0a3040; box-shadow:inset 0 0 0 1px #346272
+}
+.survey dt { font-size:12px; font-weight:600; line-height:1.2; text-transform:capitalize; color:#bee3e0 }
+.survey dt button {
+  border:none; padding:0; background:none; color:inherit; font:inherit; text-transform:inherit;
+  text-decoration:underline dotted #92ccc8; text-underline-offset:3px;
+}
+.survey dt button::after { content:""; position:absolute; inset:0; border-radius:6px }
+.survey dt button:focus-visible::after, .survey dt button[aria-pressed=true]::after {
+  outline:2px solid #ffda90; outline-offset:-1px;
+}
+.survey dt button:not(:disabled):hover::after { background:#ccffff16 }
+.openarm-marker[data-arm=sensor] { border-color:#ffda90; background:#ffda9022 }
+.openarm-marker[data-arm=sensor] span { background:#132e39; color:#ffedaf; font-family:var(--mono) }
+.survey dd { margin:3px 0 0; color:#b7d2d4; font:650 15px/1.15 var(--mono); white-space:nowrap }
+.survey [data-measured=true] dd { color:#9ff6d3 }
+.survey [data-recent=true] { box-shadow:inset 0 0 0 1px #fdd888 }
+.survey [data-recent=true] dd { color:#ffe09d }
+.survey [data-reef-swap] {
+  display:inline-flex; justify-content:center; align-items:center; gap:5px; min-height:34px; padding:6px 10px;
+  background:#d5f2eb; font-size:13px; line-height:1.2; font-weight:650; border:1px solid #bbded5;
+  border-radius:6px; color:#123844; white-space:nowrap;
+}
+.survey [data-reef-swap]:not(:disabled):hover { background:#fff2ca; border-color:#f3cc72 }
+@media (max-height:749px) and (min-width:961px) {
+  .survey { padding-block:5px }
+  [data-series=reef] .suture-arm-bar { padding-block:5px }
+  [data-series=reef] .editor-wrap { height:clamp(100px,19svh,144px) }
+}
+@media (max-width:1279px) {
+  .instrument-title svg { display:none }
+  .survey dd { font-size:13px }
+  .survey { gap:9px }
+  .survey dl div { padding:5px }
+}
+@media (max-width:960px) {
+  [data-series=reef] .bench-main { min-height:415px; height:clamp(410px,56svh,560px) }
+}
+@media (max-width:660px), (min-width:961px) and (max-width:1049px) {
+  .survey { flex-wrap:wrap; padding:6px 9px; gap:6px; justify-content:space-between }
+  .instrument-title div { display:flex; align-items:center; flex-wrap:wrap; gap:5px 10px }
+  .instrument-title small { margin-top:0 }
+  .survey dl { order:3; flex-basis:100%; gap:4px }
+  .survey dl div { max-width:none; padding:4px }
+  .survey dd { margin:2px 0 0; font-size:12px }
+  .survey [data-reef-swap] { padding:3px 7px; font-size:12px; min-height:30px }
+  .instrument-title strong { font-size:13px }
+  .instrument-title { min-width:0; flex:1 }
+}
+@media (min-width:1130px) and (max-width:1420px) {
+  .series-choice-copy { padding:11px }
+  .series-choice-copy strong { font-size:21px }
+  .series-choice-footer { padding-inline:8px; font-size:11px }
+}
+@media (min-width:796px) and (max-width:1110px) {
+  .map-series-bar { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)) }
+  .map-series-bar button { flex-direction:column; gap:2px; padding-inline:2px }
+}
+@media (min-width:961px) and (max-width:1110px) and (max-height:700px) {
+  .map-series-bar button { font-size:12px; min-height:32px; padding:3px }
+}

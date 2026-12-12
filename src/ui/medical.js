@@ -33,14 +33,15 @@ export function mountMedical(root, command) {
     side, pose:q('[data-med-waypoint="' + side + '"]'), grip:q('[data-med-grip="' + side + '"]'),
   }))
   const block = q('[data-med-sample]'), gap = q('[data-med-clearance]'), status = q('[data-med-status]')
-  let selected = 'left', enabled
+  let selected = 'left', enabled, clamp
   function choose(side) {
     selected = side
     for (const button of select) button.setAttribute('aria-pressed', String(button.dataset.medArm === side))
     for (const button of moves) {
       const target = button.dataset.medTarget
       button.hidden = !supported[side].includes(target)
-      button.setAttribute('aria-label', 'Move ' + side + ' arm to ' + names[target])
+      const tool = side === 'left' && clamp ? 'clamp' : 'arm'
+      button.setAttribute('aria-label', 'Move ' + side + ' ' + tool + ' to ' + names[target])
     }
     for (const button of grips) button.setAttribute('aria-label',
       (button.dataset.medAction === 'open' ? 'Open ' : 'Close ') + side + ' gripper')
@@ -56,6 +57,10 @@ export function mountMedical(root, command) {
   return {
     choose,
     show(active, manual) {
+      if (active && clamp !== root.hasAttribute('data-clamp')) {
+        clamp = root.hasAttribute('data-clamp')
+        choose(selected)
+      }
       readouts.hidden = !active
       pane.hidden = !active || !manual
     },

@@ -3,7 +3,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { SoftwareRenderer } from '../software-renderer.js';
 import { add } from '../openarm/model.js';
-import { makeSkillsArm } from './arm.js';
+import { loadSO101 } from '../robots/so101.js';
+import { makeSkillsArm, makeSkillsSO101 } from './arm.js';
 import { makeWarehouse, makeCargo, orange, teal } from './warehouse.js';
 
 function lighting(scene, renderer) {
@@ -37,11 +38,13 @@ const views={
   detail: {yaw:50, pitch:18, height:310, width:348}
 };
 
-export async function createSkillsView(surface) {
-  const {scene:library}=await new GLTFLoader().loadAsync(import.meta.env.BASE_URL+'openarm/arm.glb');
+export async function createSkillsView(surface, robot='openarm') {
+  const so = robot === 'so101';
+  const library=so ? await loadSO101() : (await new GLTFLoader().loadAsync(import.meta.env.BASE_URL+'openarm/arm.glb')).scene;
   const canvas=document.createElement('canvas');
   canvas.setAttribute('role','img');
-  canvas.setAttribute('aria-label','OpenArm 2.0 at the warehouse practice bench');
+  canvas.dataset.robot=robot;
+  canvas.setAttribute('aria-label',(so ? 'SO-101' : 'OpenArm 2.0') + ' at the warehouse practice bench');
   canvas.style.cssText='display:block;width:100%;height:100%;';
   canvas.dataset.workcell='skills';
   canvas.dataset.model='cad';
@@ -60,16 +63,16 @@ export async function createSkillsView(surface) {
   const release=gl ? lighting(scene,renderer) : null;
   const camera=new T.PerspectiveCamera(30,1,40,5100);
   camera.up.set(0,0,1);
-  makeWarehouse(scene);
-  const arm=makeSkillsArm(scene,library,orange,teal,!gl);
-  const updateCargo=makeCargo(scene,arm.tool);
+  const arm=so ? makeSkillsSO101(scene,library) : makeSkillsArm(scene,library,orange,teal,!gl);
+  makeWarehouse(scene,arm);
+  const updateCargo=makeCargo(scene,arm);
   surface.append(canvas);
   let width, height, lastPose, lastCargo, disposed=false;
 
   function render() {
     if (disposed || !width || !height) return;
     const view=views[canvas.dataset.view];
-    const target=new T.Vector3(155,0,186);
+    const target=so ? new T.Vector3(100,0,171) : new T.Vector3(155,0,186);
     const landmarks=arm.landmarks.map(part=>part.getWorldPosition(new T.Vector3()));
     if(view===views.detail) target.copy(landmarks[2]).lerp(landmarks[3],.67);
     if(view===views.top) target.set(145,0,90);
@@ -79,7 +82,7 @@ export async function createSkillsView(surface) {
       .multiplyScalar(distance).add(target);
     camera.lookAt(target);
     camera.updateMatrixWorld();
-    let field=Math.max(view.height,view.width/camera.aspect);
+    let field=Math.max(view.height,view.width/camera.aspect)*(so ? .84 : 1);
     // Pull back only when a long reach would cross the edge of the shot.
     if(view!==views.detail) {
       for(const point of landmarks) {

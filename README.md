@@ -1,10 +1,27 @@
 # RobotScool v2
 
-[Open RobotScool v2](https://jivishov.github.io/robotscool/v2/) · [Python Skills mission map](https://jivishov.github.io/robotscool/v2/?series=skills#map) · [Original RobotScool](https://jivishov.github.io/robotscool/)
+[Open RobotScool v2](https://jivishov.github.io/robotscool/v2/) · [Python Skills mission map](https://jivishov.github.io/robotscool/v2/?series=skills#map) · [Reef Rescue](https://jivishov.github.io/robotscool/v2/?series=reef#map) · [Original RobotScool](https://jivishov.github.io/robotscool/)
 
-RobotScool is a browser-local robotics workshop with 45 missions in five series. New learners start with **Home pose** in **Python Skills**. Tap the Home block under **Add a block**, find `home()` in the Python panel and select **Run blocks** to straighten the OpenArm. Select **Python** to edit the same program as text.
+RobotScool is a browser-local robotics workshop with 53 missions in six series. New learners start with **Home pose** in **Python Skills**. Tap the Home block under **Add a block**, find `home()` in the Python panel and select **Run blocks** to straighten the OpenArm. Select **Python** to edit the same program as text.
 
-The series selector also opens **Field Crew** (8 SO-101 missions), **Mars Relay** (10 rover and science missions), **Bayou Shift** (8 medical robotics exercises) and **Suturing Lab** (9 synthetic pad exercises). The final two chapters of Mars Relay and Suturing Lab each use a pair of OpenArm 2.0 robots. Each series unlocks its own missions in order.
+Each series unlocks its own missions in order. Use the series menu to go straight to an expedition.
+
+## Choose your robot
+
+Open **Robot** in the upper left of the simulator. All 53 missions offer **SO-101** and **Single OpenArm**. A switch starts a fresh attempt with the same code, blocks and completed missions. Select **Use this choice for new missions in this series** to set a default. An explicit choice for a mission takes precedence. When a rig is unavailable, that mission uses its original default.
+
+| Series | Missions | Default robot | Bimanual OpenArm available |
+| --- | ---: | --- | ---: |
+| Python Skills | 10 | Single OpenArm | 0 |
+| Field Crew | 8 | SO-101 | 0 |
+| Mars Relay | 10 | SO-101 rover, then two OpenArms | 2 |
+| Bayou Shift | 8 | Twin SO-101 | 8 |
+| Suturing Lab | 9 | Twin SO-101, then two OpenArms | 9 |
+| Reef Rescue | 8 | Bimanual OpenArm | 8 |
+
+On the 27 two-grip missions, a single arm operates **Right** and a powered rail clamp operates **Left**. The clamp moves and grips on command. In **Bimanual OpenArm**, each command controls its own articulated arm. The 15 original paired SO-101 exercises retain **Twin SO-101** as an option.
+
+Both robots use the same classroom command conventions. The compact workstations scale the OpenArm geometry to 74% and solve its seven joint angles to reach the reference tool position. Field Crew, the Mars rover and Bayou Shift use the original SO-101 MuJoCo measurement and contact model for both choices. Guided workcells use prescribed paths and contact checks. These simulations teach sequencing and coordination. They do not validate hardware programs.
 
 ## Run
 
@@ -15,7 +32,7 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. The base URL resumes the last series used in this browser. Append `?series=skills`, `?series=field`, `?series=mars`, `?series=medical` or `?series=suturing` to open a series directly. Add `#map` to see its missions. Each link opens that series’ saved mission. All runtime assets, including fonts, arm meshes and physics, are served from this app's origin.
+Open the local URL printed by Vite. The base URL resumes the last series used in this browser. Append `?series=skills`, `?series=field`, `?series=mars`, `?series=medical`, `?series=suturing` or `?series=reef` to open a series directly. Add `#map` to see its missions. Each link opens that series’ saved mission. All runtime assets, including fonts, arm meshes and physics, are served from this app's origin.
 
 ```sh
 npm test
@@ -29,13 +46,13 @@ The build produces a static site in `dist/`. A prebuilt copy can be served witho
 python3 -m http.server 3000 --bind 127.0.0.1 --directory dist
 ```
 
-Then open <http://127.0.0.1:3000/>. Python Skills runs without loading MuJoCo. The other series load WebAssembly on first use. Field Crew, the Mars rover chapters and Bayou Shift use MuJoCo for physics. WebGL 2 provides the full-detail view. A software renderer is available when WebGL 2 is unavailable. Use an HTTP server so the browser can load the model files.
+Then open <http://127.0.0.1:3000/>. Python Skills, Reef Rescue, Suturing Lab and the two guided Mars chapters load independently of MuJoCo. Field Crew, the Mars rover chapters and Bayou Shift use MuJoCo for physics. WebGL 2 provides the full-detail view. A software renderer is available when WebGL 2 is unavailable. Use an HTTP server so the browser can load the model files.
 
 To start the nine-lesson Suturing Lab, open <http://127.0.0.1:3000/?series=suturing#map> on the computer running the server. The editable Blender scene is in `design/suturing/practice-fixture.blend`.
 
 ## Python Skills
 
-The ten lessons use a single OpenArm on a toy factory bench. The first six let learners tap or drag Blockly blocks, see the equivalent Python and switch to the editor. Once learners type a change, their Python draft and blocks are saved separately. Reset restores both starters. From lesson 7 the program is text only. Blockly is confined to the opening lessons.
+The ten lessons start with a single OpenArm on a toy factory bench. Select SO-101 to try the same task with a hinged jaw. The first six let learners tap or drag Blockly blocks, see the equivalent Python and switch to the editor. Once learners type a change, their Python draft and blocks are saved separately. Reset restores both starters. From lesson 7 the program is text only. Blockly is confined to the opening lessons.
 
 | Mission | What the learner practices |
 | --- | --- |
@@ -50,7 +67,7 @@ The ten lessons use a single OpenArm on a toy factory bench. The first six let l
 | Two-crate relay | Move two crates with one loop and return home outside it. |
 | Mini factory | Debug an inspection and delivery and pause before releasing a fragile crate. |
 
-The [original Skills units](PROVENANCE.md#python-skills) inspired this shorter sequence. Python Skills uses the classroom Python subset and a kinematic OpenArm model. The simulator checks the actual sequence of poses, gripper state and station alignment. The toy crates use guided pickup and release rules.
+The [original Skills units](PROVENANCE.md#python-skills) inspired this shorter sequence. Python Skills uses the classroom Python subset and articulated robot models. The simulator checks the actual sequence of poses, gripper state and station alignment. The toy crates use guided pickup and release rules.
 
 ## Field Crew
 
@@ -84,7 +101,7 @@ Start at Ember Base. Drive forward or reverse in centimetres, turn left or right
 | Trust the grip | Cache Spur | Test both jaw contacts with `if arm.holding():` before lifting a dust sample onto pad B. |
 | Catch the rover | Return Gate | Approach the rock core on B, clear its support, then release it onto Pip's pickup pad at A. |
 
-After the eight drives, the workbench switches to two OpenArm robots. **Sample return** asks the learner to brace an open canister with Left and use Right to collect basalt, drop it inside and seal the lid. In **Seismic station**, the learner repairs a program so both arms carry a seismometer together and land its three feet on a survey marker. The arm commands in the guide replace the rover controls for these chapters.
+After the eight drives, the default workbench switches to two OpenArm robots. **Sample return** asks the learner to brace an open canister with Left and use Right to collect basalt, drop it inside and seal the lid. In **Seismic station**, the learner repairs a program so both arms carry a seismometer together and land its three feet on a survey marker. The arm commands in the guide replace the rover controls for these chapters.
 
 The rover chapters use Curiosity photographs for the horizon and ground. The eight short drives, science sites, mast and solar panel belong to the fictional training expedition. Real Perseverance left ten tubes in a depot on Mars for possible future retrieval. [Photograph and science credits](PROVENANCE.md#mars-photographs)
 
@@ -107,7 +124,7 @@ Inside `with together():`, indent one command for each arm. The two arms move on
 
 ## Robot Suturing Lab
 
-In the first seven lessons, two SO-101 arms share a curved practice needle above a split synthetic pad. Each side of the seam has three marked guides. Learners choose where the needle enters and emerges, bring the second jaw to the exposed tip and draw the thread through. The target diagram shows the requested connections. The live diagram and 3D bench show what the running program actually built.
+In the first seven lessons, the default pair of SO-101 arms shares a curved practice needle above a split synthetic pad. Each side of the seam has three marked guides. Learners choose where the needle enters and emerges, bring the second jaw to the exposed tip and draw the thread through. The target diagram shows the requested connections. The live diagram and 3D bench show what the running program actually built.
 
 | Mission | What the learner practices |
 | --- | --- |
@@ -129,6 +146,27 @@ A saved two-anchor program still visits its original entry and exit and runs the
 
 The arms solve for their joint poses and check link clearance. The practice needle has a rigid curve, and its guide holes and paths are prescribed. The thread model records the path and groups passes into strands. The virtual clip secures the ends. Tissue deformation, thread forces, puncture resistance and knot mechanics are outside the model. RobotScool saves existing mission progress, per-mission code and the pattern choice in chapter 7 in this browser. Standalone-site saves use a separate browser origin. [Implementation and model sources](PROVENANCE.md#robot-suturing-lab)
 
+## Reef Rescue
+
+[Enter Beacon Reef](https://jivishov.github.io/robotscool/v2/?series=reef#map) · [Open the two-page field notebook](https://jivishov.github.io/robotscool/v2/reef-notebook.html)
+
+After a storm, restore a reef monitoring station. Tap a sensor name to locate it on the deck. A call to `read("blue")` takes a measurement at that point in the program. Assign the result to a variable and compare it with the mission limit. The run log shows measured values and the true or false result of each test.
+
+| Dive | Problem | What to investigate |
+| --- | --- | --- |
+| Wake the buoy | Replace a depleted radio cell | Compare two voltages with a minimum. |
+| Trace the plume | Save a cloudy water sample for investigation | Loop through turbidity readings and choose a vial. |
+| Ghost gear | Recover a lost fishing net | Compute clearance from a measured height and a margin. |
+| Find the light | Position a coral tile for imaging | Test both endpoints of a light range. |
+| Restore flow | Replace a clogged intake screen | Compare flow readings before and after the repair. |
+| Sort the drift | Load two debris baskets | Debug a comparison at exactly 50 g. |
+| Listen to the reef | Place an underwater recorder | Choose a slope and transport a two-handle load level. |
+| Bring it home | Retrieve the storm recordings | Check humidity, pack the pod, clear the ridge and verify the download. |
+
+A successful survey unlocks the next dive. For an extra challenge, choose **Try survey B** and run the same source with new data. The success message recognizes a program that passes both conditions during the same visit with the same equipment. Use **Top view** to plan the route, **Close-up** for grip placement and **Run log** to explain a decision. The field notebook is also linked from **Field guide**. It keeps entries in the open tab. Print or save a PDF before leaving.
+
+The surveys are synthetic. Their thresholds apply to the classroom scenarios. The station uses guided motion with a rigid payload and simplified grips. The scene omits currents, buoyancy and cable or net dynamics.
+
 ## Learning design
 
 - Each campaign has a reason to use the next command. The Field crew sends a signal, surveys its route and delivers a sample. In Mars Relay, an interrupted transmission grows into a sample-recovery job. MakeCode Arcade uses a similar structure in *Design a Space Explorer*, seven linked tutorials for ages 13–16. [MakeCode educator guide](https://arcade.makecode.com/skillmap/educator-info/space-map-info)
@@ -141,7 +179,7 @@ Browser checks cover mission behavior. How learners aged 9–15 experience the w
 ## Implementation
 
 - `src/sim/` loads the pinned `@mujoco/mujoco` 4.1.0 single-threaded WebAssembly build and the SO-101 MJCF and 15 STL files under `public/sim/`. Three.js 0.187.0 draws the compiled meshes using the geometry transforms from MuJoCo. When WebGL 2 is unavailable, a Canvas 2D software renderer draws reduced triangle meshes with a depth buffer and the same camera. Both views use the full MuJoCo model for Field Crew, the Mars rover chapters and Bayou Shift. Robot Suturing Lab uses a joint-limited kinematic solver, a rigid curved tool and a geometric thread model. Slider targets drive MuJoCo position actuators through fixed physics steps.
-- The four [bimanual OpenArm chapters](PROVENANCE.md#bimanual-openarm) load their CAD and environment assets on demand. They use the existing bounded classroom Python parser, the shared editor, command guide, checks and playback controls. Each run starts at home. The run log records completed commands and the line where a program stops. Use Close-up to inspect a grip or thread path and Reset camera to see both tools.
+- The twelve guided [bimanual OpenArm chapters](PROVENANCE.md#bimanual-openarm) load their CAD and environment assets on demand. They use the existing bounded classroom Python parser, the shared editor, command guide, checks and playback controls. Each run starts at home. The run log records completed commands and the line where a program stops. Use Close-up to inspect a grip or thread path and Reset camera to see both tools.
 - On Mars, MuJoCo runs the six arm joints, the free LeKiwi chassis, three driven wheels and 36 passive rollers in one model under 3.71 m/s² gravity. The travel controller sets wheel velocities and the contacts move the rover. The drive uses a level contact plane. Photographic ridgelines, surface texture and visual rocks supply the landscape. The model has no calibration for Martian soil. [Drive model and assumptions](PROVENANCE.md#lekiwi-mobile-manipulator)
 - The Field delivery and Mars rover sample-handling chapters simulate a free body, contact pads on both jaws and two supports. The Field finale carries its parcel to B. The last rover chapter begins at B and requires a clear approach, lift, carry and settled release onto A. Earlier checks combine measured joint positions with ordered command samples and the taught concept.
 - `src/learning/` implements a small, Python-compatible classroom grammar. Programs accept whole numbers, named variables, parentheses, addition, subtraction, multiplication, counted `for` loops, the six `arm` joint methods, the Mars commands `rover.drive(cm)`, `rover.turn(degrees)` and `rover.park()`, and the grip condition `if arm.holding():` in Field Crew and Mars Relay. Bayou Shift adds classroom commands `left.move(PICKUP)`, `right.move(OUTPUT)`, `.open()`, `.close()` and `with together():` for a simultaneous pair. A grip check reads contact between the sample and both jaws when execution reaches that line. Only joint moves may appear inside the check. It parses and bounds the full program before sending any target to the simulator. Limits include 64 lines, 64 moves, 12 iterations per loop and a maximum block nesting depth of two. It uses no eval, Python server, imports, filesystem access or browser APIs from learner code.
@@ -160,6 +198,9 @@ python tests/browser_mars.py --url http://127.0.0.1:3000/
 python tests/browser_medical.py --url http://127.0.0.1:3000/
 python tests/browser_suturing.py --url http://127.0.0.1:3000/
 python tests/browser_openarm.py --url http://127.0.0.1:3000/
+python tests/browser_reef.py --url http://127.0.0.1:3000/
+python tests/browser_robots.py --url http://127.0.0.1:3000/ --no-webgl
+python tests/browser_notebook.py --url http://127.0.0.1:3000/
 ```
 
 Pass `--no-webgl` to a learner-flow test to check the software renderer. With the Vite development server running, `python tests/browser_medical_physics.py --url http://127.0.0.1:5173/` checks the dual-arm contacts, simultaneous actuation and simulated safety stop directly in browser MuJoCo. Substitute the local port printed by Vite. To check delayed CAD loading, retry and draft retention on the production build, run `python tests/browser_suturing_loading.py --url http://127.0.0.1:3000/`. The browser reports and runtime checks are documented separately.

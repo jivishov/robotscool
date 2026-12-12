@@ -14,9 +14,10 @@ from playwright.sync_api import expect, sync_playwright
 
 
 SERIES = {'skills': 'Python Skills', 'field': 'Field Crew', 'mars': 'Mars Relay',
-          'medical': 'Bayou Shift', 'suturing': 'Suturing Lab'}
+          'medical': 'Bayou Shift', 'suturing': 'Suturing Lab','reef':'Reef Rescue'}
 LAPTOPS = [(1902,877), (1440,770), (1366,650), (1280,650), (1366,600)]
 MISSIONS = {
+    'reef': 'reef-power reef-plume reef-net reef-light reef-filter reef-sort reef-sound reef-return'.split(),
     'skills': 'skills-home skills-shoulder skills-elbow skills-gripper skills-timed skills-wave skills-inspect skills-place skills-relay skills-factory'.split(),
     'field':'first-contact speak-python sweep-the-bench size-the-gap mirror-moves signal-in-threes repair-the-route special-delivery'.split(),
     'mars':'mars-carrier mars-horizon mars-seal mars-fan mars-clearance mars-lift mars-interlock mars-return mars-openarm-sample mars-openarm-sensor'.split(),

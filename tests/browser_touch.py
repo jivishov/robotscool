@@ -22,6 +22,28 @@ def drag(session, start, end):
     touch('touchEnd', [])
 
 
+def phone_robot_picker(browser, url):
+    with browser.new_context(viewport={'width': 320, 'height': 640}, has_touch=True,
+                             is_mobile=True, reduced_motion='reduce') as context:
+        page = context.new_page()
+        page.goto(url.rstrip('/')+'/?series=suturing', wait_until='domcontentloaded')
+        q = page.locator
+        for model in ('so101', 'openarm', 'dual-openarm', 'dual-so101'):
+            expect(q('[data-sim-status]')).to_have_text('Live simulation', timeout=90_000)
+            q('[data-action=robot]').tap()
+            dialog = q('.robot-dialog')
+            expect(dialog).to_be_visible()
+            assert dialog.evaluate('e=>e.scrollWidth<=e.clientWidth+1 && e.getBoundingClientRect().right<=innerWidth')
+            q(f'[data-robot-choice="{model}"]').tap()
+            expect(dialog).not_to_be_visible()
+            expect(q('#app')).to_have_attribute('data-robot',model)
+            expect(q('[data-sim-status]')).to_have_text('Live simulation', timeout=90_000)
+            expect(q('[data-viewport] canvas')).to_have_count(1)
+            expect(q('[data-viewport] canvas')).to_have_attribute('data-robot',model)
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        print('All four robot choices passed by touch at 320 × 640.')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--url', default='http://127.0.0.1:3000/')
@@ -98,6 +120,7 @@ def main():
         page.screenshot(path=args.screenshot, full_page=True)
         print(f'Chromium {browser.version}, 768 × 1024. Touch orbit and camera reset passed. '
               f'Slider dragged to {angle}° and reset. Field and Mars chooser, map and hint taps passed.')
+        phone_robot_picker(browser, args.url)
         browser.close()
 
 

@@ -2,10 +2,15 @@ import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { SoftwareRenderer } from '../software-renderer.js';
+import { workcellClamp } from '../robots/fixture.js';
+import { workcellSO101 } from '../robots/partner.js';
+import { loadSO101 } from '../robots/so101.js';
+import { ROBOTS } from '../../robots.js';
 import { makeArm } from './arm.js';
 import { v, group, add } from './model.js';
 import { makeCanister, makeSensor } from './mars.js';
 import { makePad } from './suturing.js';
+import { makeReef } from '../reef/fixtures.js';
 import { arms } from './missions.js';
 
 const assets = `${import.meta.env.BASE_URL}openarm/`;
@@ -23,7 +28,7 @@ function makeEnvironment(renderer, world, landscape) {
   } else {
     const sky = add(env,new T.Mesh(new T.SphereGeometry(14,64,32),
       new T.MeshBasicMaterial({side:T.BackSide,map:landscape})));
-    sky.material.color.setRGB(1.08,1.85,2.95);
+    if (world!=='reef') sky.material.color.setRGB(1.08,1.85,2.95);
     sky.position.y = -5;
     sky.rotation.y = 1.1;
   }
@@ -41,20 +46,24 @@ function makeEnvironment(renderer, world, landscape) {
 
 // Use the same crop in both renderers. The CPU renderer samples a bitmap
 // directly, so apply the texture's UV window once when the viewport resizes.
-function fitBackdrop(scene, renderer, texture, aspect) {
+function fitBackdrop(scene, renderer, texture, aspect, top) {
   const { image } = texture;
   const ratio = aspect / (image.width / image.height);
-  const w = Math.min(1, ratio), h = Math.min(1, 1 / ratio);
+  // In plan view the horizon is outside the frame. Crop toward the
+  // seafloor, regolith or sterile drape beneath the equipment.
+  const scale = top ? .44 : 1;
+  const w = scale * Math.min(1, ratio), h = scale * Math.min(1, 1 / ratio);
+  const y = (top ? .77 : .5) - h / 2;
   if (renderer.isWebGLRenderer) {
     texture.repeat.set(w, h);
-    texture.offset.set((1-w)/2, (1-h)/2);
+    texture.offset.set((1-w)/2, 1-h-y);
     scene.background = texture;
   } else {
     const crop = document.createElement('canvas');
     crop.width = renderer.width;
     crop.height = renderer.height;
     crop.getContext('2d').drawImage(image,
-      image.width*(1-w)/2, image.height*(1-h)/2, image.width*w, image.height*h,
+      image.width*(1-w)/2, image.height*y, image.width*w, image.height*h,
       0, 0, crop.width, crop.height);
     scene.background = { image: crop };
     renderer.invalidateBench();
@@ -79,24 +88,27 @@ class OpenArmSoftwareRenderer extends SoftwareRenderer {
   }
 }
 
-export async function createView(surface, onResize = () => {}) {
+export async function createView(surface, onResize = () => {}, robot = 'dual-openarm', world) {
   const loader = new T.TextureLoader();
-  const [{scene:library},mars,suturing] = await Promise.all([
-    new GLTFLoader().loadAsync(assets + 'arm.glb'),
-    loader.loadAsync(assets + 'mars.webp'),
-    loader.loadAsync(assets + 'suturing.webp')
+  const solo = robot !== 'dual-openarm';
+  const worlds=world ? [world] : ['mars','suturing'];
+  const [library,...backgrounds] = await Promise.all([
+    robot === 'so101' ? loadSO101() : new GLTFLoader().loadAsync(assets + 'arm.glb').then(model=>model.scene),
+    ...worlds.map(id=>loader.loadAsync(assets+id+'.webp'))
   ]);
-  const backdrops = { mars, suturing };
+  const backdrops = Object.fromEntries(worlds.map((id,i)=>[id,backgrounds[i]]));
   for (const map of Object.values(backdrops)) map.colorSpace = T.SRGBColorSpace;
 
   // GLB vertices are in metres. Use millimetres at unit scale so both the
   // GPU and CPU normal transformations see a rigid joint frame.
-  library.traverse(node => {
-    if (node.isMesh) node.geometry.scale(1000,1000,1000);
+  library.traverse?.(node => {
+    if (!node.isMesh) return;
+    node.geometry.scale(1000,1000,1000);
   });
   const canvas = document.createElement('canvas');
   canvas.setAttribute('role','img');
-  canvas.setAttribute('aria-label','Two OpenArm manipulators and mission equipment');
+  canvas.dataset.robot = robot;
+  canvas.setAttribute('aria-label', ROBOTS[robot].name + (solo ? ' with powered left clamp' : '') + ' and mission equipment');
   canvas.style.cssText = 'display:block;width:100%;height:100%;outline-offset:-3px';
   canvas.dataset.workcell = 'openarm';
   canvas.dataset.model = 'cad';
@@ -138,16 +150,21 @@ export async function createView(surface, onResize = () => {}) {
   plane.visible = !!gl;
   plane.receiveShadow = true;
   plane.renderOrder = -1;
-  const updateArms = arms.map((_,i)=>makeArm(stage,library,i*2-1));
+  const updateArms = [
+    solo ? workcellClamp(stage) : makeArm(stage,library,-1),
+    robot === 'so101' ? workcellSO101(stage,library) : makeArm(stage,library,1)
+  ];
   const fixtures = new Map();
-  let fine, sensor, fixture, backdrop, width, height, closeUp=false;
+  let fine, sensor, reef, fixture, backdrop, width, height, view='home';
   let lastFrame, disposed=false;
 
   function setup(mission) {
     if (disposed) return;
-    closeUp = false;
+    view = 'home';
     fine = mission.world==='suturing';
     sensor = mission.id==='sensor';
+    reef = mission.world==='reef';
+    canvas.dataset.world=mission.world;
     backdrop = backdrops[mission.world];
     if (gl) {
       if (!reflections.has(mission.world)) {
@@ -158,7 +175,7 @@ export async function createView(surface, onResize = () => {}) {
     if (!fixtures.has(mission.id)) {
       const holder = group(stage);
       holder.userData.software = !gl;
-      const update = fine ? makePad(holder,mission) :
+      const update = reef ? makeReef(holder,mission) : fine ? makePad(holder,mission) :
         sensor ? makeSensor(holder) : makeCanister(holder);
       fixtures.set(mission.id,{holder,update});
     }
@@ -174,6 +191,19 @@ export async function createView(surface, onResize = () => {}) {
     rim.intensity=fine ? .77 : .56;
     plane.material.opacity=fine ? .40 : .57;
     scene.environmentIntensity=fine ? .51 : .65;
+    if (reef) {
+      key.position.set(160,910,-290);
+      key.color.set(0xacf3ff);
+      key.intensity=3.45;
+      fill.color.set(0xc6f4ff);
+      fill.groundColor.set(0x4796ae);
+      fill.intensity=1.16;
+      rim.color.set(0x92f9ff);
+      rim.intensity=1.2;
+      plane.material.color.set(0x063344);
+      plane.material.opacity=.42;
+      scene.environmentIntensity=.66;
+    }
     lastFrame=null;
     size();
   }
@@ -185,20 +215,21 @@ export async function createView(surface, onResize = () => {}) {
     const aspect=width/height;
     if (gl) renderer.setPixelRatio(Math.min(devicePixelRatio || 1,2,Math.sqrt(2600000/(width*height))));
     renderer.setSize(width,height,false);
-    fitBackdrop(scene,renderer,backdrop,aspect);
+    const top = view === 'top', closeUp = view === 'close';
+    fitBackdrop(scene,renderer,backdrop,aspect,top);
     camera.aspect=aspect;
     const distance=fine?558:550;
-    const pitch=(fine?45:39)*Math.PI/180;
-    const aimY = fine ? (closeUp ? 10 : 40) : sensor ? 45 : 79;
+    const pitch=(top?86:fine?45:reef?40:39)*Math.PI/180;
+    const aimY = top ? 26 : reef ? (closeUp ? 49 : 88) : fine ? (closeUp ? 10 : 40) : sensor ? 45 : 79;
     // Keep both wrist housings visible in the narrow school workbench.
     // Close-up still frames all the sites needed for the current task.
-    const fieldWidth = fine ? 645 : 815;
-    const fieldHeight = Math.max(fine ? 423 : 467, fieldWidth/aspect);
+    const fieldWidth = top ? (fine ? 446 : 640) : reef ? 764 : fine ? 645 : 815;
+    const fieldHeight = Math.max(top ? (fine ? 310 : 404) : fine ? 423 : 467, fieldWidth/aspect);
     camera.position.set(0,aimY+distance*Math.sin(pitch),distance*Math.cos(pitch));
     camera.rotation.set(-pitch,0,0);
     camera.fov=T.MathUtils.radToDeg(2*Math.atan(fieldHeight/(2*distance)));
-    camera.zoom=closeUp ? (fine ? 1.65 : sensor ? 1.42 : 1.8) : 1;
-    canvas.dataset.view=closeUp?'close':'home';
+    camera.zoom=closeUp ? (reef ? 1.44 : fine ? 1.65 : sensor ? 1.42 : 1.8) : 1;
+    canvas.dataset.view=view;
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     if (lastFrame) renderer.render(scene,camera);
@@ -211,7 +242,7 @@ export async function createView(surface, onResize = () => {}) {
   }
   function draw(state) {
     if (disposed || !fixture) return;
-    updateArms.forEach((update,i)=>update(state.poses[arms[i]],fine));
+    updateArms.forEach((update,i)=>update(state.poses[arms[i]],fine,reef));
     fixture.update(state);
     if (width && height) renderer.render(scene,camera);
     lastFrame=state;
@@ -228,7 +259,7 @@ export async function createView(surface, onResize = () => {}) {
     disposed=true;
     observer.disconnect();
     canvas.removeEventListener('webglcontextrestored', restore);
-    const resources = new Set([...reflections.values(),mars,suturing,key.shadow]);
+    const resources = new Set([...reflections.values(),...backgrounds,key.shadow]);
     scene.traverse(node=>{
       if (!node.isMesh) return;
       resources.add(node.geometry);
@@ -240,5 +271,7 @@ export async function createView(surface, onResize = () => {}) {
     renderer.dispose();
     canvas.remove();
   }
-  return {setup,draw,project,zoom(on){if (closeUp !== on) {closeUp=on;size();}},dispose};
+  return {setup,draw,project,dispose,setView(name) {
+    if (view !== name) { view=name; size(); }
+  }};
 }
