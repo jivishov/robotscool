@@ -1,6 +1,10 @@
 # RobotScool v2
 
-RobotScool is a browser-local Python and robotics workshop for ages 9–15. It has 35 missions across four series. Field Crew and Bayou Shift have eight missions each, Mars Relay has ten and Suturing Lab has nine. The last two chapters of Mars Relay and Suturing Lab use a pair of OpenArm 2.0 robots. Start with **First contact** to steer the SO-101 with the Base turn and Gripper sliders and watch each move turn into Python. Open the series selector in the top bar to join **Mars Relay** on a rover expedition, **Bayou Shift** at a Houston medical robotics practice bench, or **Suturing Lab** at a synthetic practice pad with marked guides. Each campaign unlocks its own missions in order.
+[Open RobotScool v2](https://jivishov.github.io/robotscool/v2/) · [Python Skills mission map](https://jivishov.github.io/robotscool/v2/?series=skills#map) · [Original RobotScool](https://jivishov.github.io/robotscool/)
+
+RobotScool is a browser-local robotics workshop with 45 missions in five series. New learners start with **Home pose** in **Python Skills**. Tap the Home block under **Add a block**, find `home()` in the Python panel and select **Run blocks** to straighten the OpenArm. Select **Python** to edit the same program as text.
+
+The series selector also opens **Field Crew** (8 SO-101 missions), **Mars Relay** (10 rover and science missions), **Bayou Shift** (8 medical robotics exercises) and **Suturing Lab** (9 synthetic pad exercises). The final two chapters of Mars Relay and Suturing Lab each use a pair of OpenArm 2.0 robots. Each series unlocks its own missions in order.
 
 ## Run
 
@@ -11,7 +15,7 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. The base URL resumes the last series used in this browser. Append `?series=field`, `?series=mars`, `?series=medical` or `?series=suturing` to open a series directly. Add `#map` to see its missions. Each link opens that series’ saved mission. All runtime assets, including fonts, arm meshes and physics, are served from this app's origin.
+Open the local URL printed by Vite. The base URL resumes the last series used in this browser. Append `?series=skills`, `?series=field`, `?series=mars`, `?series=medical` or `?series=suturing` to open a series directly. Add `#map` to see its missions. Each link opens that series’ saved mission. All runtime assets, including fonts, arm meshes and physics, are served from this app's origin.
 
 ```sh
 npm test
@@ -25,9 +29,28 @@ The build produces a static site in `dist/`. A prebuilt copy can be served witho
 python3 -m http.server 3000 --bind 127.0.0.1 --directory dist
 ```
 
-Then open <http://127.0.0.1:3000/>. The shared workbench requires WebAssembly at startup. Field Crew, the Mars rover chapters and Bayou Shift use MuJoCo for physics. WebGL 2 provides the full-detail view. A software renderer is available when WebGL 2 is unavailable. Use an HTTP server so the browser can load the model files.
+Then open <http://127.0.0.1:3000/>. Python Skills runs without loading MuJoCo. The other series load WebAssembly on first use. Field Crew, the Mars rover chapters and Bayou Shift use MuJoCo for physics. WebGL 2 provides the full-detail view. A software renderer is available when WebGL 2 is unavailable. Use an HTTP server so the browser can load the model files.
 
 To start the nine-lesson Suturing Lab, open <http://127.0.0.1:3000/?series=suturing#map> on the computer running the server. The editable Blender scene is in `design/suturing/practice-fixture.blend`.
+
+## Python Skills
+
+The ten lessons use a single OpenArm on a toy factory bench. The first six let learners tap or drag Blockly blocks, see the equivalent Python and switch to the editor. Once learners type a change, their Python draft and blocks are saved separately. Reset restores both starters. From lesson 7 the program is text only. Blockly is confined to the opening lessons.
+
+| Mission | What the learner practices |
+| --- | --- |
+| Home pose | Call `home()` and see the arm return to its reference pose. |
+| Shoulder lift | Change the number inside a function call. |
+| Bend the elbow | Choose a joint and set an absolute angle. |
+| Gripper motion | Put opening and closing in the right order. |
+| Timed moves | Insert a one-second pause between moves. |
+| Repeat a wave | Match a Repeat block to a counted loop with an indented body. |
+| Inspect the line | Correct a sign so the robot pauses at three stations. |
+| Pick and place | Store the destination in a variable and use it while carrying a crate. |
+| Two-crate relay | Move two crates with one loop and return home outside it. |
+| Mini factory | Debug an inspection and delivery and pause before releasing a fragile crate. |
+
+The [original Skills units](PROVENANCE.md#python-skills) inspired this shorter sequence. Python Skills uses the classroom Python subset and a kinematic OpenArm model. The simulator checks the actual sequence of poses, gripper state and station alignment. The toy crates use guided pickup and release rules.
 
 ## Field Crew
 
@@ -118,10 +141,10 @@ Browser checks cover mission behavior. How learners aged 9–15 experience the w
 ## Implementation
 
 - `src/sim/` loads the pinned `@mujoco/mujoco` 4.1.0 single-threaded WebAssembly build and the SO-101 MJCF and 15 STL files under `public/sim/`. Three.js 0.187.0 draws the compiled meshes using the geometry transforms from MuJoCo. When WebGL 2 is unavailable, a Canvas 2D software renderer draws reduced triangle meshes with a depth buffer and the same camera. Both views use the full MuJoCo model for Field Crew, the Mars rover chapters and Bayou Shift. Robot Suturing Lab uses a joint-limited kinematic solver, a rigid curved tool and a geometric thread model. Slider targets drive MuJoCo position actuators through fixed physics steps.
-- The four [OpenArm chapters](PROVENANCE.md#bimanual-openarm) load their CAD and environment assets on demand. They use the existing bounded classroom Python parser, the shared editor, command guide, checks and playback controls. Each run starts at home. The run log records completed commands and the line where a program stops. Use Close-up to inspect a grip or thread path and Reset camera to see both tools.
+- The four [bimanual OpenArm chapters](PROVENANCE.md#bimanual-openarm) load their CAD and environment assets on demand. They use the existing bounded classroom Python parser, the shared editor, command guide, checks and playback controls. Each run starts at home. The run log records completed commands and the line where a program stops. Use Close-up to inspect a grip or thread path and Reset camera to see both tools.
 - On Mars, MuJoCo runs the six arm joints, the free LeKiwi chassis, three driven wheels and 36 passive rollers in one model under 3.71 m/s² gravity. The travel controller sets wheel velocities and the contacts move the rover. The drive uses a level contact plane. Photographic ridgelines, surface texture and visual rocks supply the landscape. The model has no calibration for Martian soil. [Drive model and assumptions](PROVENANCE.md#lekiwi-mobile-manipulator)
 - The Field delivery and Mars rover sample-handling chapters simulate a free body, contact pads on both jaws and two supports. The Field finale carries its parcel to B. The last rover chapter begins at B and requires a clear approach, lift, carry and settled release onto A. Earlier checks combine measured joint positions with ordered command samples and the taught concept.
-- `src/learning/` implements a small, Python-compatible classroom grammar. Programs accept whole numbers, named variables, parentheses, addition, subtraction, multiplication, counted `for` loops, the six `arm` joint methods, the Mars commands `rover.drive(cm)`, `rover.turn(degrees)` and `rover.park()`, and the grip condition `if arm.holding():` in the single-arm courses. Bayou Shift adds classroom commands `left.move(PICKUP)`, `right.move(OUTPUT)`, `.open()`, `.close()` and `with together():` for a simultaneous pair. A grip check reads contact between the sample and both jaws when execution reaches that line. Only joint moves may appear inside the check. It parses and bounds the full program before sending any target to the simulator. Limits include 64 lines, 64 moves, 12 iterations per loop and a maximum block nesting depth of two. It uses no eval, Python server, imports, filesystem access or browser APIs from learner code.
+- `src/learning/` implements a small, Python-compatible classroom grammar. Programs accept whole numbers, named variables, parentheses, addition, subtraction, multiplication, counted `for` loops, the six `arm` joint methods, the Mars commands `rover.drive(cm)`, `rover.turn(degrees)` and `rover.park()`, and the grip condition `if arm.holding():` in Field Crew and Mars Relay. Bayou Shift adds classroom commands `left.move(PICKUP)`, `right.move(OUTPUT)`, `.open()`, `.close()` and `with together():` for a simultaneous pair. A grip check reads contact between the sample and both jaws when execution reaches that line. Only joint moves may appear inside the check. It parses and bounds the full program before sending any target to the simulator. Limits include 64 lines, 64 moves, 12 iterations per loop and a maximum block nesting depth of two. It uses no eval, Python server, imports, filesystem access or browser APIs from learner code.
 - `src/ui/` contains the workbench, mission map, graduated hints, code editor, guided controls and Python mirror. Sliders and the mirror show the requested angle. The measured angles strip reads the joints from MuJoCo as they move and settle. On shallow screens the bench, mission and controls sit side by side. On portrait tablets the bench sits above the mission and controls.
 - The Home camera frames the Field bench. On Mars the camera follows the rover's measured position and can frame the arm after parking. The overhead view shows the drive leg and science stop. Drag to orbit and scroll or pinch to zoom. `src/main.js` connects the interface, physics and mission checks.
 - Progress and editor drafts stay in the browser’s localStorage. Each series remembers its current mission and completions, each mission keeps its own draft, and the app remembers the last selected series. An existing Field Crew record from the eight-mission version is imported on first use. Resetting a mission clears its stored draft. The app asks for no identity, runs no analytics and connects to no hardware. A storage-restricted session can continue in memory.
@@ -131,6 +154,7 @@ With the app running on port 3000, install Python Playwright and Chromium to run
 ```sh
 python -m pip install playwright
 python -m playwright install chromium
+python tests/browser_skills.py --url http://127.0.0.1:3000/
 python tests/browser.py --url http://127.0.0.1:3000/
 python tests/browser_mars.py --url http://127.0.0.1:3000/
 python tests/browser_medical.py --url http://127.0.0.1:3000/

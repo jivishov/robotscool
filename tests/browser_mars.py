@@ -219,4 +219,4 @@ def exercise_mars(page: Page, screenshots: Path):
 
 
 if __name__ == '__main__':
-    main(exercise_mars, __doc__)
+    main(exercise_mars, __doc__, start_in_field=True)

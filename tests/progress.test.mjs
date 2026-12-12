@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MISSIONS, MARS_SERIES } from '../src/learning/missions.js';
 import { MEDICAL_SERIES } from '../src/learning/medical.js';
+import { SKILLS_SERIES } from '../src/learning/skills.js';
 import { SUTURING_SERIES } from '../src/learning/suturing.js';
 import { createProgressStore, LEGACY_KEY, MAX_DRAFT } from '../src/progress.js';
 
@@ -11,6 +12,10 @@ const catalog = [
   course('field', ['contact', 'sweep', 'delivery']),
   course('mars', ['contact', 'sample', 'handoff']),
 ];
+const skillsFirst = [{
+  id: 'skills',
+  missions: [{id: 'contact', blocks: ['home']}, {id: 'sweep', blocks: ['shoulder']}, {id: 'plan'}],
+}, ...catalog];
 const first = {current: 0, completed: []};
 
 test('a pattern choice belongs to its quiz and survives reload independently of the code draft', () => {
@@ -78,6 +83,51 @@ test('an existing v4 revisit is restored, including after the entire course is c
   assert.deepEqual(createProgressStore(catalog, disk).read().courses.field, {current: 1, completed: [0,1,2]});
 });
 
+test('new learners start in Skills even when an old Field save is missing or invalid', () => {
+  for (const raw of [null, '', '{', '{}', 'null', JSON.stringify({completed: ['retired']}), 'x'.repeat(50_000)]) {
+    const disk = localStore();
+    if (raw !== null) disk.setItem(LEGACY_KEY, raw);
+    const expected = {activeSeries: 'skills', courses: {skills: first, field: first, mars: first}};
+    const store = createProgressStore(skillsFirst, disk);
+    assert.deepEqual(store.read(), expected);
+    assert.deepEqual(createProgressStore(skillsFirst, disk).read(), expected);
+  }
+});
+
+test('Field migration follows the course ID even when Skills comes first and shares mission IDs', () => {
+  const disk = localStore();
+  const raw = JSON.stringify({current: 'sweep', completed: ['contact', 'sweep']});
+  disk.setItem(LEGACY_KEY, raw);
+  const store = createProgressStore(skillsFirst, disk);
+  const field = {current: 1, completed: [0, 1]};
+  assert.deepEqual(store.read(), {activeSeries: 'field', courses: {skills: first, field, mars: first}});
+  assert.equal(disk.getItem(LEGACY_KEY), raw);
+  assert.equal(store.select('skills', 1), false);
+  assert.equal(store.select('skills', 0), true);
+  assert.equal(store.complete('skills', 0), true);
+  disk.setItem(LEGACY_KEY, JSON.stringify({completed: ['contact', 'sweep', 'delivery']}));
+  assert.deepEqual(createProgressStore(skillsFirst, disk).read(), {
+    activeSeries: 'skills', courses: {skills: {current: 0, completed: [0]}, field, mars: first},
+  });
+});
+
+test('a saved v2 course choice takes priority over imported Field progress after Skills is added', () => {
+  const disk = localStore();
+  const prefix = 'robotscool.progress.v2:';
+  disk.setItem(prefix + 'legacy', JSON.stringify({current: 'sweep', completed: ['contact']}));
+  disk.setItem(prefix + 'course:field:done:sweep', '1');
+  disk.setItem(prefix + 'course:field:current', 'delivery');
+  disk.setItem(prefix + 'course:field:draft:delivery', 'arm.base(-15)');
+  disk.setItem(prefix + 'active', 'mars');
+  const store = createProgressStore(skillsFirst, disk);
+  assert.deepEqual(store.read(), {
+    activeSeries: 'mars', courses: {skills: first, field: {current: 2, completed: [0, 1]}, mars: first},
+  });
+  assert.equal(store.draft('field', 2), 'arm.base(-15)');
+  assert.equal(store.select('field'), true);
+  assert.equal(createProgressStore(skillsFirst, disk).read().activeSeries, 'field');
+});
+
 test('malformed, missing or oversized data safely starts at the first mission', () => {
   for (const raw of ['', '{', 'null', '{}', '[]', JSON.stringify({completed: ['retired']}), 'z'.repeat(50_000)]) {
     const disk = localStore();
@@ -133,6 +183,59 @@ test('a stale tab cannot erase another course, draft, completion or latest navig
   });
   assert.equal(a.draft('mars', 0), 'draft B');
   assert.equal(b.draft('field', 0), null);
+});
+
+test('block workspaces and editor modes survive reloads separately from Python drafts', () => {
+  const disk = localStore();
+  const store = createProgressStore(skillsFirst, disk);
+  const blocks = {
+    mode: 'blocks', source: 'home()',
+    workspace: {version: 1, mission: 'contact', stacks: [{commands: [{kind: 'home'}]}]},
+  };
+  const code = {mode: 'code', source: '', workspace: {version: 1, mission: 'sweep', stacks: [{commands: []}]}};
+  assert.equal(store.blocks('skills', 0), null);
+  assert.equal(store.setBlocks('skills', 0, blocks), true);
+  assert.equal(store.setDraft('skills', 0, '# handwritten\nhome()'), true);
+  assert.equal(store.complete('skills', 0), true);
+  assert.equal(store.setBlocks('skills', 1, code), true);
+  const restored = createProgressStore(skillsFirst, disk);
+  assert.deepEqual(restored.blocks('skills', 0), blocks);
+  assert.deepEqual(restored.blocks('skills', 1), code);
+  assert.equal(restored.blocks('field', 0), null);
+  assert.equal(restored.setBlocks('skills', 0, null), true);
+  assert.equal(store.blocks('skills', 0), null);
+  assert.deepEqual(store.blocks('skills', 1), code);
+  assert.equal(store.draft('skills', 0), '# handwritten\nhome()');
+  assert.deepEqual(store.read().courses.skills.completed, [0]);
+});
+
+test('block storage rejects invalid snapshots and keeps unsaved edits after a disk failure', () => {
+  const disk = localStore();
+  const store = createProgressStore(skillsFirst, disk);
+  const key = 'robotscool.progress.v2:course:skills:blocks:contact';
+  for (const raw of ['{', 'null', '123', '"invalid"', '[]', JSON.stringify({text: 'x'.repeat(50_000)})]) {
+    disk.setItem(key, raw);
+    assert.equal(store.blocks('skills', 0), null);
+  }
+  assert.equal(store.setBlocks('retired', 0, {}), false);
+  assert.equal(store.setBlocks('skills', -1, {}), false);
+  assert.equal(store.setBlocks('skills', 2, {}), false);
+  assert.equal(store.setBlocks('field', 0, {}), false);
+  const saved = {mode: 'blocks', source: '', workspace: null};
+  assert.equal(store.setBlocks('skills', 0, saved), true);
+  const circular = {};
+  circular.self = circular;
+  for (const invalid of ['bad', [], circular, {text: 'x'.repeat(50_000)}]) {
+    assert.equal(store.setBlocks('skills', 0, invalid), false);
+  }
+  assert.deepEqual(JSON.parse(disk.getItem(key)), saved);
+  disk.setItem = disk.removeItem = () => { throw new Error('Quota exceeded'); };
+  const edited = {...saved, mode: 'code'};
+  assert.equal(store.setBlocks('skills', 0, edited), false);
+  assert.deepEqual(store.blocks('skills', 0), edited);
+  assert.deepEqual(createProgressStore(skillsFirst, disk).blocks('skills', 0), saved);
+  assert.equal(store.setBlocks('skills', 0, null), false);
+  assert.equal(store.blocks('skills', 0), null);
 });
 
 test('storage failures keep local progress, selection and Python changes usable', () => {
@@ -191,9 +294,10 @@ test('storage events include v5 writes and storage clearing; later legacy update
 
 test('existing v2 saves unlock the next OpenArm lesson while preserving earlier work', () => {
   const disk = localStore();
-  const courses = [{id: 'field', missions: MISSIONS}, MARS_SERIES, MEDICAL_SERIES, SUTURING_SERIES];
+  const courses = [SKILLS_SERIES, {id: 'field', missions: MISSIONS}, MARS_SERIES, MEDICAL_SERIES, SUTURING_SERIES];
   const ids = courses.flatMap(c => c.missions.map(m => m.id));
-  assert.equal(ids.length, 35);
+  assert.equal(SKILLS_SERIES.missions.length, 10);
+  assert.equal(ids.length, 45);
   assert.equal(new Set(ids).size, ids.length);
   // Use the previous release's disk keys, independent of the current catalog.
   const original = {
@@ -208,6 +312,7 @@ test('existing v2 saves unlock the next OpenArm lesson while preserving earlier 
   }
   disk.setItem('robotscool.progress.v2:course:suturing:answer:challenge', 'crossed');
   const store = createProgressStore(courses, disk);
+  assert.deepEqual(store.read().courses.skills, first);
   assert.equal(store.answer('suturing', 6), 'crossed');
   for (const [id, missions] of Object.entries(original)) {
     const next = missions.length;

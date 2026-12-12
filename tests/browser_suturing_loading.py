@@ -55,4 +55,4 @@ def exercise(page, output):
 
 
 if __name__ == '__main__':
-    main(exercise, __doc__)
+    main(exercise, __doc__, start_in_field=True)

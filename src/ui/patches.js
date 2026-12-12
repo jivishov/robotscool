@@ -1,8 +1,9 @@
 import { medicalPatches } from './medical-art.js'
 import { marsPatches } from './mars-art.js'
 import { suturingPatches } from './suturing-art.js'
+import { skillsPatches } from './skills-art.js'
 
-// Original mission emblems. Shared edging keeps the eight instruments legible
+// Original mission emblems. Shared edging keeps the instruments legible
 // together on the map. The interior drawings identify the particular task.
 const ink = '#1e2c44'
 const paper = '#fff5d8'
@@ -14,6 +15,7 @@ const cases = {
   pennant: 'M13 9H81Q85 9 85 13V60Q85 63 81 65L49 83Q47 85 44 83L13 65Q9 63 9 60V13Q9 9 13 9Z',
 }
 const patches = {
+  ...skillsPatches,
   ...marsPatches,
   ...medicalPatches,
   ...suturingPatches,

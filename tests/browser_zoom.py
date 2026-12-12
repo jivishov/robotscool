@@ -1,4 +1,4 @@
-"""Run the opening mission at native Chromium page zoom in disposable profiles."""
+"""Run the first Field Crew mission at native Chromium page zoom in disposable profiles."""
 
 import argparse
 import json
@@ -10,7 +10,7 @@ import tempfile
 
 from playwright.sync_api import expect, sync_playwright
 
-from browser import action, keyboard_angle
+from browser import action, keyboard_angle, open_field
 
 
 def main():
@@ -31,7 +31,7 @@ def main():
                     args=['--disable-webgl', '--window-size=1902,964'],
                 ) as browser:
                     page = browser.pages[0]
-                    page.goto(args.url, wait_until='domcontentloaded')
+                    open_field(page, args.url)
                     check = action(page, 'check')
                     expect(check).to_be_enabled(timeout=90_000)
                     page.evaluate('document.fonts.ready')

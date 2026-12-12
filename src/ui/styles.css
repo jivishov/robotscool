@@ -600,10 +600,6 @@ dialog .icon-button:focus-visible{outline:3px solid currentColor;outline-offset:
 }
 @media(max-width:650px){.brand{font-size:20px}.brand img{width:26px;height:26px}.hero-patch{width:67px}}
 @media(max-width:389px){.brand{font-size:17px}.brand img{width:23px;height:23px}}
-@media(max-width:420px){
-  .header-inner{gap:5px;padding-inline:7px}
-  .site-nav .nav-tab{padding-inline:5px}
-}
 @media(max-width:346px){
   .brand{gap:3px}
   .course-progress{width:25px}
@@ -621,23 +617,36 @@ dialog .icon-button:focus-visible{outline:3px solid currentColor;outline-offset:
 .series-trigger strong{font:680 15px/1.15 var(--display)}
 .series-trigger svg{transform:rotate(90deg);color:#ffd48c}
 .series-trigger:hover{background:#394967}
-.series-dialog{width:min(94vw,700px);max-height:88svh;overflow:auto;border:1.5px solid #3c3e53;border-radius:15px;padding:0;background:#faf4e5;color:var(--ink);box-shadow:0 22px 85px #17203166}
+.series-dialog{width:min(94vw,1320px);max-height:88svh;overflow:auto;border:1.5px solid #3c3e53;border-radius:15px;padding:0;background:#faf4e5;color:var(--ink);box-shadow:0 22px 85px #17203166}
 .series-dialog::backdrop{background:#181c30ad}
 .series-dialog-head{display:flex;align-items:center;justify-content:space-between;padding:17px 20px 13px;background:#faf4e5}
 .series-dialog-head h2{font:750 28px/1.13 var(--display);letter-spacing:-.04em}
-.series-choices{padding:0 19px 20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.series-choices{padding:0 19px 20px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:13px}
 .series-choice{min-width:0;display:flex;flex-direction:column;align-items:stretch;overflow:hidden;text-align:left;padding:0;background:#fffdf1;border:1.5px solid #a7a79b;border-radius:9px;box-shadow:0 2px 0 #c9c8b9}
 .series-choice:hover,.series-choice:focus-visible{border-color:#384881;background:#fff7db}
 .series-choice[aria-pressed=true]{border-color:#39428c}
 .series-choice-art{height:108px;display:grid;place-items:center;background-color:#37449d;background-image:var(--contours);background-size:cover}
 .series-choice-art .mission-patch{width:85px;transform:rotate(-5deg)}
-.relay-landscape{display:block;width:100%;height:100%}
-.series-choice-copy{display:grid;gap:5px;padding:13px 15px 15px;flex:1}
+.relay-landscape,.skills-landscape{display:block;width:100%;height:100%}
+.series-choice-copy{display:flex;flex-direction:column;gap:5px;padding:13px 15px 15px;flex:1}
 .series-choice-copy strong{font:750 25px/1.1 var(--display);letter-spacing:-.04em}
 .series-choice-copy>span{font-size:14px;line-height:1.45;color:var(--muted)}
 .series-choice-footer{display:flex;align-items:center;justify-content:space-between;gap:7px;padding:9px 15px;background:#e9eafa;border-top:1px solid #c6c8d9;color:#354174;font-size:12px;font-weight:660}
 .series-choice-footer>span:last-child{display:flex;align-items:center;gap:4px}
+.series-choice[data-series-choice=skills] .series-choice-footer{background:#d8eff3;border-color:#a9cad4;color:#16566c}
 .series-choice[data-series-choice=mars] .series-choice-footer{background:#f8e5d9;border-color:#dabad0;color:#6a3949}
+@media(min-width:1130px) and (max-width:1279px){
+  .series-choice-copy{padding:12px}
+  .series-choice-copy strong{font-size:22px}
+  .series-choice-footer{padding-inline:9px;font-size:11px}
+}
+@media(min-width:661px) and (max-width:1129px){
+  .series-dialog{width:min(94vw,840px)}
+  .series-choices{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .series-choice-art{height:80px}
+  .series-choice[data-series-choice=skills]{display:grid;grid-column:1/-1;grid-template-columns:35% 1fr}
+  .series-choice[data-series-choice=skills] .series-choice-art{grid-row:1/3;height:100%}
+}
 .stage-identity{display:flex;align-items:center;gap:6px}
 .grip-status{display:inline-flex;align-items:center;gap:5px;font:550 11px/1.2 var(--mono);color:#f4f2e6;background:#253630ec;border:1px solid #7f8e82;border-radius:6px;padding:7px 8px}
 .grip-status[data-value=true]{color:#f3ffbb;background:#314c36}
@@ -659,7 +668,8 @@ dialog .icon-button:focus-visible{outline:3px solid currentColor;outline-offset:
 [data-series=mars] .readouts{background:#382d40;border-color:#72536a}
 [data-series=mars] .readout-list>div{border-color:#745e70}
 @media(min-width:961px) and (max-width:1000px){
-  .header-inner{gap:12px}
+  .header-inner{gap:8px}
+  .series-progress{gap:12px}
 }
 @media(max-width:960px){
   .series-progress{gap:9px}
@@ -670,14 +680,16 @@ dialog .icon-button:focus-visible{outline:3px solid currentColor;outline-offset:
   .series-trigger strong{font-size:14px}
   .grip-status{font-size:10px;padding:6px}
 }
-@media(max-width:720px){
+@media(max-width:750px){
   .series-progress .course-progress{width:31px}
+  .series-progress .segments{gap:1px}
   .series-progress .progress-caption b{word-spacing:-.5em}
   .series-trigger-caption{display:none}
   .series-progress{gap:5px}
 }
 @media(min-width:651px) and (max-width:700px){
   .header-inner{gap:5px;padding-inline:10px}
+  .series-trigger{padding-inline:4px;gap:3px}
 }
 @media(max-width:540px){
   .header-inner{gap:5px;padding-inline:7px}
@@ -694,6 +706,10 @@ dialog .icon-button:focus-visible{outline:3px solid currentColor;outline-offset:
   .series-choice-copy>span{font-size:13px}
   .series-choice-footer{padding:7px 9px;font-size:11px;flex-wrap:wrap}
   .grip-status svg{display:none}
+}
+@media(max-width:420px){
+  .site-nav .nav-tab{padding-inline:5px}
+  .series-trigger{padding-inline:4px}
 }
 @media(max-width:375px){
   .series-progress .course-progress{display:none}
@@ -777,8 +793,6 @@ dialog .icon-button:focus-visible{outline:3px solid currentColor;outline-offset:
 }
 
 /* Bayou Shift pairs the lab's teal and coral arms in both the bench and its map. */
-.series-dialog:has([data-series-choice=medical]){width:min(94vw,900px)}
-.series-choices:has([data-series-choice=medical]){grid-template-columns:repeat(3,minmax(0,1fr))}
 .medical-landscape{display:block;width:100%;height:100%}
 .series-choice[data-series-choice=medical] .series-choice-footer{background:#dceee4;border-color:#a5c6b8;color:#25524a}
 [data-series=medical] .masthead{background:#193b40;border-color:#31565b}
@@ -834,7 +848,7 @@ dialog .icon-button:focus-visible{outline:3px solid currentColor;outline-offset:
   .medical-manual{gap:5px;margin:5px 0}.medical-manual button{min-height:32px}
 }
 @media(max-width:660px){
-  .series-choices:has([data-series-choice=medical]){grid-template-columns:1fr;gap:9px}
+  .series-choices{grid-template-columns:1fr;gap:9px}
   .series-choice{display:grid;grid-template-columns:90px minmax(0,1fr)}
   .series-choice-art{grid-row:1/3;height:100%}.series-choice-art .mission-patch{width:65px}
   .series-choice-copy{padding:9px 12px 6px;gap:3px}.series-choice-copy strong{font-size:21px}

@@ -13,6 +13,12 @@ const holdingHeader = /^if\s+arm\.holding\s*\(\s*\)\s*:$/;
 const call = new RegExp('^arm\\.(' + identifier + ')\\s*\\((.*)\\)$');
 
 const roverCall = /^rover\.([A-Za-z_][A-Za-z_0-9]*)\s*\((.*)\)$/;
+const skillCall = new RegExp('^(' + identifier + ')\\s*\\((.*)\\)$');
+const skillCommands = new Map([
+  ['home', null], ['open_gripper', null], ['close_gripper', null],
+  ['turn', [-30, 30]], ['shoulder', [-25, 35]], ['elbow', [-30, 45]], ['wrist', [-35, 35]],
+  ['wait', [1, 3]],
+]);
 
 export class LearnerError extends Error {
   constructor(line, message) {
@@ -91,7 +97,21 @@ function labAction(text, line) {
   return {arm, action};
 }
 
-function identify(text, line, medical) {
+function identify(text, line, seriesId) {
+  const medical = seriesId === 'medical';
+  if (seriesId === 'skills' && !text.startsWith('for ') && !assignment.test(text)) {
+    if (text.startsWith('arm.')) reject(line, 'Use the command name on its own in Python Skills. Try home() or shoulder(30).');
+    if (text.startsWith('while ')) reject(line, 'Use a counted loop with range() so the arm knows when to stop.');
+    const match = text.match(skillCall);
+    if (!match) reject(line, 'Use parentheses after the command name, like home() or shoulder(30).');
+    const [, name, arg] = match;
+    if (!skillCommands.has(name)) reject(line, 'Check the spelling of “' + name + '” in the command guide.');
+    if (!skillCommands.get(name)) {
+      if (arg.trim()) reject(line, 'Use empty parentheses for this command. Try ' + name + '().');
+      return { kind: 'skill', action: name, line };
+    }
+    return { kind: 'skill', action: name, expression: readExpression(arg, line), line };
+  }
   if (pairedHeader.test(text)) {
     if (!medical) reject(line, 'Two-arm programs run in the Bayou Shift training lab.');
     return {kind: 'pair', body: [], line};
@@ -144,7 +164,7 @@ function identify(text, line, medical) {
   reject(line, 'Use an arm move, a variable, a for loop with range(), or a grip check with if arm.holding():.');
 }
 
-function parse(source, medical) {
+function parse(source, seriesId) {
   if (typeof source !== 'string' || source.length > LIMIT.source) reject(1, 'Keep your program under ' + LIMIT.source + ' characters.');
   const rows = source.replace(/\r\n?/g, '\n').split('\n');
   if (rows.length > LIMIT.lines) reject(LIMIT.lines + 1, 'Keep your program to ' + LIMIT.lines + ' lines. A loop can repeat moves.');
@@ -163,7 +183,10 @@ function parse(source, medical) {
     while (i < lines.length && lines[i].indent >= indent) {
       const { text, line, indent: actual } = lines[i++];
       if (actual !== indent) reject(line, 'Line up this command with the others in the same block.');
-      const node = identify(text, line, medical);
+      const node = identify(text, line, seriesId);
+      if (seriesId === 'skills' && skillCommands.has(node.name)) {
+        reject(line, '“' + node.name + '” is a command. Give your variable its own name, like angle.');
+      }
       if (['loop', 'guard', 'pair'].includes(node.kind)) {
         if (depth >= LIMIT.depth) reject(line, 'Use at most two blocks inside each other.');
         if (!lines[i] || lines[i].indent <= indent) reject(line, 'Put an arm move on the next line with four spaces in front.');
@@ -188,7 +211,7 @@ function parse(source, medical) {
   return block(0, 0);
 }
 
-function execute(statements, medical) {
+function execute(statements, seriesId) {
   const env = new Map();
   const commands = [];
   let work = 0;
@@ -272,7 +295,7 @@ function execute(statements, medical) {
         commands.push({ index: commands.length, line: node.line, rover: node.action, value: amount });
         continue;
       }
-      const { number, changes } = value(node.expression, node.line);
+      const { number, changes } = node.expression ? value(node.expression, node.line) : { changes: noChanges };
       if (node.kind === 'assign') {
         const binding = node.name + '#' + work;
         bindingValues.set(binding, number);
@@ -287,16 +310,26 @@ function execute(statements, medical) {
         }
       } else {
         armStarted = true;
-        const joint = joints.get(node.joint);
-        if (number < joint.min || number > joint.max) {
-          reject(node.line, 'The ' + node.joint + ' can move from ' + joint.min + '° to ' + joint.max + '°. Try a number in that range.');
+        if (node.kind === 'skill') {
+          const range = skillCommands.get(node.action);
+          if (range && (number < range[0] || number > range[1])) {
+            if (node.action === 'wait') reject(node.line, 'Wait for 1, 2 or 3 seconds.');
+            reject(node.line, 'Choose an angle from ' + range[0] + '° to ' + range[1] + '° for ' + node.action + '().');
+          }
+        } else {
+          const joint = joints.get(node.joint);
+          if (number < joint.min || number > joint.max) {
+            reject(node.line, 'The ' + node.joint + ' can move from ' + joint.min + '° to ' + joint.max + '°. Try a number in that range.');
+          }
         }
         if (commands.length >= LIMIT.commands) reject(node.line, 'Fit this run into ' + LIMIT.commands + ' moves. Try fewer repeats.');
         const sources = [...changes.keys()];
         const bindings = sources.filter(key => bindingValues.has(key));
         const loopIndexes = [...new Set(sources.filter(key => indexLines.has(key)).map(key => indexLines.get(key)))];
+        const action = node.kind === 'skill' ? { kind: node.action } : { joint: node.joint };
+        if (node.expression) action.value = number;
         commands.push({
-          index: commands.length, line: node.line, joint: node.joint, value: number,
+          index: commands.length, line: node.line, ...action,
           variables: [...new Set(bindings.map(binding => binding.split('#')[0]))],
           bindings: bindings.map(key => ({ key, value: bindingValues.get(key) })), loops: [...loops], loopIndexes, guard
         });
@@ -304,14 +337,14 @@ function execute(statements, medical) {
     }
   }
   run(statements, []);
-  if (!commands.length) reject(1, medical ? 'Add a lab move to try, like left.move(PICKUP).' : 'Add an arm move to try, like arm.base(30).');
+  if (!commands.length && seriesId === 'skills') reject(1, 'Add a command to run. Try home().');
+  if (!commands.length) reject(1, seriesId === 'medical' ? 'Add a lab move to try, like left.move(PICKUP).' : 'Add an arm move to try, like arm.base(30).');
   return { commands };
 }
 
 export function compileProgram(source, seriesId) {
   if (seriesId === 'suturing') return { commands: compileSuturingProgram(source) };
-  const medical = seriesId === 'medical';
-  return execute(parse(source, medical), medical);
+  return execute(parse(source, seriesId), seriesId);
 }
 
 // One decision per entered block. Opening the gripper in an admitted block

@@ -1,0 +1,85 @@
+/* Keep the view, Python translation and current lesson visible together. */
+[data-series=skills] .masthead { background:#173549; border-color:#102a3e }
+[data-series=skills] .series-trigger { background:#254b60; border-color:#7699aa }
+[data-series=skills] .nav-tab[aria-current=page] { color:#13394a; background:#d8f2ed; box-shadow:inset 0 -2px #99ccc4 }
+[data-series=skills] .mission-banner { background:#116482; border-color:#134960 }
+[data-series=skills] .mission-banner::after { opacity:.3 }
+[data-series=skills] .mission-complete .mission-banner { background:#286056 }
+[data-series=skills] .segmented { background:#e5ebe9; border-color:#b4c7ca }
+[data-series=skills] .segmented button[aria-pressed=true] { background:#155978; color:#fffdf5; border-color:#104b66 }
+[data-series=skills] .model-tag { padding:6px 9px }
+[data-series=skills] .mission-dial, [data-series=skills] .orbit-note { display:none }
+[data-series=skills] .stage { display:flex; flex-direction:column; background:#bad8e1 }
+[data-series=skills] .scene-window { display:block; position:relative; flex:1; min-height:0; overflow:hidden }
+[data-series=skills] :is(.model-tag,.camera-tools,.sim-status,.skill-readout) { background:#132e40eb; border-color:#ffffff4a }
+.skill-readout { display:none }
+[data-series=skills] .skill-readout:not(:empty) { display:block; padding:7px 10px; border:1px solid #d5e8d738; color:#fff6d9; border-radius:6px; font:600 12px/1.3 var(--mono) }
+[data-series=skills] .camera-tools { margin-left:auto }
+.skill-dock { display:flex; flex:none; align-items:stretch; background:#e6f4f6; border-top:1px solid #9fbcc5; color:#1c405a }
+.skill-dock h3, .skill-example h3 { display:flex; align-items:center; gap:7px; font:700 16px/1.2 var(--display); margin:0 0 7px }
+.skill-tip, .skill-example { min-width:0; padding:clamp(12px,1.75vh,22px) var(--inset) }
+.skill-tip { flex:1; align-content:center }
+.skill-tip p { font:500 15px/1.43 'DM Sans',sans-serif; max-width:74ch }
+.skill-tip h3 svg { color:#116482 }
+.skill-example { background:#162e41; color:#e7f7f9; flex:0 0 47% }
+.skill-example h3 { color:#abdfef }
+.skill-lines { font:500 15px/1.5 var(--mono); overflow:auto; min-height:44px; max-height:105px }
+.skill-lines .code-row { display:flex; gap:12px; padding:1px 4px; white-space:pre; width:max-content; min-width:100% }
+.skill-lines .code-row code { font:inherit }
+.skill-lines .code-number { width:auto; color:#92adbf }
+.skill-lines .syntax-call { color:#bde697 }
+.skill-lines .syntax-comment { color:#bccdd7; font-size:13px }
+[data-series=skills] .goal-check { background:#e4f3f7; color:#144862; border-color:#90b8c6 }
+[data-series=skills] [data-met=true] .goal-check { color:#183c27; background:#d6ec91; border-color:#7c9948 }
+[data-series=skills] .mission:not(.mission-complete) { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center }
+[data-series=skills] .mission:not(.mission-complete) > :is(.mission-brief,.mission-banner,.goals) { grid-column:1/-1 }
+[data-series=skills] .mission:not(.mission-complete) .goals { grid-row:3; padding-right:120px }
+[data-series=skills] .mission:not(.mission-complete) .mission-actions { display:contents }
+[data-series=skills] .mission:not(.mission-complete) .hint-button { grid-area:3 / 2; position:relative; font-size:13px; padding:7px 10px; gap:6px; min-height:34px }
+[data-series=skills] .hint-button { color:#184767; border-color:#acbfca; background:#e6f3f7 }
+[data-series=skills] .hint-button:hover { background:#d5ebf0 }
+[data-series=skills] .hint-button svg:first-child, [data-series=skills] .hint-counter { color:#225476 }
+[data-series=skills] .mission:not(.mission-complete) .hint-button svg:last-child { display:none }
+[data-series=skills] .mission:not(.mission-complete) .hint-counter { display:none }
+[data-series=skills] [data-draft-note] { color:#36576c; font-size:14px; margin:0 0 6px }
+[data-series=skills] [data-block-notice] { font-size:14px; color:#7b3e12; margin:6px 0 }
+[data-series=skills] .run-button:not(.suture-stop) { padding-inline:18px; background:#ffa25e; color:#292a39; border:1.5px solid #513527; box-shadow:0 2px 0 #674331 }
+[data-series=skills] .run-button:hover:not(.suture-stop) { background:#ffb580 }
+[data-series=skills] .editor-actions { margin-top:12px }
+[data-series=skills] .editor-wrap { height:clamp(175px,31svh,410px) }
+[data-series=skills] .mission-brief, [data-series=skills] .goals { min-width:0 }
+@media (min-width:961px) {
+  [data-series=skills] .workspace { grid-template-columns:minmax(0,1fr) clamp(430px,38%,660px) }
+  [data-series=skills] .lesson-tools { display:flex; flex-direction:column; align-items:stretch }
+  [data-series=skills] .control-desk { border-left:0 }
+  [data-series=skills] .mission { --banner-inset:var(--inset); padding-inline:var(--inset) }
+  [data-series=skills] .mirror { padding-block:12px }
+  [data-series=skills] { --blocks-height:clamp(204px,32svh,390px) }
+}
+@media (min-width:961px) and (max-height:760px) {
+  [data-series=skills] .mission { gap:7px }
+  [data-series=skills] .skill-example, [data-series=skills] .skill-tip { padding:10px 14px }
+  [data-series=skills] .skill-tip p { font-size:14px }
+  [data-series=skills] .editor-actions { margin-top:7px }
+  [data-series=skills] .control-desk { padding-block:8px 10px }
+  [data-series=skills] { --blocks-height:clamp(179px,31svh,233px) }
+}
+@media (max-width:960px) {
+  [data-series=skills] .suture-stop { position:fixed; bottom:16px; right:16px; z-index:10 }
+  [data-series=skills] .bench-main { height:clamp(375px,51svh,570px) }
+  [data-series=skills] .lesson-tools { grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr) }
+  .skill-tip p { font-size:14px }
+}
+@media (max-width:680px) {
+  [data-series=skills] .bench-main { height:clamp(370px,50svh,485px) }
+  [data-series=skills] .lesson-tools { display:block }
+  [data-series=skills] .skill-example { margin-top:8px; border-radius:6px; padding:10px }
+  [data-series=skills] .skill-example h3 { font-size:14px; margin-bottom:4px }
+  .skill-lines { min-height:24px; font-size:14px }
+  .skill-tip { padding:10px 14px }
+  .skill-tip h3 { font-size:15px; margin-bottom:4px }
+  [data-series=skills] .mission:not(.mission-complete) .goals { padding-right:101px }
+  [data-series=skills] .mission:not(.mission-complete) .hint-button { padding-inline:6px }
+  [data-series=skills] .skill-readout:not(:empty) { padding:6px; font-size:11px }
+  [data-series=skills] .camera-tools button { width:30px; height:30px }
+}

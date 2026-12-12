@@ -7,9 +7,21 @@ import argparse
 import os
 from pathlib import Path
 import shutil
-from urllib.parse import urlparse
+from urllib.parse import parse_qsl, urlencode, urlparse
 
 from playwright.sync_api import Page, expect, sync_playwright
+
+
+def open_field(page: Page, url: str) -> None:
+    """Start the original slider course through its public link, then test normal resume behavior."""
+    target = urlparse(url)
+    query = [(k, v) for k, v in parse_qsl(target.query, keep_blank_values=True) if k != 'series']
+    page.goto(target._replace(query=urlencode(query + [('series', 'field')])).geturl(),
+              wait_until='domcontentloaded')
+    expect(page.locator('[data-mission-title]')).to_have_text('First contact')
+    # A persistent ?series=field would mask saved navigation whenever the test reloads.
+    page.evaluate('url => history.replaceState(history.state, "", url)',
+                  target._replace(query=urlencode(query)).geturl())
 
 
 def verify_layout(page: Page, size: tuple[int, int], screenshots: Path) -> None:
@@ -271,7 +283,7 @@ def exercise_portal(page: Page, screenshots: Path) -> None:
     expect(title).to_have_text("First contact")
 
 
-def main(exercise=exercise_portal, description=__doc__) -> None:
+def main(exercise=exercise_portal, description=__doc__, *, start_in_field=False) -> None:
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--url", default="http://127.0.0.1:3000/")
     parser.add_argument("--browser", default=os.environ.get("CHROMIUM_PATH") or shutil.which("chromium"),
@@ -315,8 +327,11 @@ def main(exercise=exercise_portal, description=__doc__) -> None:
 
         page.on("response", record_response)
         page.on("request", record_request)
-        page.goto(args.url, wait_until="domcontentloaded")
         try:
+            if start_in_field:
+                open_field(page, args.url)
+            else:
+                page.goto(args.url, wait_until="domcontentloaded")
             exercise(page, args.screenshots)
         except Exception:
             page.screenshot(path=args.screenshots / "failure.png", full_page=True)
@@ -339,4 +354,4 @@ def main(exercise=exercise_portal, description=__doc__) -> None:
 
 
 if __name__ == "__main__":
-    main()
+    main(start_in_field=True)

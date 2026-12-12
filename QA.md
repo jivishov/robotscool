@@ -2,7 +2,24 @@
 
 The learner suites open the production workbench, move native sliders and enter programs through the Python editor. Each starts in an empty Chromium profile. The tests record which requests load WebAssembly, whether any program submission makes a network request, failed HTTP responses and uncaught browser errors.
 
-## Bimanual OpenArm additions
+## Python Skills opening path
+
+The 45-mission build has 64 static files. An isolated offline install and build reproduced all 64 byte for byte. A run of `node --test --test-isolation=none tests/*.test.mjs` passed 148 checks. These include the new parser commands, trace grading, progress migration, independent drafts and the single-arm CAD. The motion tests load the shipped OpenArm model, compare its finger pads with the 37 mm crate and check transfer height and approach to both stands.
+
+Run the production learner flow in a fresh profile. The base URL must point to the web root of the v2 build, including its subdirectory if present.
+
+```sh
+python tests/browser_skills.py --url http://127.0.0.1:3000/
+python tests/browser_skills.py --url http://127.0.0.1:3000/ --no-webgl
+```
+
+The Skills walkthrough starts with no saved work. It checks narrow-screen playback and stopping, edits a typed draft, reopens blocks, reloads the page, resets the mission and completes six exercises with Blockly. It runs a faulty starter and a corrected program for each of the four Python challenges. It also checks the map ending, reopens Field Crew, returns to the saved Mini factory program and verifies that the new course can start without loading the other simulator’s WebAssembly.
+
+During integration, switching from the teaching arm to the SO-101 left its preview without joint targets. The workbench now restores the joint homes before rendering the next course. The older profiles in the progress tests retain Field Crew completions and drafts. A fresh profile starts at Home pose.
+
+The five-series map suite passed 200 layout measurements and checked keyboard navigation, locked lessons, completed states, mobile reflow and browser zoom. In a separate Chromium WebGL check, a new profile opened `?series=skills#map`, ran Home using Blockly, then completed Shoulder lift in the Python editor. The full software-renderer walkthrough also passed from the staged Pages subdirectory.
+
+## Earlier bimanual OpenArm additions
 
 The 35-mission build has 57 learner files. A second Vite build reproduced them byte for byte. The SHA-256 of the HTML entry is `91b3ebb998b2f365f9779c89bacf953fa7a468f93de64098174df6ba643fa46a`. The Node suite passed 122 checks, including the original missions and migration from the previous course lengths. Run `node --test --test-isolation=none tests/*.test.mjs` to list each check separately.
 

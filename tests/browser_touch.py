@@ -7,6 +7,7 @@ import shutil
 
 from playwright.sync_api import expect, sync_playwright
 
+from browser import open_field
 from browser_rover import rover_button, reading, settled
 
 
@@ -35,7 +36,7 @@ def main():
         context = browser.new_context(viewport={'width': 768, 'height': 1024}, has_touch=True,
                                       is_mobile=True, device_scale_factor=1, reduced_motion='reduce')
         page = context.new_page()
-        page.goto(args.url, wait_until='domcontentloaded')
+        open_field(page, args.url)
         expect(page.locator('[data-action="check"]')).to_be_enabled(timeout=90_000)
         assert page.evaluate("navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches")
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')

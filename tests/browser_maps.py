@@ -13,9 +13,11 @@ from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
 
-SERIES = {'field': 'Field Crew', 'mars': 'Mars Relay', 'medical': 'Bayou Shift', 'suturing': 'Suturing Lab'}
+SERIES = {'skills': 'Python Skills', 'field': 'Field Crew', 'mars': 'Mars Relay',
+          'medical': 'Bayou Shift', 'suturing': 'Suturing Lab'}
 LAPTOPS = [(1902,877), (1440,770), (1366,650), (1280,650), (1366,600)]
 MISSIONS = {
+    'skills': 'skills-home skills-shoulder skills-elbow skills-gripper skills-timed skills-wave skills-inspect skills-place skills-relay skills-factory'.split(),
     'field':'first-contact speak-python sweep-the-bench size-the-gap mirror-moves signal-in-threes repair-the-route special-delivery'.split(),
     'mars':'mars-carrier mars-horizon mars-seal mars-fan mars-clearance mars-lift mars-interlock mars-return mars-openarm-sample mars-openarm-sensor'.split(),
     'medical':'med-left med-right med-together med-cradle med-relay med-clearance med-dispatch med-finale'.split(),
@@ -24,7 +26,7 @@ MISSIONS = {
 REFLOW = [(768,1024), (390,844)]
 OVERLAY = (110,56)
 
-MEASURE = """() => {
+MEASURE = r"""() => {
  const q=s=>document.querySelector(s), box=e=>{
   const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};
  };
@@ -44,11 +46,12 @@ MEASURE = """() => {
     (/auto|scroll/.test(cs.overflowX)&&e.scrollWidth-e.clientWidth>1);
  }).map(e=>({element:e.className||e.tagName,y:e.scrollHeight-e.clientHeight,x:e.scrollWidth-e.clientWidth}));
  const cards=bs.map(e=>({name:title(e),status:e.dataset.status,disabled:e.disabled,
+   mode:e.querySelector('.map-mode')?.innerText.replace(/\s+/g,' '),
    ...info(e),title:info(e.querySelector('.map-title strong')),concept:info(e.querySelector('.map-title small')),
    badge:info(e.querySelector('.map-status')),icon:box(e.querySelector('.mission-patch')),clipped:clipped(e)}));
  const clippedLabels=bs.flatMap(card=>{
   const r=card.getBoundingClientRect();
-  return [...card.querySelectorAll('.map-title strong,.map-title small,.map-status')].filter(label=>{
+  return [...card.querySelectorAll('.map-title strong,.map-title small,.map-status,.map-mode')].filter(label=>{
    const range=document.createRange();range.selectNodeContents(label);
    return [...range.getClientRects()].some(line=>line.left<r.left-1||line.right>r.right+1||line.top<r.top-1||line.bottom>r.bottom+1);
   }).map(title);
@@ -103,6 +106,27 @@ def go_to_course(page, course):
     map_ready(page)
 
 
+def check_selector(page, variant, output):
+    """Both the map bar and series picker offer all courses in the same order."""
+    page.locator('[data-action=series]').press('Enter')
+    picker = page.locator('.series-dialog')
+    expect(picker).to_be_visible()
+    settle(page)
+    for group in ['[data-map-series]', '[data-series-choices]']:
+        choices = page.locator(group + ' [data-series-choice]')
+        assert choices.evaluate_all('els=>els.map(e=>e.dataset.seriesChoice)') == list(SERIES)
+    assert picker.evaluate('e=>e.scrollWidth <= e.clientWidth + 1')
+    if desktop_fit(variant):
+        assert picker.evaluate('e=>e.scrollHeight <= e.clientHeight + 1')
+    page.screenshot(path=output / f'{variant}-selector.png', animations='disabled')
+    for choice in picker.locator('[data-series-choice]').all():
+        choice.scroll_into_view_if_needed()
+        assert choice.evaluate(HIT_CENTER)
+        assert choice.evaluate('e=>e.scrollWidth <= e.clientWidth + 1')
+    page.keyboard.press('Escape')
+    expect(picker).to_be_hidden()
+
+
 def keyboard_entry(page, index):
     """Activate the requested tile by tabbing forward from the heading."""
     page.locator('[data-map-title]').focus()
@@ -141,6 +165,10 @@ def capture(page, course, variant, overlay, output, save_image, state):
         mission_count = len(MISSIONS[course])
         assert len(set(row['iconHashes'])) == mission_count
         assert len(cards) == mission_count and all(card['name'] for card in cards)
+        if course == 'skills':
+            assert [card['mode'] for card in cards] == ['Blocks + Python'] * 6 + ['Python'] * 4
+        else:
+            assert not any(card.get('mode') for card in cards)
         done = {'fresh': 0, 'frontier': mission_count - 1, 'finished': mission_count}[state]
         assert row['progress'] == f'{done} / {mission_count}'
         if state == 'fresh':
@@ -196,11 +224,13 @@ def inspect(context, url, variants, rows, output, state='fresh'):
         )
 
     page = context.new_page()
-    page.goto(url.rstrip('/') + '/?series=field#map', wait_until='domcontentloaded')
+    page.goto(url.rstrip('/') + '/?series=skills#map', wait_until='domcontentloaded')
     map_ready(page)
     for variant, size, save_image in variants:
         if size:
             page.set_viewport_size({'width': size[0], 'height': size[1]})
+        if save_image and state == 'fresh' and size:
+            check_selector(page, variant, output)
         for course in SERIES:
             go_to_course(page, course)
             for overlay in (False, True):
@@ -218,7 +248,7 @@ def uniform_sizes(group):
     variant = group[0]['variant']
     problems = []
     # Long story copy may move a grid down on narrow screens after reflow.
-    # The two longer routes have a fifth desktop column. Compare each
+    # The three longer routes have a fifth desktop column. Compare each
     # card with its required slot, including the centred four-tile return
     # row in Suturing Lab. Narrow maps flow in reading order.
     for row in group:

@@ -35,6 +35,9 @@ function idsInOrder(missions, raw) {
 export function createProgressStore(series, storage) {
   const first = series[0];
   const courses = new Map(series.map(course => [course.id, course]));
+  // Earlier releases only saved Field Crew in the legacy record. Its
+  // mission IDs must never be interpreted as progress on the new path.
+  const field = courses.get('field') ?? first;
   const memory = new Map();
   const unsaved = new Set();
   const backend = () => storage === undefined ? globalThis.localStorage : storage;
@@ -74,12 +77,12 @@ export function createProgressStore(series, storage) {
   // Snapshot v4 once. The old build may remain open in another tab. Later v4
   // saves must not move a v5 learner or overwrite newly completed missions.
   if (get(IMPORT_KEY, MAX_RECORD, '') === null) {
-    const imported = idsInOrder(first.missions, get(LEGACY_KEY, MAX_RECORD));
+    const imported = idsInOrder(field.missions, get(LEGACY_KEY, MAX_RECORD));
     put(IMPORT_KEY, JSON.stringify(imported));
   }
 
   function readCourse(course) {
-    const imported = course === first ? idsInOrder(course.missions, get(IMPORT_KEY, MAX_RECORD)) : null;
+    const imported = course === field ? idsInOrder(course.missions, get(IMPORT_KEY, MAX_RECORD)) : null;
     const completed = [];
     for (let i = 0; i < course.missions.length; i++) {
       if (i >= (imported?.completed.length ?? 0) && get(missionKey(course, 'done', i), 1) !== '1') break;
@@ -99,9 +102,11 @@ export function createProgressStore(series, storage) {
   return {
     read() {
       const active = get(ACTIVE_KEY, MAX_ID);
+      const progress = Object.fromEntries(series.map(course => [course.id, readCourse(course)]));
+      const fallback = progress[field.id].completed.length ? field : first;
       return {
-        activeSeries: courses.has(active) ? active : first.id,
-        courses: Object.fromEntries(series.map(course => [course.id, readCourse(course)])),
+        activeSeries: courses.has(active) ? active : fallback.id,
+        courses: progress,
       };
     },
     select(seriesId, index) {
@@ -133,6 +138,26 @@ export function createProgressStore(series, storage) {
     clearDraft(seriesId, index) {
       const course = courses.get(seriesId);
       return validIndex(course, index) && put(missionKey(course, 'draft', index), null);
+    },
+    blocks(seriesId, index) {
+      const course = courses.get(seriesId);
+      if (!course?.missions[index]?.blocks) return null;
+      try {
+        const data = JSON.parse(get(missionKey(course, 'blocks', index), MAX_RECORD));
+        return data && typeof data === 'object' && !Array.isArray(data) ? data : null;
+      } catch {
+        return null;
+      }
+    },
+    setBlocks(seriesId, index, snapshot) {
+      const course = courses.get(seriesId);
+      if (!course?.missions[index]?.blocks || typeof snapshot !== 'object' || Array.isArray(snapshot)) return false;
+      try {
+        const raw = snapshot === null ? null : JSON.stringify(snapshot);
+        return !(raw?.length > MAX_RECORD) && put(missionKey(course, 'blocks', index), raw);
+      } catch {
+        return false;
+      }
     },
     answer(seriesId, index) {
       const course = courses.get(seriesId);

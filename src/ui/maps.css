@@ -1,4 +1,4 @@
-/* The four series share their story and tile styling. On desktop, the
+/* All series share their story and tile styling. On desktop, the
    route runs across two rows, with four or five missions in the first. */
 .map-section {
   --map-paper: #f9f2df;
@@ -24,6 +24,20 @@
   min-block-size: calc(100svh - var(--mast));
   color: var(--map-ink);
   background: radial-gradient(var(--map-dot) .85px, transparent 1.1px) 0 0 / 15px 15px var(--map-paper);
+}
+[data-series=skills] .map-section {
+  --map-paper: #e6f4f6;
+  --map-dot: #6898a55c;
+  --map-ink: #1c405a;
+  --map-accent: #116482;
+  --map-story: #fff0ce;
+  --map-card: #fffdf2;
+  --map-current: #fff1cb;
+  --map-line: #9db8ba;
+  --map-rule: #cbdcda;
+  --map-ribbon: #e3eeed;
+  --map-route: #508b96;
+  --map-shadow: #adc9cb;
 }
 [data-series=mars] .map-section {
   --map-paper: #fbebde;
@@ -164,7 +178,7 @@
   width: clamp(74px, 13svh, 103px);
   transform: rotate(-5deg);
 }
-.story-art > :is(.medical-landscape, .relay-landscape, .suturing-landscape) {
+.story-art > svg:not(.mission-patch) {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -251,6 +265,30 @@
   color: #49575f;
   font: 650 12px/1 var(--mono);
 }
+.map-mode {
+  position: absolute;
+  right: 6px;
+  top: 8px;
+  padding: 3px 5px;
+  border-radius: 4px;
+  color: #18536b;
+  background: #d1ebf0;
+  font-size: 11px;
+  font-weight: 680;
+  line-height: 1.2;
+}
+.map-mode span {
+  display: block;
+  margin: -3px -5px 2px;
+  padding: 3px 5px;
+  border-radius: 4px 4px 0 0;
+  color: #694319;
+  background: #ffda90;
+}
+/* Centre each patch unless the two-line programming mode needs room. */
+.map-mode + .map-emblem {
+  margin-inline-end: clamp(0px, calc(var(--map-patch) + 134px - 100%), 26px);
+}
 .map-emblem {
   display: block;
   inline-size: var(--map-patch);
@@ -298,6 +336,9 @@
   border-color: #c0ceaf;
 }
 
+@media (min-width: 961px) and (max-width: 1240px) {
+  .map-section { --map-patch: clamp(62px, calc(22svh - 77px), 6.5vw); }
+}
 @media (min-width: 961px) and (max-height: 735px) {
   .map-section {
     --map-hero: 138px;
@@ -337,13 +378,26 @@
   .map-resume { grid-row: 1; }
   .map-header h2 { grid-column: 1 / -1; }
 }
+@media (min-width: 621px) and (max-width: 795px) {
+  .map-series-bar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .map-series-bar button { flex-direction: column; gap: 2px; padding-inline: 5px; }
+}
+@media (min-width: 961px) and (max-width: 1240px), (max-width: 369px) {
+  .map-mode { font-size: 10px; right: 4px; }
+}
+@media (max-width: 339px) {
+  .map-mode { display: none; }
+  .map-mode + .map-emblem { margin-inline-end: 0; }
+}
 @media (max-width: 620px) {
   .map-section { --map-patch: 53px; --map-title: 17px; --map-heading: 28px; --map-gap: 11px; }
   .map-sheet { padding: 13px 11px; }
-  .map-series-bar { gap: 4px; }
-  .map-series-bar button { padding-inline: 7px; gap: 5px; }
+  .map-series-bar { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 4px; }
+  .map-series-bar button { justify-content: space-between; padding-inline: 7px; gap: 5px; }
+  .map-series-bar [data-series-choice=skills] { grid-column: 1 / -1; }
   .map-header { grid-template-columns: minmax(0, 1fr); }
   .story-art { grid-row: 1; min-height: 75px; border-radius: 9px 9px 0 0; }
+  [data-series=skills] .story-art { min-height: 30vw; }
   .story-art > .mission-patch { width: 65px; }
   .map-story { padding: 11px 12px 13px; }
   .map-story p { font-size: 14px; }

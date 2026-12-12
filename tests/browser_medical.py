@@ -225,4 +225,4 @@ def exercise_medical(page: Page, screenshots: Path):
 
 
 if __name__ == '__main__':
-    main(exercise_medical, __doc__)
+    main(exercise_medical, __doc__, start_in_field=True)

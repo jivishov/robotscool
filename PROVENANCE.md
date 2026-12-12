@@ -1,5 +1,18 @@
 # RobotScool source notes
 
+## Python Skills
+
+The [original Skills launch path](https://github.com/jivishov/robotscool/blob/7e03c36072a8d713cd1e9622d85aa791c27573a0/data/skills/skill_map.json) and [challenge definitions](https://github.com/jivishov/robotscool/blob/7e03c36072a8d713cd1e9622d85aa791c27573a0/data/skills/challenges.json) informed the ten opening missions. Home pose, joint targets, sequencing, pauses and a loop introduce the functions used in the following Python exercises.
+
+| v2 lesson | Earlier exercise |
+| --- | --- |
+| Inspect the line | [J6](https://jivishov.github.io/robotscool/skills_mf/skills.html#/unit/unit-j) and P3 inspection stops |
+| Pick and place | J1–J3 and [P1](https://jivishov.github.io/robotscool/skills_mf/skills.html#/unit/unit-p) warehouse pickup, delivery and return |
+| Two-crate relay | P2 and P8, simplified to a single storage station and one counted loop |
+| Mini factory | J8 sequence and P5 pause before releasing fragile cargo |
+
+The new bench reuses the [OpenArm CAD](#bimanual-openarm) and seven joint frames. It mounts one arm upright and uses signed classroom angles relative to its home position. Intake and storage sit on the gripper’s reach arc at −20° and +20°. The animation adds clearance during transfer. Crate attachment is determined from pose and gripper state, and the exercise omits contact forces. The Blockly vocabulary, Python translation, lesson text, artwork and checks were created for this course.
+
 ## SO-101 arm
 
 The source checkout mounted at `/workspace/so101_lab_bench` was inspected read-only. Its `work` branch, local `origin/main` and remote `refs/heads/main` all pointed to `c5088ed21709f90848abecd509c04e30137c3f29` on December 3, 2026. The previous commit, `d923efddbb0281613b58a4e917d02f86347f7d9c`, restored the original assets. The December 2 revision added the single-threaded MuJoCo browser simulator. [LabBench revision](https://github.com/jivishov/so101_lab_bench/tree/c5088ed21709f90848abecd509c04e30137c3f29)
@@ -104,6 +117,7 @@ The preview carries copies of the licenses in `public/licenses/` and `public/ope
 | LeKiwi V1 CAD and display derivative | SIGRobotics-UIUC/LeKiwi, efa608d | [Apache 2.0](public/licenses/LeKiwi-Apache-2.0.txt) |
 | Rover model adaptation | Dr. Emil Jivishov, RoboBuddy IDE, ba3c5f9 | [MIT](public/licenses/RoboBuddy-IDE-MIT.txt) |
 | SO-101 CAD and base kinematics | TheRobotStudio/SO-ARM100 | [Apache 2.0](public/licenses/SO-ARM100-Apache-2.0.txt) |
+| Blockly core and English messages | [Blockly 12.5.1](https://www.npmjs.com/package/blockly/v/12.5.1), Google LLC and contributors | [Apache 2.0](public/licenses/Blockly-Apache-2.0.txt) |
 | OpenArm 2.0 CAD and dimensions | Enactic, Inc., 1717c4f | [Adaptation notice](public/openarm/NOTICE.md), [Apache 2.0](public/openarm/LICENSE-OpenArm.txt) |
 | MuJoCo browser runtime | Google DeepMind, @mujoco/mujoco 4.1.0 | [Apache 2.0](public/licenses/MuJoCo-Apache-2.0.txt), [MuJoCo release dependency notices](public/licenses/MuJoCo-third-party.md) |
 | Three.js renderer | three.js authors, 0.187.0 | [MIT](public/licenses/three-MIT.txt) |

@@ -196,8 +196,11 @@ def exercise_suturing(page: Page, output: Path):
     page.set_viewport_size({'width': 1366, 'height': 600})
     expect(action(page, 'check')).to_be_enabled(timeout=90_000)
     action(page, 'series').press('Enter')
-    expect(page.get_by_role('dialog').locator('[data-series-choice]')).to_have_count(4)
-    photograph(page, output / 'four-series.png')
+    choices = page.get_by_role('dialog').locator('[data-series-choice]')
+    expect(choices).to_have_count(5)
+    expect(choices.first).to_have_attribute('data-series-choice', 'skills')
+    expect(choices.first).to_contain_text('Python Skills')
+    photograph(page, output / 'five-series.png')
     page.get_by_role('dialog').locator('[data-series-choice=suturing]').press('Enter')
     expect(page.locator('[data-map-title]')).to_be_focused()
     expect(page.locator('[data-page-summary]')).to_contain_text('OpenArm')
@@ -285,13 +288,15 @@ def exercise_suturing(page: Page, output: Path):
     page.locator('[data-mission-index="6"]').press('Enter')
     expect(page.locator('[data-mission-title]')).to_have_text('Read a new pad layout')
     # All other maps and their workbenches remain available.
-    for series, total, first_title in [('mars', 10, 'Find the carrier'), ('medical', 8, 'Open the lab'),
-                                       ('field', 8, 'First contact')]:
+    for series, total, first_title in [('skills', 10, 'Home pose'), ('mars', 10, 'Find the carrier'),
+                                       ('medical', 8, 'Open the lab'), ('field', 8, 'First contact')]:
         select_series(page, series)
         expect(page.locator('[data-mission-index]')).to_have_count(total)
         expect(page.locator('[data-status=complete]')).to_have_count(0)
         resume_series(page)
         expect(page.locator('[data-mission-title]')).to_have_text(first_title)
+        expect(page.locator('[data-sim-status]')).to_have_text('Live simulation', timeout=90_000)
+        expect(page.locator('[data-viewport] canvas')).to_have_count(1)
     select_series(page, 'suturing')
     expect(page.locator('[data-status=complete]')).to_have_count(7)
     page.reload(wait_until='domcontentloaded')
@@ -303,4 +308,4 @@ def exercise_suturing(page: Page, output: Path):
 
 
 if __name__ == '__main__':
-    main(exercise_suturing, __doc__)
+    main(exercise_suturing, __doc__, start_in_field=True)

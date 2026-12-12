@@ -2,18 +2,6 @@
    sockets, brass thread and violet paper distinguish the training workcell. */
 .suturing-landscape { display:block; inline-size:100%; block-size:100%; }
 .series-choice[data-series-choice=suturing] .series-choice-footer { color:#4c4268; background:#eae0ef; border-color:#c6b7d0; }
-@media (min-width:961px) {
-  .series-dialog:has([data-series-choice=suturing]) { width:min(94vw,1120px); }
-  .series-choices:has([data-series-choice=suturing]) { grid-template-columns:repeat(4,minmax(0,1fr)); }
-}
-@media (min-width:661px) and (max-width:960px) {
-  .series-choices:has([data-series-choice=suturing]) { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .series-choices:has([data-series-choice=suturing]) .series-choice-art { height:80px; }
-}
-@media (max-width:620px) {
-  .map-series-bar:has([data-series-choice=suturing]) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .map-series-bar:has([data-series-choice=suturing]) button { justify-content:space-between; }
-}
 [data-series=suturing] .masthead { background:#352f48; border-color:#282333; }
 [data-series=suturing] .series-trigger { background:#4c4166; border-color:#9887ab; }
 [data-series=suturing] .nav-tab[aria-current=page] { color:#433858; background:#ede3f4; box-shadow:inset 0 -2px #b8a4cb; }

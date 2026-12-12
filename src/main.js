@@ -1,5 +1,6 @@
 import { mountUI } from './ui/main.js';
-import { createSimulation, JOINTS } from './sim/index.js';
+import { JOINTS } from './sim/joints.js';
+import { SKILLS_SERIES, checkSkillsMission } from './learning/skills.js';
 import { MISSIONS, MARS_SERIES, checkMission, compileProgram, admitMove, pythonForJoint } from './learning/index.js';
 import { MEDICAL_SERIES } from './learning/medical.js';
 import { checkMedicalMission } from './learning/medical-checks.js';
@@ -7,7 +8,7 @@ import { SUTURING_SERIES, checkSuturingMission } from './learning/suturing.js';
 import { isDocked } from './sim/routes.js';
 import { createProgressStore } from './progress.js';
 
-const series = [{
+const series = [SKILLS_SERIES, {
   id: 'field', title: 'Field Crew',
   summary: 'Send your first robot signal and program a parcel delivery.',
   intro: 'Join the crew at the workbench. Steer the arm, write its first signal, then program a sample delivery.',
@@ -41,13 +42,17 @@ let feedback = null;
 let hintCount = 0;
 let activeLine = null;
 let criteria = [];
-let values = Object.fromEntries(JOINTS.map(j => [j.name, j.home]));
+const homeTargets = () => Object.fromEntries(JOINTS.map(j => [j.name, j.home]));
+let values = homeTargets();
 let previewJoints = [...(mission.joints || [])];
 let previewJoint = null;
 let medical = null;
 let suturing = null;
 let openarm = null;
-const usesWorkcell = () => seriesId === 'suturing' || !!mission.scene?.openarm;
+let skills = null;
+let blocks, blockSource, blockError;
+let blockRevision = 0;
+const usesWorkcell = () => seriesId === 'skills' || seriesId === 'suturing' || !!mission.scene?.openarm;
 let patternAnswer = store.answer(seriesId, index);
 let suturingRunCode = null;
 let workcellSpeed = 1;
@@ -55,6 +60,7 @@ let labHistory = [];
 let draft = store.draft(seriesId, index);
 let code = draft ?? startingCode();
 if (draft !== null) mode = 'code';
+restoreBlocks();
 let saveWarning = '';
 let program = null;
 let trace = [];
@@ -102,7 +108,7 @@ const references = {
 };
 
 const ui = mountUI(document.getElementById('app'), {
-  onJoint, onCode, onMode, onRun, onCheck, onReset, onMission, onSeries, onRover, onMedical, onSuturing,
+  onJoint, onCode, onMode, onBlocks, onRun, onCheck, onReset, onMission, onSeries, onRover, onMedical, onSuturing,
   onCamera: action => sim?.setView(action),
   onRetryLoad() {
     if (!loadError || loading) return;
@@ -131,6 +137,7 @@ function startingCode() {
 }
 
 function grade(context) {
+  if (seriesId === 'skills') return checkSkillsMission(mission.id, context);
   if (seriesId === 'suturing') return checkSuturingMission(mission.id, {...context, answer: patternAnswer});
   return seriesId === 'medical'
     ? checkMedicalMission(mission.id, context)
@@ -144,6 +151,15 @@ function recognitionOnly() {
   return grade({state: sim.getState()}).criteria.map(item => ({
     ...item, met: item.domain === 'recognition' && item.met,
   }));
+}
+
+function onSkillsReadings(snapshot) {
+  skills = snapshot;
+  if (busy && skills.status === 'running') {
+    activeLine = skills.line;
+    criteria = grade({state: {skills}}).criteria;
+    render();
+  }
 }
 
 function onReadings(joints, measuredRover, measuredMedical, measuredSuturing, measuredOpenArm) {
@@ -204,6 +220,7 @@ function render() {
     stepChecks: criteria.map(c => c.met),
     hint: hintCount ? mission.hints[hintCount - 1] : '',
     hintCount, hintTotal: mission.hints.length, commandReference: mission.reference ?? references[mission.id],
+    skills, blockRevision, blocks, blockSource, blockError, hasDraft: draft !== null,
     busy, roverBusy, rover, medical, suturing, openarm, patternAnswer, lastRoverCode, ready: sceneReady, loadError, saveWarning,
   });
 }
@@ -226,6 +243,13 @@ function cancelAttempt() {
 function openMission(course, next) {
   if (!Number.isInteger(next) || next < 0 || next >= course.missions.length || next > progress.courses[course.id].completed.length) return;
   cancelAttempt();
+  if ((course.id === 'skills') !== (seriesId === 'skills')) {
+    ++sceneGeneration;
+    sim?.dispose();
+    sim = null;
+    values = homeTargets();
+    sceneReady = false;
+  }
   seriesId = course.id;
   missions = course.missions;
   index = next;
@@ -233,6 +257,7 @@ function openMission(course, next) {
   draft = store.draft(seriesId, index);
   patternAnswer = store.answer(seriesId, index);
   mode = draft === null ? mission.mode : 'code';
+  restoreBlocks();
   hintCount = 0;
   previewJoints = [...(mission.joints || [])];
   previewJoint = null;
@@ -240,14 +265,14 @@ function openMission(course, next) {
   medical = null;
   suturing = null;
   openarm = null;
+  skills = null;
   rover = null;
-  if (sim) {
-    configureMission();
-  }
-  code = draft ?? startingCode();
+  if (sim) configureMission();
+  code = mission.blocks && (mode === 'blocks' || draft === null) ? blockSource : draft ?? startingCode();
   criteria = recognitionOnly();
   recordWrite(store.select(seriesId, index));
   progress = store.read();
+  if (!sim) loadArm();
   render();
 }
 
@@ -276,12 +301,17 @@ function onReset() {
   previewJoint = null;
   draft = null;
   recordWrite(store.clearDraft(seriesId, index));
+  if (mission.blocks) {
+    recordWrite(store.setBlocks(seriesId, index, null));
+    restoreBlocks();
+  }
   if (mission.quiz) {
     patternAnswer = '';
     recordWrite(store.setAnswer(seriesId, index, ''));
   }
   code = startingCode();
   let message = 'Back at the starting pose. Try another move.';
+  if (seriesId === 'skills') message = 'OpenArm is back at the start. Try another program.';
   if (rover) message = 'Back at departure. Your rover is ready to drive.';
   if (seriesId === 'medical') message = 'Both arms are home. The practice block is back at its starting station.';
   if (seriesId === 'suturing') message = 'Both arms are home. The practice pad is clear and the starter is ready.';
@@ -385,7 +415,48 @@ function onJoint(name, value) {
   render();
 }
 
+// A Python draft can contain syntax the block palette cannot express. Keep
+// both documents and use generated Python until the learner makes a text edit.
+function restoreBlocks() {
+  blockRevision++;
+  const saved = mission.blocks && store.blocks(seriesId, index);
+  blocks = saved?.workspace ?? null;
+  blockSource = typeof saved?.source === 'string' ? saved.source : mission.blocks ? mission.starter : '';
+  if (mission.blocks && (saved?.mode !== 'code' || draft === null)) code = blockSource;
+  blockError = '';
+  if (mission.blocks && saved?.mode !== 'code') mode = 'blocks';
+}
+
+function saveBlocks() {
+  recordWrite(store.setBlocks(seriesId, index, {workspace: blocks, mode, source: blockSource}));
+}
+
+function onBlocks(source, snapshot, error, initial) {
+  if (!mission.blocks || busy) return;
+  blocks = snapshot;
+  blockSource = source;
+  blockError = error;
+  if (!initial) {
+    saveBlocks();
+    criteria = [];
+    feedback = null;
+  }
+  if (mode === 'blocks') code = blockSource;
+  render();
+}
+
 function onMode(next) {
+  if (mission.blocks && !busy && ['blocks','code'].includes(next) && mode !== next) {
+    mode = next;
+    code = mode === 'blocks' ? blockSource : draft ?? blockSource;
+    // Save the generated text when switching to Python so it can be
+    // restored without loading Blockly on the next visit.
+    saveBlocks();
+    criteria = [];
+    feedback = null;
+    render();
+    return;
+  }
   if (busy || roverBusy || !['sliders','code'].includes(next) || mode === next) return;
   if (usesWorkcell()) return;
   mode = next;
@@ -453,7 +524,7 @@ function onSuturing(action, value) {
 
 async function onCheck() {
   if (!sceneReady || busy || roverBusy) return;
-  if (mode === 'code') return onRun();
+  if (mode === 'code' || mode === 'blocks') return onRun();
   if (mission.mode === 'code') {
     criteria = [];
     feedback = {kind:'info', text:'Switch to Python and run your commands to check this mission.'};
@@ -481,6 +552,11 @@ async function onCheck() {
 
 async function onRun() {
   if (!sceneReady || busy || roverBusy) return;
+  if (mode === 'blocks' && (blockError || !blockSource.trim())) {
+    feedback = {kind:'info', text: blockError || 'Tap a block to connect it under Start. Then run your blocks.'};
+    render();
+    return;
+  }
   const current = ++version;
   feedback = null;
   criteria = [];
@@ -498,14 +574,14 @@ async function onRun() {
       if (current !== version) return;
       suturing = state.suturing;
       openarm = state.openarm;
-      const result = openarm ?? suturing;
+      const result = state.skills ?? openarm ?? suturing;
       suturingRunCode = code;
       if (result.status === 'complete') {
         reportResult();
       } else {
         criteria = grade({state}).criteria;
         if (result.status === 'blocked') reportError({line: result.line, message: result.error});
-        else feedback = {kind: 'info', text: 'Stopped. The tips hold their last checked positions. Run your code to start again.'};
+        else feedback = {kind: 'info', text: state.skills ? 'Stopped. Run again to start over.' : 'Stopped. The tips hold their last checked positions. Run your code to start again.'};
       }
       return;
     }
@@ -620,7 +696,17 @@ async function loadArm() {
   loadError = '';
   render();
   try {
-    sim = await createSimulation(ui.viewport, undefined, onReadings);
+    // The introductory arm needs only its own CAD and joint playback.
+    // Fetch MuJoCo and the other robots when a learner enters their courses.
+    const introductory = seriesId === 'skills';
+    sim = introductory
+      ? await (await import('./sim/skills/workbench.js')).createSkillsWorkbench(ui.viewport, onSkillsReadings)
+      : await (await import('./sim/index.js')).createSimulation(ui.viewport, undefined, onReadings);
+    if (introductory !== (seriesId === 'skills')) {
+      sim.dispose();
+      sim = null;
+      return;
+    }
     configureMission();
     if (mission.quiz) criteria = recognitionOnly();
   } catch (err) {
@@ -630,7 +716,8 @@ async function loadArm() {
     console.error('RobotScool could not open the workbench.', err);
   } finally {
     loading = false;
-    render();
+    if (!sim && !loadError) loadArm();
+    else render();
   }
 }
 

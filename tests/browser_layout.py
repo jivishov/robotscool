@@ -7,7 +7,7 @@ import shutil
 
 from playwright.sync_api import expect, sync_playwright
 
-from browser import action, keyboard_angle
+from browser import action, keyboard_angle, open_field
 
 
 # CSS viewport and device scale. The two scaled cases approximate a 1902 × 877
@@ -111,7 +111,7 @@ def main():
             with browser.new_context(viewport={'width': width, 'height': height},
                                      device_scale_factor=scale, reduced_motion='reduce') as profile:
                 page = profile.new_page()
-                page.goto(args.url, wait_until='domcontentloaded')
+                open_field(page, args.url)
                 check = action(page, 'check')
                 expect(check).to_be_enabled(timeout=90_000)
                 page.evaluate('document.fonts.ready')
