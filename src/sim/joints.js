@@ -1,0 +1,24 @@
+// Shoulder-pan axis in the mounted SO-101 base frame, in meters.
+export const PAN_PIVOT_X = 0.0388353;
+
+// Whole-degree classroom controls inside the SO-101's calibrated limits.
+export const JOINTS = [
+  { name: 'base', label: 'Base turn', joint: 'shoulder_pan', min: -110, max: 110, home: 0 },
+  {
+    name: 'shoulder',
+    label: 'Shoulder lift',
+    joint: 'shoulder_lift',
+    min: -100,
+    max: 100,
+    home: -66,
+  },
+  { name: 'elbow', label: 'Elbow bend', joint: 'elbow_flex', min: -96, max: 96, home: 63 },
+  { name: 'wrist', label: 'Wrist bend', joint: 'wrist_flex', min: -95, max: 95, home: 32 },
+  { name: 'roll', label: 'Wrist roll', joint: 'wrist_roll', min: -157, max: 162, home: 90 },
+  { name: 'gripper', label: 'Gripper', joint: 'gripper', min: -10, max: 100, home: 54 },
+];
+
+// Use the measured angle (in degrees) for both the bench cue and lesson checks.
+export function atTargetAngle(measured, target) {
+  return Number.isFinite(measured) && Math.abs(measured - target) <= 2;
+}

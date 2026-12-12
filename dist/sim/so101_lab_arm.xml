@@ -1,0 +1,239 @@
+<?xml version="1.0" ?>
+<!--
+  SO-101 Laboratory Arm MJCF
+  Derived from TheRobotStudio/SO-ARM100 Simulation/SO101/so101_new_calib_camera.xml (Apache-2.0)
+  Enhancements for laboratory manipulation & sim-to-real transfer:
+    1. Exact new-calibration joint names & limits matching Hugging Face LeRobot so101_follower.
+    2. High-friction primitive finger-pad collision geoms aligned to the CAD jaw inner faces
+       (avoiding convex-hull cavity filling on concave STL jaw meshes).
+    3. Pinch-center end-effector site (`pinch_center`) for accurate tube/beaker IK.
+    4. Active `wrist_cam` camera mounted on the wrist camera housing.
+    5. Arduino Modulino Distance (VL53L4CD ToF, 0-1200 mm) visual PCB + `modulino_tof_site`
+       rangefinder sensor + Adafruit QT Py microcontroller visual housing.
+-->
+<mujoco model="so101_lab_arm">
+  <compiler angle="radian" meshdir="assets" autolimits="true"/>
+
+  <default>
+    <default class="so101_new_calib">
+      <joint damping="1.0" frictionloss="0.08" armature="0.01"/>
+      <position kp="100" kv="5.0"/>
+      <default class="visual">
+        <geom type="mesh" contype="0" conaffinity="0" group="2"/>
+      </default>
+      <default class="collision">
+        <geom group="3" contype="1" conaffinity="1"/>
+      </default>
+      <default class="jaw_pad">
+        <geom type="box" group="3" contype="1" conaffinity="1" condim="4"
+              friction="1.8 0.015 0.005" solimp="0.95 0.99 0.001" solref="0.008 1.0"
+              rgba="0.18 0.18 0.22 0.0"/>
+      </default>
+    </default>
+
+    <default class="sts3215_arm">
+      <joint damping="0.65" frictionloss="0.05" armature="0.028"/>
+      <position kp="140" kv="7.5" forcerange="-3.35 3.35"/>
+    </default>
+
+    <default class="sts3215_gripper">
+      <joint damping="0.45" frictionloss="0.04" armature="0.02"/>
+      <position kp="55" kv="3.5" forcerange="-2.4 2.4"/>
+    </default>
+  </default>
+
+  <asset>
+    <mesh file="waveshare_mounting_plate_so101_v2.stl"/>
+    <mesh file="sts3215_03a_v1.stl"/>
+    <mesh file="motor_holder_so101_base_v1.stl"/>
+    <mesh file="wrist_roll_follower_so101_v1.stl"/>
+    <mesh file="moving_jaw_so101_v1.stl"/>
+    <mesh file="base_motor_holder_so101_v1.stl"/>
+    <mesh file="upper_arm_so101_v1.stl"/>
+    <mesh file="wrist_roll_pitch_so101_v2.stl"/>
+    <mesh file="under_arm_so101_v1.stl"/>
+    <mesh file="rotation_pitch_so101_v1.stl"/>
+    <mesh file="motor_holder_so101_wrist_v1.stl"/>
+    <mesh file="sts3215_03a_no_horn_v1.stl"/>
+    <mesh file="base_so101_v2.stl"/>
+    <mesh file="wrist_camera_mount_so101_v1.stl" scale="0.001 0.001 0.001"/>
+    <mesh file="wrist_camera_so101_v1.stl"/>
+
+    <material name="so101_yellow" rgba="0.98 0.78 0.12 1"/>
+    <material name="so101_motor" rgba="0.12 0.12 0.14 1"/>
+    <material name="modulino_pcb" rgba="0.02 0.44 0.46 1"/>
+    <material name="qtpy_pcb" rgba="0.08 0.08 0.10 1"/>
+    <material name="tof_lens" rgba="0.22 0.04 0.08 1"/>
+  </asset>
+
+  <worldbody>
+    <!-- Link base (mounted at origin on lab bench z=0) -->
+    <body name="base" pos="0 0 0" quat="1 0 0 0" childclass="so101_new_calib">
+      <inertial pos="0.0137179 -5.19711e-05 0.0334843" mass="0.147"
+                fullinertia="0.000114686 0.000136117 0.000130364 -4.59787e-07 4.97151e-06 9.75275e-08"/>
+      <geom type="mesh" class="visual" pos="-0.00636471 -9.94414e-05 -0.0024" quat="0.5 0.5 0.5 0.5"
+            mesh="base_motor_holder_so101_v1" material="so101_yellow"/>
+      <geom type="mesh" class="visual" pos="-0.00636471 -8.97657e-09 -0.0024" quat="0.5 0.5 0.5 0.5"
+            mesh="base_so101_v2" material="so101_yellow"/>
+      <geom type="mesh" class="visual" pos="0.0263353 -8.97657e-09 0.0437" quat="1 0 0 0"
+            mesh="sts3215_03a_v1" material="so101_motor"/>
+      <geom type="mesh" class="visual" pos="-0.0309827 -0.000199441 0.0474" quat="0.5 0.5 0.5 0.5"
+            mesh="waveshare_mounting_plate_so101_v2" material="so101_yellow"/>
+      <!-- Adafruit QT Py microcontroller mounted neatly on the base control plate -->
+      <geom name="qtpy_board_visual" type="box" contype="0" conaffinity="0" group="2"
+            pos="-0.035 0.0 0.056" size="0.011 0.009 0.002" material="qtpy_pcb"/>
+      <site group="3" name="baseframe" pos="0 0 0" quat="1 0 0 0"/>
+
+      <!-- Link shoulder -->
+      <body name="shoulder" pos="0.0388353 -8.97657e-09 0.0624"
+            quat="3.56167e-16 1.22818e-15 -1 -4.14635e-16">
+        <joint axis="0 0 1" name="shoulder_pan" type="hinge"
+               range="-1.9198621771937616 1.9198621771937634" class="sts3215_arm"/>
+        <inertial pos="-0.0307604 -1.66727e-05 -0.0252713" mass="0.100006"
+                  fullinertia="8.3759e-05 8.10403e-05 2.39783e-05 7.55525e-08 -1.16342e-06 1.54663e-07"/>
+        <geom type="mesh" class="visual" pos="-0.0303992 0.000422241 -0.0417" quat="0.5 0.5 0.5 -0.5"
+              mesh="sts3215_03a_v1" material="so101_motor"/>
+        <geom type="mesh" class="visual" pos="-0.0675992 -0.000177759 0.0158499" quat="0.5 0.5 -0.5 0.5"
+              mesh="motor_holder_so101_base_v1" material="so101_yellow"/>
+        <geom type="mesh" class="visual" pos="0.0122008 2.22413e-05 0.0464" quat="0.707107 -0.707107 0 0"
+              mesh="rotation_pitch_so101_v1" material="so101_yellow"/>
+
+        <!-- Link upper_arm -->
+        <body name="upper_arm" pos="-0.0303992 -0.0182778 -0.0542" quat="0.5 -0.5 -0.5 -0.5">
+          <joint axis="0 0 1" name="shoulder_lift" type="hinge"
+                 range="-1.7453292519943224 1.7453292519943366" class="sts3215_arm"/>
+          <inertial pos="-0.0898471 -0.00838224 0.0184089" mass="0.103"
+                    fullinertia="4.08002e-05 0.000147318 0.000142487 -1.97819e-05 -4.03016e-08 8.97326e-09"/>
+          <geom type="mesh" class="visual" pos="-0.11257 -0.0155 0.0187" quat="0 -0.707107 0.707107 0"
+                mesh="sts3215_03a_v1" material="so101_motor"/>
+          <geom type="mesh" class="visual" pos="-0.065085 0.012 0.0182" quat="0 1 0 0"
+                mesh="upper_arm_so101_v1" material="so101_yellow"/>
+          <geom name="upper_arm_col" type="capsule" class="collision"
+                fromto="-0.01 0.0 0.018 -0.11 -0.015 0.018" size="0.017"/>
+
+          <!-- Link lower_arm -->
+          <body name="lower_arm" pos="-0.11257 -0.028 0" quat="0.707107 0 0 0.707107">
+            <joint axis="0 0 1" name="elbow_flex" type="hinge"
+                   range="-1.69 1.69" class="sts3215_arm"/>
+            <inertial pos="-0.0980701 0.00324376 0.0182831" mass="0.104"
+                      fullinertia="2.87438e-05 0.000159844 0.00014529 7.41152e-06 1.26409e-06 -4.90188e-08"/>
+            <geom type="mesh" class="visual" pos="-0.0648499 -0.032 0.0182" quat="0 1 0 0"
+                  mesh="under_arm_so101_v1" material="so101_yellow"/>
+            <geom type="mesh" class="visual" pos="-0.0648499 -0.032 0.018" quat="0 -1 0 0"
+                  mesh="motor_holder_so101_wrist_v1" material="so101_yellow"/>
+            <geom type="mesh" class="visual" pos="-0.1224 0.0052 0.0187" quat="0 0 1 0"
+                  mesh="sts3215_03a_v1" material="so101_motor"/>
+            <geom name="lower_arm_col" type="capsule" class="collision"
+                  fromto="-0.015 0.0 0.018 -0.125 0.005 0.018" size="0.016"/>
+
+            <!-- Link wrist -->
+            <body name="wrist" pos="-0.1349 0.0052 0" quat="0.707107 0 0 -0.707107">
+              <joint axis="0 0 1" name="wrist_flex" type="hinge"
+                     range="-1.6580628494556928 1.6580627293335335" class="sts3215_arm"/>
+              <inertial pos="-0.000103312 -0.0386143 0.0281156" mass="0.079"
+                        fullinertia="3.68263e-05 2.5391e-05 2.1e-05 1.7893e-08 -5.28128e-08 3.6412e-06"/>
+              <geom type="mesh" class="visual" pos="0 -0.0424 0.0306" quat="0.5 0.5 0.5 -0.5"
+                    mesh="sts3215_03a_no_horn_v1" material="so101_motor"/>
+              <geom type="mesh" class="visual" pos="0 -0.028 0.0181" quat="0.5 -0.5 -0.5 -0.5"
+                    mesh="wrist_roll_pitch_so101_v2" material="so101_yellow"/>
+              <geom name="wrist_col" type="box" class="collision"
+                    pos="0 -0.036 0.026" size="0.018 0.022 0.018"/>
+
+              <!-- Link gripper -->
+              <body name="gripper" pos="0 -0.0611 0.0181"
+                    quat="0.0172091 -0.0172091 0.706897 0.706897">
+                <joint axis="0 0 1" name="wrist_roll" type="hinge"
+                       range="-2.7438472969992493 2.841206309382605" class="sts3215_arm"/>
+                <inertial pos="0.000213627 0.000245138 -0.025187" mass="0.087"
+                          fullinertia="2.75087e-05 4.33657e-05 3.45059e-05 -3.35241e-07 -5.7352e-06 -5.17847e-08"/>
+                <geom type="mesh" class="visual" pos="0.0077 0.0001 -0.0234" quat="0.707107 -0.707107 0 0"
+                      mesh="sts3215_03a_v1" material="so101_motor"/>
+                <geom type="mesh" class="visual" pos="0 -0.000218214 0.000949706" quat="0 1 0 0"
+                      mesh="wrist_roll_follower_so101_v1" material="so101_yellow"/>
+
+                <!-- Palm collision (behind jaw cavity) -->
+                <geom name="gripper_palm_col" type="box" class="collision"
+                      pos="0.0 0.0 -0.022" size="0.022 0.018 0.020"/>
+
+                <!-- Precision high-friction collision pads along fixed jaw inner face -->
+                <geom name="fixed_jaw_pad_1" class="jaw_pad" pos="-0.018 0.0 -0.056" size="0.005 0.010 0.009"/>
+                <geom name="fixed_jaw_pad_2" class="jaw_pad" pos="-0.016 0.0 -0.072" size="0.0045 0.009 0.009"/>
+                <geom name="fixed_jaw_pad_3" class="jaw_pad" pos="-0.014 0.0 -0.087" size="0.004 0.0085 0.008"/>
+                <geom name="fixed_jaw_pad_4" class="jaw_pad" pos="-0.011 0.0 -0.098" size="0.0032 0.0075 0.006"/>
+
+                <!-- Official gripper tip frame -->
+                <site group="3" name="gripperframe" pos="-0.0079 -0.000218121 -0.0981274"
+                      quat="0.707107 0 0.707107 0"/>
+
+                <!-- Geometric pinch reference on gripper centerline at jaw-pad depth -->
+                <site group="2" name="pinch_center" pos="0.0 0.0 -0.087"
+                      quat="1 0 0 0" size="0.003" rgba="0.1 0.9 0.3 0.0"/>
+
+                <!-- Wrist camera looking forward & slightly down across jaws; upright when wrist_roll=+pi/2 -->
+                <camera name="wrist_cam" pos="0.004 -0.048 -0.005"
+                        xyaxes="-1 0 0 0 -0.92 -0.39" fovy="68"/>
+
+                <!-- Arduino Modulino Distance (VL53L4CD ToF) mounted alongside wrist camera -->
+                <body name="modulino_distance_module" pos="0.004 -0.024 -0.034" quat="1 0 0 0">
+                  <inertial pos="0 0 0" mass="0.0041" diaginertia="1e-6 1e-6 1e-6"/>
+                  <!-- Modulino teal PCB (25.4mm x 41mm x 3mm compact mounting) -->
+                  <geom name="modulino_pcb_visual" type="box" contype="0" conaffinity="0" group="2"
+                        pos="0 0 0" size="0.012 0.0025 0.016" material="modulino_pcb"/>
+                  <!-- VL53L4CD optical emitter/SPAD window facing -Z (forward along gripper) -->
+                  <geom name="modulino_vl53_window" type="box" contype="0" conaffinity="0" group="2"
+                        pos="0 0 -0.0165" size="0.003 0.002 0.001" material="tof_lens"/>
+                  <!-- Rangefinder ray shoots along site +Z; quat="0 1 0 0" aligns site +Z with gripper -Z -->
+                  <site name="modulino_tof_site" pos="0 0 -0.018" quat="0 1 0 0"
+                        size="0.0025" rgba="1 0.15 0.15 0.6"/>
+                </body>
+
+                <!-- Official Wrist Camera Mount + Camera Visual Meshes -->
+                <body name="wrist_camera_mount" pos="-0.0150 0.0240 -0.0315"
+                      quat="0.4997981226682881 -0.5001999599912927 0.4998017973423795 -0.5001999599912927">
+                  <inertial pos="0 0 0" mass="0.02" diaginertia="1e-5 1e-5 1e-5"/>
+                  <geom type="mesh" class="visual" mesh="wrist_camera_mount_so101_v1" material="so101_yellow"/>
+                  <body name="wrist_camera" pos="-0.04941 -0.03813 0.0175"
+                        quat="0.37978693649389456 -0.5964584309361936 -0.37978833153177 -0.596456240026065">
+                    <inertial pos="0 0 0" mass="0.015" diaginertia="1e-5 1e-5 1e-5"/>
+                    <geom type="mesh" class="visual" mesh="wrist_camera_so101_v1" material="so101_motor"/>
+                  </body>
+                </body>
+
+                <!-- Link moving_jaw_so101_v1 -->
+                <body name="moving_jaw_so101_v1" pos="0.0202 0.0188 -0.0234"
+                      quat="0.707107 0.707107 0 0">
+                  <joint axis="0 0 1" name="gripper" type="hinge"
+                         range="-0.17453297762778586 1.7453291995659765" class="sts3215_gripper"/>
+                  <inertial pos="-0.00157495 -0.0300244 0.0192755" mass="0.012"
+                            fullinertia="6.61427e-06 1.89032e-06 5.28738e-06 -3.19807e-07 -5.90717e-09 -1.09945e-07"/>
+                  <geom type="mesh" class="visual" pos="0 0 0.0189" quat="1 0 0 0"
+                        mesh="moving_jaw_so101_v1" material="so101_yellow"/>
+
+                  <!-- Precision high-friction collision pads along moving jaw inner face -->
+                  <geom name="moving_jaw_pad_1" class="jaw_pad" pos="-0.004 -0.036 0.0189" size="0.0045 0.009 0.010"/>
+                  <geom name="moving_jaw_pad_2" class="jaw_pad" pos="-0.005 -0.052 0.0189" size="0.004 0.009 0.009"/>
+                  <geom name="moving_jaw_pad_3" class="jaw_pad" pos="-0.007 -0.066 0.0189" size="0.0038 0.008 0.0085"/>
+                  <geom name="moving_jaw_pad_4" class="jaw_pad" pos="-0.009 -0.077 0.0189" size="0.0032 0.006 0.0075"/>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <position class="sts3215_arm" name="shoulder_pan" joint="shoulder_pan" ctrlrange="-1.91986 1.91986"/>
+    <position class="sts3215_arm" name="shoulder_lift" joint="shoulder_lift" ctrlrange="-1.74533 1.74533"/>
+    <position class="sts3215_arm" name="elbow_flex" joint="elbow_flex" ctrlrange="-1.69 1.69"/>
+    <position class="sts3215_arm" name="wrist_flex" joint="wrist_flex" ctrlrange="-1.65806 1.65806"/>
+    <position class="sts3215_arm" name="wrist_roll" joint="wrist_roll" ctrlrange="-2.74385 2.84121"/>
+    <position class="sts3215_gripper" name="gripper" joint="gripper" ctrlrange="-0.17453 1.74533"/>
+  </actuator>
+
+  <sensor>
+    <!-- Arduino Modulino Distance (VL53L4CD ToF): 0-1200 mm range -->
+    <rangefinder name="modulino_distance" site="modulino_tof_site" cutoff="1.2"/>
+  </sensor>
+</mujoco>

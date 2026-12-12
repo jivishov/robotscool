@@ -1,0 +1,118 @@
+<!-- Adapted from RoboBuddy_IDE ba3c5f94d2ed01fa026c6ab3d385574f7815d045
+     models/lekiwi/base.xml. Drive plant and 36 passive rollers after LeKiwi efa608d.
+     Added Mars gravity, the LabBench SO-101, world science fixtures, and a brake.
+     See public/licenses/RoboBuddy-IDE-MIT.txt and PROVENANCE.md. -->
+<mujoco model="RobotScool Mars LeKiwi">
+  
+  <compiler angle="radian" autolimits="true" />
+  <asset>
+    <model name="pupil_arm" file="so101_lab_arm.xml" />
+  </asset>
+  <option integrator="implicitfast" timestep="0.002" cone="elliptic" iterations="45" ls_iterations="20" impratio="10" gravity="0 0 -3.71" />
+  <default>
+    <default class="drive_wheel">
+      <joint type="hinge" armature="0.01" damping="0.004" frictionloss="0.006" />
+      <velocity kv="2.2" ctrlrange="-4.60061 4.60061" forcerange="-2.94 2.94" />
+    </default>
+    <default class="passive_roller">
+      <joint type="hinge" armature="2e-06" damping="2e-05" frictionloss="2e-05" />
+    </default>
+    <default class="roller_contact">
+      <geom group="3" contype="2" conaffinity="1" condim="3" friction="0.85 0.005 0.0001" solref="0.008 1" rgba="0.20 0.22 0.26 1" />
+    </default>
+    <default class="wheel_hub">
+      <geom group="3" contype="4" conaffinity="0" condim="3" rgba="0.55 0.57 0.60 1" />
+    </default>
+    <default class="chassis">
+      <geom group="3" contype="4" conaffinity="0" condim="3" rgba="0.36 0.40 0.45 1" />
+    </default>
+    <default class="lekiwi_floor">
+      <geom type="plane" contype="1" conaffinity="7" condim="3" friction="0.85 0.005 0.0001" rgba="0.42 0.45 0.48 1" />
+    </default>
+  </default>
+  <worldbody>
+    <light pos="0 0 2" dir="0 0 -1" />
+    <geom name="worktop" class="lekiwi_floor" size="6 6 0.1" pos="0 0 0" />
+    <body name="lekiwi_base" pos="0 0 0.0508">
+      <freejoint name="lekiwi_base_free" />
+      <inertial pos="0.001587 0.011732 0.006636" mass="6.658975" fullinertia="0.023017161 0.023916263 0.038405753 0.001177072 0.000923805 0.000196823" />
+      <geom name="lekiwi_chassis" class="chassis" type="cylinder" size="0.1075 0.03" pos="0 0 0.02" mass="0" />
+      <site name="lekiwi_base_origin" pos="0 0 0" size="0.005" group="3" />
+      <body name="lekiwi_left_wheel" pos="0.059193 0.092659 0" xyaxes="0 0 1 -0.866025 0.5 0">
+        <joint name="base_left_wheel" class="drive_wheel" axis="0 0 1" />
+        <geom name="lekiwi_left_wheel_hub" class="wheel_hub" type="cylinder" size="0.03 0.019414" mass="0.401661" />
+        <replicate count="6" euler="0 0 1.04719755" sep="">
+          <body name="lekiwi_left_roller_a" pos="0.041093 0 0.009707">
+            <joint name="lekiwi_left_roller_a" class="passive_roller" axis="0 1 0" />
+            <geom name="lekiwi_left_roller_a" class="roller_contact" type="ellipsoid" size="0.009707 0.009707 0.0205" zaxis="0 1 0" mass="0.0793853333" />
+          </body>
+        </replicate>
+        <replicate count="6" euler="0 0 1.04719755" sep="">
+          <body name="lekiwi_left_roller_b" pos="0.0355875819 0.0205465 -0.009707">
+            <joint name="lekiwi_left_roller_b" class="passive_roller" axis="-0.5 0.866025404 0" />
+            <geom name="lekiwi_left_roller_b" class="roller_contact" type="ellipsoid" size="0.009707 0.009707 0.0205" zaxis="-0.5 0.866025404 0" mass="0.0793853333" />
+          </body>
+        </replicate>
+      </body>
+      <body name="lekiwi_back_wheel" pos="-0.119842 -0.000379 0" xyaxes="0 0 1 0 -1 0">
+        <joint name="base_back_wheel" class="drive_wheel" axis="0 0 1" />
+        <geom name="lekiwi_back_wheel_hub" class="wheel_hub" type="cylinder" size="0.03 0.019414" mass="0.401661" />
+        <replicate count="6" euler="0 0 1.04719755" sep="">
+          <body name="lekiwi_back_roller_a" pos="0.041093 0 0.009707">
+            <joint name="lekiwi_back_roller_a" class="passive_roller" axis="0 1 0" />
+            <geom name="lekiwi_back_roller_a" class="roller_contact" type="ellipsoid" size="0.009707 0.009707 0.0205" zaxis="0 1 0" mass="0.0793853333" />
+          </body>
+        </replicate>
+        <replicate count="6" euler="0 0 1.04719755" sep="">
+          <body name="lekiwi_back_roller_b" pos="0.0355875819 0.0205465 -0.009707">
+            <joint name="lekiwi_back_roller_b" class="passive_roller" axis="-0.5 0.866025404 0" />
+            <geom name="lekiwi_back_roller_b" class="roller_contact" type="ellipsoid" size="0.009707 0.009707 0.0205" zaxis="-0.5 0.866025404 0" mass="0.0793853333" />
+          </body>
+        </replicate>
+      </body>
+      <body name="lekiwi_right_wheel" pos="0.060649 -0.09228 0" xyaxes="0 0 1 0.866025 0.5 0">
+        <joint name="base_right_wheel" class="drive_wheel" axis="0 0 1" />
+        <geom name="lekiwi_right_wheel_hub" class="wheel_hub" type="cylinder" size="0.03 0.019414" mass="0.401661" />
+        <replicate count="6" euler="0 0 1.04719755" sep="">
+          <body name="lekiwi_right_roller_a" pos="0.041093 0 0.009707">
+            <joint name="lekiwi_right_roller_a" class="passive_roller" axis="0 1 0" />
+            <geom name="lekiwi_right_roller_a" class="roller_contact" type="ellipsoid" size="0.009707 0.009707 0.0205" zaxis="0 1 0" mass="0.0793853333" />
+          </body>
+        </replicate>
+        <replicate count="6" euler="0 0 1.04719755" sep="">
+          <body name="lekiwi_right_roller_b" pos="0.0355875819 0.0205465 -0.009707">
+            <joint name="lekiwi_right_roller_b" class="passive_roller" axis="-0.5 0.866025404 0" />
+            <geom name="lekiwi_right_roller_b" class="roller_contact" type="ellipsoid" size="0.009707 0.009707 0.0205" zaxis="-0.5 0.866025404 0" mass="0.0793853333" />
+          </body>
+        </replicate>
+      </body>
+      <frame pos="0.034846 0.000231 0.03914">
+        <attach model="pupil_arm" body="base" prefix="arm/" />
+      </frame>
+    </body>
+    <body name="station_a" pos=".241 .001 0">
+      <geom name="stand_a" type="cylinder" pos="0 0 0.19194" size="0.026 0.004" />
+      <geom name="stand_a_post" group="3" type="cylinder" pos="0 0 0.09797" size="0.009 0.08997" />
+      <geom name="stand_a_foot" group="3" type="cylinder" pos="0 0 0.004" size="0.025 0.004" />
+    </body>
+    <body name="station_b" pos=".2141 -.1010 0">
+      <geom name="stand_b" type="cylinder" pos="0 0 0.19194" size="0.026 0.004" />
+      <geom name="stand_b_post" group="3" type="cylinder" pos="0 0 0.09797" size="0.009 0.08997" />
+      <geom name="stand_b_foot" group="3" type="cylinder" pos="0 0 0.004" size="0.025 0.004" />
+    </body>
+    <body name="sample" pos="0.241 0.001 0.124">
+      <freejoint name="sample_free" />
+      <geom name="sample" type="box" size="0.016 0.016 0.018" mass="0.018" condim="4" friction="1.6 0.015 0.002" solimp="0.95 0.99 0.001" solref="0.008 1" />
+    </body>
+    <body name="parking_anchor" mocap="true" pos="0 0 .0508" />
+  </worldbody>
+  <!-- Parking stabilizer locks the free chassis to its measured braking pose. -->
+  <equality>
+    <weld name="parking_brake" body1="parking_anchor" body2="lekiwi_base" relpose="0 0 0 1 0 0 0" active="false" solref="0.004 1" solimp="0.997 0.9999 0.0001" />
+  </equality>
+  <actuator>
+    <velocity class="drive_wheel" name="base_left_wheel" joint="base_left_wheel" />
+    <velocity class="drive_wheel" name="base_back_wheel" joint="base_back_wheel" />
+    <velocity class="drive_wheel" name="base_right_wheel" joint="base_right_wheel" />
+  </actuator>
+</mujoco>

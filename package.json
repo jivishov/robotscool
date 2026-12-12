@@ -1,0 +1,20 @@
+{
+  "name": "robotscool",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A browser-local SO-101 Python robotics workbench for young learners.",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@mujoco/mujoco": "4.1.0",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "vite": "6.4.6"
+  }
+}

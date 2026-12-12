@@ -1,0 +1,118 @@
+/* The new series uses the same story sheet and mission tiles. Its stamped
+   sockets, brass thread and violet paper distinguish the training workcell. */
+.suturing-landscape { display:block; inline-size:100%; block-size:100%; }
+.series-choice[data-series-choice=suturing] .series-choice-footer { color:#4c4268; background:#eae0ef; border-color:#c6b7d0; }
+@media (min-width:961px) {
+  .series-dialog:has([data-series-choice=suturing]) { width:min(94vw,1120px); }
+  .series-choices:has([data-series-choice=suturing]) { grid-template-columns:repeat(4,minmax(0,1fr)); }
+}
+@media (min-width:661px) and (max-width:960px) {
+  .series-choices:has([data-series-choice=suturing]) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .series-choices:has([data-series-choice=suturing]) .series-choice-art { height:80px; }
+}
+@media (max-width:620px) {
+  .map-series-bar:has([data-series-choice=suturing]) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .map-series-bar:has([data-series-choice=suturing]) button { justify-content:space-between; }
+}
+[data-series=suturing] .masthead { background:#352f48; border-color:#282333; }
+[data-series=suturing] .series-trigger { background:#4c4166; border-color:#9887ab; }
+[data-series=suturing] .nav-tab[aria-current=page] { color:#433858; background:#ede3f4; box-shadow:inset 0 -2px #b8a4cb; }
+[data-series=suturing] .mission-banner { background:#5c4e80; border-color:#463a61; }
+[data-series=suturing] .mission-banner::after { background:radial-gradient(circle,#c5b4d3 0 1.5px,transparent 2px) 0 0/16px 16px; mask-image:linear-gradient(90deg,transparent,#000 48%); }
+[data-series=suturing] .mission-complete .mission-banner { background:#395c56; }
+[data-series=suturing] .mission-number { color:#42374f; background:#ffda90; }
+[data-series=suturing] .concept-chip { color:#fff1ff; }
+[data-series=suturing] .run-button { background:#554881; color:#fff9ee; border-color:#413461; }
+[data-series=suturing] .run-button.suture-stop { color:#fff5de; background:#8a4938; border-color:#6a3628; }
+[data-series=suturing] .model-tag .mission-dial { display:none; }
+[data-series=suturing] .model-tag { padding:6px 9px; border-color:#a09aa8; }
+[data-series=suturing] .stage { display:flex; flex-direction:column; }
+[data-series=suturing] .scene-window { display:block; flex:1; position:relative; min-height:0; overflow:hidden; }
+.suture-dock { flex:none; color:#f9f4e9; background:#302d40; border-top:1px solid #756b7c; }
+.suture-arm-bar { display:flex; align-items:center; gap:clamp(9px,1.7vw,25px); padding:8px clamp(10px,1.4vw,22px); }
+.suture-arms,.suture-scores { display:flex; align-items:center; gap:clamp(10px,1.8vw,30px); margin:0; }
+.suture-arms dt,.suture-scores dt { color:#d9d1de; font-size:12px; line-height:1.25; font-weight:650; }
+.suture-arms dt::before { content:""; display:inline-block; width:7px; height:7px; margin-right:5px; background:#f6a578; border-radius:50%; }
+.suture-arms [data-suture-arm=right] dt::before { background:#77d9c8; }
+.suture-arms dd { display:flex; flex-wrap:wrap; align-items:baseline; gap:5px; margin:2px 0 0; }
+.suture-arms dd b,.suture-scores dd { font:670 15px/1.2 var(--display); }
+.suture-arms [data-role] { color:#cec8d0; font-size:12px; }
+.suture-arms [data-holding=true] { color:#ffdb8a; }
+.suture-scores { align-items:start; padding-left:clamp(9px,1.5vw,19px); border-left:1px solid #615b6c; }
+.suture-scores dd { margin:2px 0 0; color:#ffe4a4; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.suture-scores dd[data-status=met] { color:#ccefa2; }
+.suture-lab-tools { margin-left:auto; display:flex; align-items:center; gap:5px; }
+.suture-lab-tools button { display:flex; align-items:center; justify-content:center; gap:5px; padding:6px 8px; color:#f7f0fd; background:#484154; border:1px solid #877c94; border-radius:5px; font-size:13px; font-weight:600; line-height:1.2; white-space:nowrap; }
+.suture-lab-tools button:hover { background:#5b526b; }
+.suture-inspection { display:flex; align-items:center; gap:clamp(14px,2vw,28px); padding:5px clamp(10px,1.4vw,22px); border-bottom:1px solid #aba3b3; color:#3c354b; background:#eee8ed; }
+.suture-diagrams { display:flex; gap:clamp(10px,1.5vw,19px); }
+.suture-diagrams figure { margin:0; display:grid; gap:3px; align-items:center; width:clamp(88px,8.5vw,130px); }
+.suture-diagrams figcaption { font:680 13px/1.2 var(--display); }
+.peg-diagram { display:block; width:100%; height:auto; background:#faf7ed; color:#443553; border:1px solid #b5aabd; border-radius:6px; }
+.peg-diagram text { font:700 10px var(--mono); fill:#453d4b; stroke:none; }
+.peg-diagram .pad-seam { fill:none; stroke:#d2c9c3; stroke-width:4; }
+.peg-diagram circle { fill:#ede9dd; stroke:#978a91; stroke-width:1.55; }
+.peg-diagram polyline { fill:none; stroke:#655085; stroke-width:2.65; stroke-dasharray:3 4.2; stroke-linecap:round; stroke-linejoin:round; }
+.peg-diagram .attached-guide { fill:#fff5d0; stroke:#544565; stroke-width:1.8; }
+.peg-diagram .on-pad { fill:none; stroke:#745225; stroke-width:3.3; stroke-linecap:round; }
+.suture-section { display:block; width:100%; height:auto; background:#faf7ed; border:1px solid #b5aabd; border-radius:6px; }
+.suture-pattern-tools { min-width:0; display:grid; gap:4px; }
+.suture-pattern-tools label { display:grid; gap:4px; font-size:14px; font-weight:670; line-height:1.25; }
+.suture-pattern-tools select { color:#453856; background:#fffbf4; border:1px solid #918399; border-radius:5px; padding:5px 20px 5px 7px; font:inherit; width:fit-content; max-width:100%; }
+.suture-pattern-tools p { color:#574c61; font-size:13px; line-height:1.25; }
+.suture-summary { display:flex; align-items:baseline; flex-wrap:wrap; gap:2px 9px; }
+.suture-summary [data-suture-phase]:empty { display:none; }
+.suture-key { display:flex; gap:4px; align-items:center; }
+.suture-key i { display:inline-block; width:14px; border-top:solid 2px #745225; }
+.suture-key .under { border-top:dashed 2px #655085; }
+.suture-key .over { margin-left:5px; }
+.suture-key[hidden] { display:none; }
+.suture-dialog { width:min(94vw,560px); max-height:86svh; overflow:auto; padding:0; border:1px solid #9e94a3; border-radius:12px; color:#393446; background:#fff9ef; box-shadow:0 20px 70px #251d3552; }
+.suture-dialog::backdrop { background:#211c2bab; }
+.suture-dialog .guide-head { background:#504465; color:#fff7e9; }
+.suture-reference-content { display:grid; gap:14px; padding:15px 20px 20px; }
+.suture-reference-content p { font-size:15px; line-height:1.38; }
+.suture-atlas-entry { display:grid; grid-template-columns:minmax(88px,112px) minmax(0,1fr); gap:15px; align-items:center; }
+.suture-atlas-entry + .suture-atlas-entry { border-top:1px solid #dcd1d5; padding-top:13px; }
+.suture-atlas-entry h3 { font:740 20px/1.15 var(--display); margin-bottom:4px; }
+.suture-atlas-entry p + p { margin-top:4px; color:#5c5565; }
+.suture-log { display:grid; gap:0; margin:0; padding:0; list-style:none; }
+.suture-log li { display:grid; grid-template-columns:56px 1fr; gap:7px; align-items:baseline; padding:6px 0; border-bottom:1px solid #e1d7d8; font-size:14px; }
+.suture-log b { color:#655675; font:620 12px var(--mono); }
+@media (min-width:961px) and (max-height:738px) {
+  [data-series=suturing] .mission { gap:6px; }
+  [data-series=suturing] .editor-wrap { height:clamp(98px,18svh,140px); }
+  .suture-diagrams figure { width:92px; }
+}
+@media (max-width:1260px) and (min-width:961px) {
+  .suture-arm-bar,.suture-arms,.suture-scores { gap:9px; }
+}
+@media (min-width:661px) and (max-width:1570px) {
+  .suture-dock.has-quiz .suture-arm-bar { flex-wrap:wrap; gap:6px 12px; }
+  .suture-dock.has-quiz .suture-scores { order:3; flex:1 0 100%; padding:5px 0 0; border:0; border-top:1px solid #625a6a; }
+  .suture-dock.has-quiz .suture-scores div { display:flex; align-items:baseline; gap:7px; }
+}
+@media (max-width:960px) {
+  [data-series=suturing] .bench-main { min-height:365px; }
+  .suture-lab-tools button,.suture-pattern-tools select { min-height:36px; }
+}
+@media (max-width:660px) {
+  [data-series=suturing] .bench-main { height:clamp(355px,50svh,495px); }
+  [data-series=suturing] .bench-main:has(.suture-inspection:not([hidden])) { height:clamp(410px,58svh,550px); }
+  .suture-arm-bar { flex-wrap:wrap; gap:6px 10px; padding:7px 9px; }
+  .suture-scores { order:3; flex:1 0 100%; justify-content:space-between; padding:5px 0 0; border:0; border-top:1px solid #625a6a; }
+  .suture-scores div { display:flex; gap:4px; align-items:baseline; }
+  .suture-scores dt,.suture-scores dd { font-size:11.5px; }
+  .suture-inspection { padding:5px 9px; gap:8px; }
+  .suture-diagrams { gap:5px; }
+  .suture-diagrams figure { width:78px; }
+  .suture-pattern-tools label { font-size:12px; }
+  .suture-pattern-tools p { font-size:11.5px; }
+  .suture-lab-tools button { min-height:32px; padding:5px; font-size:12px; }
+  .suture-lab-tools svg { display:none; }
+}
+
+/* Slow down a single exchange or replay the finished program at double speed. */
+.editor-actions:has(.stitch-pace:not([hidden])) { flex-wrap:wrap; gap:6px 12px; }
+.stitch-pace:not([hidden]) { display:inline-flex; align-items:center; gap:4px; margin-inline-start:auto; color:#50475b; font-size:13px; }
+.stitch-pace select { min-height:26px; padding:2px 3px; border:1px solid #a49aae; border-radius:4px; color:#372e45; background:#fffaf2; font:inherit; }

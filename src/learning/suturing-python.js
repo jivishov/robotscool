@@ -1,0 +1,238 @@
+// A finite Python subset. Parse data into commands; student text is never executed as JavaScript.
+const SIGNATURES = new Map([
+  ["move", 2],
+  ["move_to", 4],
+  ["anchor", 1],
+  ["drive", [1, 2]],
+  ["catch_shuttle", 1],
+  ["draw", 1],
+  ["finish", 1],
+  ["transfer", 2],
+]);
+const RESERVED = new Set([
+  "with",
+  "for",
+  "in",
+  "as",
+  "if",
+  "else",
+  "while",
+  "import",
+  "from",
+  "class",
+  "def",
+  "return",
+  "True",
+  "False",
+  "None",
+  "and",
+  "assert",
+  "async",
+  "await",
+  "break",
+  "continue",
+  "del",
+  "elif",
+  "except",
+  "finally",
+  "global",
+  "is",
+  "lambda",
+  "nonlocal",
+  "not",
+  "or",
+  "pass",
+  "raise",
+  "try",
+  "yield",
+  "parallel",
+  ...SIGNATURES.keys(),
+]);
+const IDENTIFIER = /^[a-zA-Z][a-zA-Z0-9_]*$/;
+
+export class ProgramError extends Error {
+  constructor(message, line = 1) {
+    super(message);
+    this.line = line;
+  }
+}
+
+function fail(message, line) {
+  throw new ProgramError(message, line);
+}
+
+function readLine(raw, index) {
+  const line = index + 1;
+  if (raw.length > 256) fail("Keep each line within 256 characters.", line);
+  if (raw.includes("\t"))
+    fail("Indent with spaces so the block is unambiguous.", line);
+  let quote = "";
+  let code = "";
+  for (const ch of raw) {
+    if (ch === "#" && !quote) break;
+    code += ch;
+    if (ch === quote) quote = "";
+    else if (!quote && (ch === '"' || ch === "'")) quote = ch;
+  }
+  if (quote) fail("Close the quoted string on this line.", line);
+  return {
+    code: code.trim(),
+    indent: code.length - code.trimStart().length,
+    line,
+  };
+}
+
+function atom(value, line) {
+  const s = value.trim();
+  if (/^"[^"\\]*"$/.test(s) || /^'[^'\\]*'$/.test(s))
+    return { literal: s.slice(1, -1) };
+  if (/^-?(?:0|[1-9]\d*)(?:\.\d+)?$/.test(s) && Number.isFinite(Number(s)))
+    return { literal: Number(s) };
+  if (IDENTIFIER.test(s) && !RESERVED.has(s)) return { variable: s };
+  fail("Use a quoted name, a number, or a variable defined earlier.", line);
+}
+
+function args(text, line) {
+  // Arguments are scalar robot names and numbers. A comma in a string has no use in this vocabulary.
+  if (!text.trim()) return [];
+  const parts = text.split(",");
+  if (!parts.at(-1).trim()) parts.pop();
+  if (parts.length > 16) fail("Use at most 16 values in a list.", line);
+  return parts.map((s) => atom(s, line));
+}
+
+function expression(text, line) {
+  if (text.startsWith("[") && text.endsWith("]"))
+    return { list: args(text.slice(1, -1), line) };
+  return atom(text, line);
+}
+
+function variable(name, line) {
+  if (!IDENTIFIER.test(name) || RESERVED.has(name))
+    fail("Choose a simple variable name.", line);
+  return name;
+}
+
+function parse(source) {
+  if (typeof source !== "string" || source.length > 8192)
+    fail("Programs may contain up to 8,192 characters.", 1);
+  const raw = source.split(/\r?\n/);
+  if (raw.length > 160) fail("Programs may contain up to 160 lines.", 161);
+  const rows = raw.map(readLine).filter((row) => row.code);
+  if (!rows.length) fail("Write a robot command to run a program.", 1);
+  let cursor = 0;
+  function block(indent, depth) {
+    if (depth > 4) fail("Use at most four nested blocks.", rows[cursor].line);
+    const result = [];
+    while (cursor < rows.length && rows[cursor].indent >= indent) {
+      const { code, line, indent: actual } = rows[cursor++];
+      if (actual !== indent)
+        fail("Align this line with the other commands in the block.", line);
+      const loop = /^for\s+([a-zA-Z][a-zA-Z0-9_]*)\s+in\s+(.+):$/.exec(code);
+      if (loop || /^with\s+parallel\(\s*\)\s*:$/.test(code)) {
+        const childIndent = rows[cursor]?.indent;
+        if (!(childIndent > indent))
+          fail("Indent the commands that belong to this block.", line);
+        const body = block(childIndent, depth + 1);
+        result.push(
+          loop
+            ? {
+                kind: "for",
+                name: variable(loop[1], line),
+                values: expression(loop[2].trim(), line),
+                body,
+                line,
+              }
+            : { kind: "parallel", body, line },
+        );
+        continue;
+      }
+      const call = /^([a-zA-Z_][a-zA-Z0-9_]*)\s*\((.*)\)$/.exec(code);
+      if (call) {
+        if (!SIGNATURES.has(call[1]))
+          fail("Use a workcell command such as move, drive, catch_shuttle, draw, finish or transfer.", line);
+        const values = args(call[2], line);
+        const allowed = [SIGNATURES.get(call[1])].flat();
+        if (!allowed.includes(values.length))
+          fail(
+            `${call[1]} needs ${allowed.join(" or ")} argument(s).`,
+            line,
+          );
+        result.push({ kind: call[1], values, line });
+        continue;
+      }
+      const assign = /^([a-zA-Z][a-zA-Z0-9_]*)\s*=\s*(.+)$/.exec(code);
+      if (assign) {
+        result.push({
+          kind: "assign",
+          name: variable(assign[1], line),
+          value: expression(assign[2].trim(), line),
+          line,
+        });
+        continue;
+      }
+      fail(
+        "Use a lab command, assignment, for loop, or with parallel() block.",
+        line,
+      );
+    }
+    return result;
+  }
+  return block(0, 0);
+}
+
+export function compileSuturingProgram(source) {
+  const ast = parse(source);
+  const names = new Map();
+  const actions = [];
+  let visits = 0;
+  function resolve(expr, line) {
+    if ("literal" in expr) return expr.literal;
+    if (expr.list) return expr.list.map((x) => resolve(x, line));
+    if (!names.has(expr.variable))
+      fail(`Define ${expr.variable}, or quote it as a name.`, line);
+    return names.get(expr.variable);
+  }
+  function command(node) {
+    return {
+      kind: node.kind,
+      args: node.values.map((x) => resolve(x, node.line)),
+      line: node.line,
+    };
+  }
+  function expand(nodes) {
+    for (const node of nodes) {
+      if (++visits > 512)
+        fail("This program exceeds the 512-step evaluation budget.", node.line);
+      if (node.kind === "for") {
+        const list = resolve(node.values, node.line);
+        if (!Array.isArray(list))
+          fail("A for loop needs a list of values.", node.line);
+        for (const value of list) {
+          names.set(node.name, value);
+          expand(node.body);
+        }
+      } else if (node.kind === "assign") {
+        names.set(node.name, resolve(node.value, node.line));
+      } else if (node.kind === "parallel") {
+        if (
+          node.body.length !== 2 ||
+          node.body.some((x) => !["move", "move_to"].includes(x.kind))
+        ) {
+          fail("Inside parallel(), include one move for each arm.", node.line);
+        }
+        const moves = node.body.map(command);
+        if (moves[0].args[0] === moves[1].args[0])
+          fail("A parallel move needs two different arms.", node.line);
+        actions.push({ kind: "parallel", moves, line: node.line });
+      } else {
+        actions.push(command(node));
+      }
+      if (actions.length > 160)
+        fail("Use at most 160 robot actions per run.", node.line);
+    }
+  }
+  expand(ast);
+  if (!actions.length) fail("The program needs at least one robot action.", 1);
+  return actions;
+}

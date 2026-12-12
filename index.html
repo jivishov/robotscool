@@ -1,116 +1,16 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#01202d">
-  <title>Welcome to RobotScool</title>
-  <link rel="icon" type="image/png" href="assets/logo.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="auth/landing.css?v=20260722-auth5">
-</head>
-<body>
-  <div class="auth-page">
-    <div class="auth-grid" aria-hidden="true"></div>
-    <svg class="auth-bg-icons" viewBox="0 0 1672 941" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <g class="auth-bg-icons__routes">
-        <path d="M901 98h310c26 0 40 13 40 39v9"/><circle cx="897" cy="98" r="14"/><circle cx="1251" cy="146" r="5"/>
-        <path d="M1530 49h42c19 0 29 10 29 29v58h-65" stroke-dasharray="8 9"/><circle cx="1581" cy="49" r="7"/>
-        <path d="M82 320v119c0 26 13 39 39 39h35" stroke-dasharray="7 9"/><circle cx="48" cy="371" r="7"/>
-        <path d="M1558 225v174c0 18-9 27-27 27h-2" stroke-dasharray="7 10"/><circle cx="1558" cy="230" r="5"/><circle cx="1547" cy="423" r="6"/>
-        <path d="M50 881v-89c0-23 12-35 35-35h11"/><circle cx="111" cy="753" r="18"/><path d="m124 766 18 18"/>
-        <path d="M50 881h282v-11"/><rect x="331" y="865" width="30" height="30" rx="7"/>
-        <path d="M421 880h32"/><circle cx="463" cy="880" r="15"/><circle cx="444" cy="880" r="15"/>
-        <path d="M1268 888h162v-22h35"/><circle cx="1268" cy="888" r="6"/>
-        <path d="M1587 635v253h-34" stroke-dasharray="7 10"/><circle cx="1587" cy="633" r="6"/><circle cx="1553" cy="888" r="6"/>
-        <path d="M1516 527h51v53h49"/><circle cx="1516" cy="527" r="6"/><circle cx="1567" cy="580" r="5"/><circle cx="1616" cy="580" r="6"/>
-      </g>
-
-      <g class="auth-bg-icons__marks">
-        <path d="m90 222-31 27 31 27M111 222l31 27-31 27M112 205l-21 88"/>
-        <path d="m789 47 5 10 11 2-8 8 2 11-10-5-10 5 2-11-8-8 11-2Z"/>
-        <g transform="translate(1332 63) scale(3.8)">
-          <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.09a2 2 0 0 1 1 1.74v.5a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.09a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2Z"/>
-          <circle cx="12" cy="12" r="3"/>
-        </g>
-        <path d="M1592 158c21 0 38 12 38 28s-17 28-38 28c-5 0-10-1-14-2l-15 7 4-14c-8-5-13-12-13-19 0-16 17-28 38-28Z"/>
-        <circle cx="1580" cy="186" r="2"/><circle cx="1592" cy="186" r="2"/><circle cx="1604" cy="186" r="2"/>
-        <g transform="translate(86 587)">
-          <rect x="-44" y="-27" width="88" height="56" rx="17"/>
-          <rect x="-15" y="-39" width="30" height="12" rx="6"/>
-          <rect x="-54" y="-12" width="10" height="23" rx="5"/>
-          <rect x="44" y="-12" width="10" height="23" rx="5"/>
-          <rect x="-3" y="-53" width="6" height="14" rx="3"/>
-          <circle cx="0" cy="-60" r="7"/>
-          <path d="M-21-4c2-5 8-5 10 0M11-4c2-5 8-5 10 0M-13 14c8 6 18 6 26 0"/>
-        </g>
-        <rect x="1553" y="647" width="37" height="37" rx="8" transform="rotate(8 1571.5 665.5)"/><circle cx="1572" cy="666" r="5"/>
-        <path d="m1534 792 6 14 15 2-11 10 3 15-13-8-13 8 3-15-11-10 15-2Z"/>
-      </g>
-    </svg>
-
-    <header class="auth-header">
-      <a class="auth-brand" href="./" aria-label="RobotScool Skills home">
-        <span class="auth-brand__mark"><img src="assets/logo.png" alt=""></span>
-        <span class="auth-brand__name">RobotScool <em>Skills</em></span>
-      </a>
-    </header>
-
-    <main class="auth-main">
-      <section class="auth-card" aria-labelledby="welcomeTitle">
-        <div class="auth-art" aria-hidden="true">
-          <div class="auth-art__halo"></div>
-          <img src="assets/logo.png" alt="">
-        </div>
-
-        <div class="auth-content">
-          <p class="auth-eyebrow">Your robotics journey starts here</p>
-          <h1 id="welcomeTitle">Welcome to<br>RobotScool</h1>
-          <span class="auth-title-rule" aria-hidden="true"></span>
-          <p class="auth-lede">Build real robotics skills,<br>one mission at a time.</p>
-
-          <div class="auth-actions" aria-label="Choose how to continue">
-            <button class="auth-button auth-button--google" id="continueGoogle" type="button">
-              <svg class="auth-google" viewBox="0 0 24 24" aria-hidden="true">
-                <path fill="#4285F4" d="M21.6 12.23c0-.71-.06-1.4-.18-2.07H12v3.92h5.38a4.6 4.6 0 0 1-2 3.02v2.54h3.24c1.9-1.75 2.98-4.33 2.98-7.41Z"/>
-                <path fill="#34A853" d="M12 22c2.7 0 4.98-.9 6.63-2.42l-3.24-2.53c-.9.6-2.04.95-3.39.95-2.61 0-4.82-1.76-5.61-4.13H3.04v2.62A10 10 0 0 0 12 22Z"/>
-                <path fill="#FBBC05" d="M6.39 13.87A6.01 6.01 0 0 1 6.07 12c0-.65.11-1.28.32-1.87V7.51H3.04A10 10 0 0 0 2 12c0 1.61.38 3.14 1.04 4.49l3.35-2.62Z"/>
-                <path fill="#EA4335" d="M12 6c1.47 0 2.79.51 3.83 1.5l2.87-2.87A9.64 9.64 0 0 0 12 2a10 10 0 0 0-8.96 5.51l3.35 2.62C7.18 7.76 9.39 6 12 6Z"/>
-              </svg>
-              <span>Continue with Google</span>
-            </button>
-
-            <button class="auth-button auth-button--guest" id="continueGuest" type="button">
-              <span>Continue without signing in</span>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6M4 12h11"/><path d="M14 4h5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5"/></svg>
-            </button>
-          </div>
-
-          <div class="auth-benefits">
-            <p><span class="auth-benefits__icon" aria-hidden="true">&#9729;</span><span><strong>Google account</strong>Cloud-synced progress and more robot models</span></p>
-            <p><span class="auth-benefits__icon" aria-hidden="true">&#9678;</span><span><strong>Guest</strong>Progress stays in this browser</span></p>
-          </div>
-
-          <p class="auth-status" id="authStatus" role="status" aria-live="polite"></p>
-        </div>
-      </section>
-    </main>
-
-    <footer class="auth-footer">
-      <span class="auth-footer__trust">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
-        Safe, private learning
-      </span>
-      <nav aria-label="Information links">
-        <a href="skills_mf/skills.html#/parent">Privacy</a>
-        <span aria-hidden="true"></span>
-        <a href="skills_mf/skills.html#/parent">Parents</a>
-      </nav>
-    </footer>
-  </div>
-
-  <script type="module" src="auth/landing.js?v=20260722-auth2"></script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#202b52" />
+    <meta name="description" content="Learn Python in 31 robotics missions. Steer an arm, drive a Mars rover, pass a practice block and program two arms to build thread patterns on a synthetic pad." />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <title>RobotScool · Robotics mission workbench</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <noscript>Turn on JavaScript to use the robot lab in this browser.</noscript>
+    <script type="module" src="/src/main.js"></script>
+  </body>
 </html>

@@ -1,0 +1,166 @@
+# RobotScool browser verification
+
+The learner suites open the production workbench, move native sliders and enter programs through the Python editor. Each starts in an empty Chromium profile. The tests record which requests load WebAssembly, whether any program submission makes a network request, failed HTTP responses and uncaught browser errors.
+
+## Guided curved-needle workshop
+
+The release candidate’s HTML entry has SHA-256 `dbd1a0ec8411ba2717ceb82a4c081a1065fd66a204efe128a7e6c120cc312116`. A clean offline install and build reproduced all 51 learner files. All 93 automated tests passed with none skipped.
+
+For the comparison, the same short A1-to-B1 program was replayed against version 8 and the refined engine. In v8 the tip touched the 24 mm top face of the pad and the program recorded two site names. In the revised engine the same legacy commands produced a curved passage across the seam, a receiving-jaw catch and a completed thread draw.
+
+An independent motion audit sampled the actual 3D tip and eye at 16 ms frame intervals. It interpolated their crossings of the pad’s top plane from successive positions and compared those coordinates with the guide centres. The tip entered at A1 and emerged at B1, reaching 2.83 mm beneath the plane. Both jaw reference points stayed at least 3.04 mm above the plane during that pass. The threaded eye followed through the two guides after the catch. The diagonal A2-to-B3 pass reached 4.22 mm beneath the plane. The tool retained its arc length, and the held tool point coincided with its owning jaw at the sampled frames. Across 18,228 successive motion frames with a 16 ms test clock, wrist roll stayed within its 4 radians per simulated second limit. These are measurements inside the virtual workcell.
+
+Across both driving arms, all 36 ordered entry/exit combinations between opposite banks completed. Attempting to draw before capture stopped on the responsible line and added no pass. Removing the measured passages from an otherwise correct three-row pattern failed construction. A separate compatibility replay sent the arm to the old literal hover coordinates before each `anchor`. All 36 opposing-bank combinations reached those literal positions and then completed at the revised guides. Both directions of transfer also worked from the former numerical handoff marks. An entire final-challenge solution using the old numerical guide and handoff coordinates earned all four checks. A 2 mm handoff error stopped the transfer and left three checks unmet.
+
+During review, a freely carried needle could cut through the pad edge while its jaw stayed clear. The fix checks the swept tool geometry. Six deliberately obstructed approaches now stop and can be retried after reset. The largest retained surface intersection in those six measurements was 0.044 mm, inside the solver’s 0.05 mm numerical tolerance. Six reverse-direction passes that initially reported an obstructed approach also succeeded after the two-arm approach path was revised.
+
+Chromium blocked Run while the arm file was unavailable and again while the Blender pad was unavailable. Retrying after both assets were restored kept the editor draft and earned the first mission. The same release also earned one mission in each of the three original campaigns and restored all three after reloading.
+
+The guided-passage regression runs with `node --test tests/suturing-passage.test.mjs`. The complete project suite runs with `npm test`. The browser commands below exercise the production UI and its CAD-loading recovery path.
+
+## Earlier Suturing Lab integration (v8)
+
+The original source ZIP passed its CRC check and all 131 release-manifest SHA-256 entries matched. Its standalone checks reproduced all seven reference programs and seven wrong programs, 162 ordered arm routes, ten collision, workspace and ownership fault cases, a mid-path arm collision, and an interrupted transfer. The CAD check independently evaluates the SO-101 joint frames against the packaged MJCF. This tests agreement between computed tip positions. Dynamics and clinical performance require separate validation.
+
+The integrated portal grades a finished program against separate observations. In the final challenge, changing only the selected label caused only the recognition check to fail. Copying the earlier X to the wrong rows caused only the construction check to fail. Building the correct shape with the starting holder failed coordination. Reversing both correct strands and their build order passed all four criteria. Editing a completed program and then changing the recognition choice did not reuse the old execution result. Leaving a strand unfinished, adding an extra strand, a no-motion parallel block, an early exchange, a colliding approach and a below-pad target all failed their respective checks.
+
+The unified release’s HTML entry has SHA-256 `47ec78d6ce7c50f560735cb7afb99834ac306be6eda74cf98b74b40a179c16b1`. A separate offline install and rebuild reproduced all learner runtime files. All 86 Node tests passed. Thirty joint-frame checks agreed with the source MJCF to within 0.00001 mm at the virtual tool center. This number describes agreement between two calculations on the same model.
+
+Chromium held Run and its keyboard shortcut until both CAD assets loaded. With one asset unavailable, the retry action retained the draft and allowed a successful run after the file became available. A late failure from a suturing scene that the learner had left did not interrupt Field Crew. The shared guide explains the fixed-peg thread model. Synthetic pads, kinematic collision guards and a program-controlled gripper exchange set the bounds of what these tests cover.
+
+On the first integrated candidate, real Chromium completed all 24 previously shipped missions, including wrong attempts, through the normal editor, sliders and rover controls. On the frozen entry above, a fresh Canvas profile completed all seven Suturing Lab missions. All seven initial suturing workbenches fit at both 1366 × 600 and 1280 × 650 without vertical scrolling in the page or teaching panel. Emulated tablet touch at 768 × 1024 completed the first lesson and reopened the map. A separate WebGL 2 profile built the shifted pattern in the final mission and inspected four camera views. The final challenge recovered from an unsupported line and saved a corrected draft and recognition choice across a reload. Chromium recorded no off-origin requests, program submissions or uncaught errors during that challenge. Repeating Field Crew and Suturing Lab transitions 18 times through the two workbenches and 20 times through the maps kept the original Field WebGL context usable.
+
+To test an upgrade at the same browser origin, an independent profile earned the first two missions in each original series on RobotScool `1665393` and entered three different unfinished programs in the next missions. After a normal reload on the unified version, the profile restored all six completions and the original three draft texts. From that restored profile, the learner completed Field Crew’s *Sweep the bench*, Mars Relay’s *Size the sample* and Bayou Shift’s *Two at once* on the frozen release. The Suturing Lab map opened with its first lesson available and the next six locked. The old standalone lab uses a different origin and was left untouched.
+
+```sh
+npm test
+python tests/suturing_cad_fk.py
+python tests/browser_suturing_loading.py --url http://127.0.0.1:3000/
+python tests/browser_suturing_sim.py --url http://127.0.0.1:5173/
+```
+
+The CAD check uses Python, SciPy and NumPy. The simulation check imports modules from a Vite development server. These checks used desktop Chromium, including emulated tablet touch. Hardware, Safari, physical tablets and learner outcomes with children were outside the review.
+
+## Mission map sizing
+
+The four-course Chromium comparison captured 152 combinations of viewport, progress and modeled owner controls. The final tile was reachable in every case. All required laptop and 150% zoom cases fit without obstruction or scrolling. The first integrated map build had two text-wrapping differences. At 390 × 844 two long mission labels increased the tile height by 19.7 px. On the finished 1366 × 600 map the ending text pushed the suturing grid down by 20.6 px. Shorter labels resolved both differences. The release repeated all 152 map checks with zero differences or obstructions. All four fresh maps used 140.08 px tiles at 390 × 844. Their completed grids at 1366 × 600 began at y = 224 px and ended at y = 523 px.
+
+Run the mission-map comparison against the prebuilt app. It saves the rendered boxes, scroll ranges, mission icon hashes and screenshots to the output directory.
+
+```sh
+python tests/browser_maps.py --url http://127.0.0.1:3000/ --out /tmp/robotscool-map-checks
+```
+
+Before the three-map update, Field Crew scrolled 22 CSS pixels at 1366 × 650. Its 55 px heading and 203 px tiles exceeded the other maps’ 33 px heading and 160 px tiles. The shared layout gives each map a 30 px heading and 293 × 161 px tiles at that size. At 1366 × 600 the tiles measure 293 × 144 px and the final row ends 77 px above the viewport bottom. All 24 original mission emblems are preserved.
+
+The earlier three-series comparison included 1902 × 877, 1440 × 770, 1366 × 650, 1280 × 650 and 1366 × 600. It checks fresh progress, seven completions and the course ending. A modeled owner control occupies the lower-right 110 × 56 px. At narrower widths and higher zoom the page reflows vertically. The independent Chromium review checks the eighth mission via Tab and Enter at 200% and 400% zoom. The signed-in owner widget itself could not be inspected through the Cloud browser’s network tunnel.
+
+The map release’s HTML entry has SHA-256 `502a283b42187574ffa2aa515e0ea7178c44071b163686be682a2a6d7ba711ab`. A separate offline install and build reproduced all 43 runtime assets.
+
+## Reproduce
+
+Follow the local static-server command in README.md. Install Python Playwright and Chromium. Each script accepts `--url` and an optional `--browser` executable path. If system Chromium is unavailable, use `python -m playwright install chromium`.
+
+```sh
+python tests/browser.py --url http://127.0.0.1:3000/ --screenshots /tmp/robotscool-field
+python tests/browser_mars.py --url http://127.0.0.1:3000/ --screenshots /tmp/robotscool-mars
+python tests/browser_medical.py --url http://127.0.0.1:3000/ --screenshots /tmp/robotscool-medical
+python tests/browser_suturing.py --url http://127.0.0.1:3000/ --screenshots /tmp/robotscool-suturing
+python tests/browser.py --url http://127.0.0.1:3000/ --no-webgl --screenshots /tmp/robotscool-field-2d
+python tests/browser_mars.py --url http://127.0.0.1:3000/ --no-webgl --screenshots /tmp/robotscool-mars-2d
+python tests/browser_medical.py --url http://127.0.0.1:3000/ --no-webgl --screenshots /tmp/robotscool-medical-2d
+python tests/browser_suturing.py --url http://127.0.0.1:3000/ --no-webgl --screenshots /tmp/robotscool-suturing-2d
+```
+
+The earlier Bayou Shift release passed 72 unit tests. The default browser test launch uses WebGL 2 via SwiftShader. The `--no-webgl` run verifies the Canvas 2D display. Field Crew, Mars Relay and Bayou Shift exercise local MuJoCo on both display paths. The suturing tests exercise the paired-arm kinematic model. The rover browser tests also use Node to read the route catalog supplied with the project. For the Bayou Shift release before the map update, all 43 production assets matched a separate clean build and the bytes served over HTTP. Its static entry had SHA-256 `2e2144ba9c9c6ca1a0ade690e6c70541f8b3ddc92a1f4cf7c2cb2e704ceb6668`.
+
+## Learner flows
+
+Chromium **156.0.8078.79** completed 24 missions through the normal workbench in three fresh profiles with WebGL disabled. Each mission was tried with an incorrect and a passing answer. Each course ended with eight completed chapters. A separate WebGL run passed the first Field joint check, drove and docked the Mars rover, then completed the Bayou Shift capstone. The measured support sequence was pickup, Left, cradle, Right and output.
+
+### Field Crew
+
+| Tested skill | Browser observation |
+| --- | --- |
+| Joints and Python commands | The starting pose failed. Keyboard input moved the base to 30° and gripper to 25°. The Python mirror, editable example and measured angles agreed. Three hints appeared in order. A sign error in the second mission failed. |
+| Sequences and parameters | Parking at zero missed the three-stop route. In Size the gap, openings of 20° and 40° failed. The requested 20° and 70° passed. |
+| Variables and loops | Typing both angles as literals missed the shared-variable goal. Manually copying six jaw movements missed the counted-loop goal. The programs using the requested concepts passed. |
+| Debugging and reset | An import, incomplete command, out-of-range angle and excessive repeat count produced contextual errors. The debugging starter highlighted line 2. Corrected code ran. Reset restored the starter and cancelled an active sequence. |
+| Delivery | Skipping the pickup failed. A variable-based program gripped the parcel, lifted it, turned and released it onto pad B. |
+
+### Mars Relay
+
+| Chapter | Browser observation |
+| --- | --- |
+| Find the carrier | The home pose failed. The base at −30° and wrist roll at 45° restored the link. |
+| Level the lens | A literal 12° reached the target and missed the saved-angle goal. Subtracting 20 from a saved 32 passed. |
+| Size the sample | Opening the jaws before reaching the packing station failed. Both jaw settings at the 20° station passed. |
+| Map the drift | Three typed headings missed the loop goal. Using the loop index visited −30°, 0° and 30° and passed. |
+| Cross the ridge | Turning before any lift failed, even when followed by the correct sequence. Lifting before crossing and lowering to the saved dock setting passed. |
+| Free the capsule | Lifting before closing left the capsule behind. Gripping first established contact on both jaws and held the sample above pad A. |
+| Trust the grip | An open-jaw `if arm.holding():` skipped its child lift and kept the measured shoulder at home. An unguarded delivery failed the conditional goal. The contact-guarded transfer passed. |
+| Catch the rover | Closing the jaw before approaching the pickup on B failed. A full carry that omitted the release also failed. The accepted program lifted clear, gripped on B and delivered to the rover dock on A at −35°. |
+
+The suites checked that each map illustration matched its lesson banner. Mars opened with Houston’s call to Kite. The ending appeared after the sample delivery. During all three complete Canvas 2D learner flows, the successful program runs made zero network requests. The build loaded its own model and WebAssembly assets, and the tests observed zero external requests, submissions, failed HTTP responses or uncaught browser errors.
+
+### Bayou Shift
+
+| Chapter | Browser observation |
+| --- | --- |
+| Open the lab | The initial pose failed. Moving Left alone to PICKUP kept Right at HOME. The Python mirror showed the corresponding command. Touch and keyboard both moved the arm. |
+| Check the exit | Moving Right to OUTPUT was only the first step. Closing and reopening that jaw at the tray completed the sequence. |
+| Two at once | A malformed parallel block produced an indentation hint. Two successive moves reached the right endpoints and missed the concurrency goal. Adding a parallel block that repeated the already-reached targets also failed. The paired moves displayed “Moving together” and passed. |
+| Stage the block | Skipping the grasp failed. The accepted left-arm plan gripped the block at PICKUP, set it on EXCHANGE and moved Left home. |
+| Take the handoff | Keeping Right closed at OUTPUT missed the delivery. Opening Right left the practice block physically supported by the output tray. |
+| Untangle the plan | Sending both arms into EXCHANGE caused contact and a visible safety stop. Reset restored both arms to HOME. Left visited first, cleared the shared station and Right entered next. |
+| Clear for dispatch | Serializing the loaded return trip missed the paired-motion goal. Moving Left HOME while Right carried the practice block to OUTPUT passed. |
+| Inside the Loop | Keeping the block in the receiving gripper failed. The completed relay reported PICKUP → held by Left → EXCHANGE → held by Right → OUTPUT. |
+
+The capstone film uses Chromium's actual display frames and their presentation times. A temporary isolated profile unlocked the preceding chapters for filming. Both the full fresh-profile run and the recorded program used the learner editor and visible instruments. The captions identify the renderer used.
+
+## Rover journey
+
+The Mars suite uses the same starting workbench and mission picker as a learner. The route catalog in `src/sim/routes.js` specifies successive distances of 20, 60, 70, 80, 60, 80, 70 and 100 cm. The browser then reads the measured range, heading, brake status and joint controls from the displayed instruments.
+
+- **Drive and steer.** At Whisper Dish, a forward move reduced the range from 20 cm to 10 cm. A reverse move restored the original distance. A left turn measured 15°. A right turn returned to 0°. Braking during a move stopped the chassis, and mission reset restored its departure.
+- **Dock and unlock.** Parking at the starting location kept the arm locked. Reaching range 0 with the wrong heading also kept it locked. At range 0 and heading 0°, parking changed the phase to Arm ready and enabled the sliders. Arriving by Python without setting the brake prevented arm operation.
+- **Travel in Python.** The route turns and drives reached eight distinct science stops. Distance/heading instructions appeared when arm-only code was run too early. Programs that included rover commands restarted from departure. An arm-only retry at a valid dock kept the parked pose.
+- **Work at a station.** On the cargo legs, both jaws physically contacted the capsule before lifting. The false open-jaw guard kept the shoulder at its home angle. In the last chapter, a −30° turn and 100 cm drive brought the vehicle to Return Gate. Closing before approaching the capsule and omitting the release both failed.
+- **Camera and imagery.** Rover, overhead and close arm views produced different rendered scenes. Both the Curiosity ridgeline and regolith images and the LeKiwi mesh were served from the app. The visual journal labels the renderer for each browser capture. Terrain photography is courtesy NASA/JPL-Caltech via MarsScapes. The route and its stations are fictional.
+
+## Progress and drafts
+
+The upgrade test first opened the preceding rover release (commit `5703054`, static entry SHA-256 `6fa2ef6426b855515a4cdd66b642651904efea2f598aca2ad5c19848b2048080`). It completed the first two Field Crew and first two Mars Relay missions and typed separate unfinished chapter-three programs. Chromium closed. A static server at the same origin then served the new release and reopened that profile.
+
+The returned workbench restored the Mars draft at the 70 cm Basalt Flats departure. Each original map retained its two completions, each editor retained its draft, and the new Bayou Shift map started with one available chapter and seven locked. A separate fresh Bayou Shift run switched away from its unfinished parallel program, restored it after a reload, and reset it to the starter. Completing Bayou Shift left the other courses’ completion counts at zero.
+
+Earlier release checks also verified the original Field-only storage migration and separate Field/Mars drafts. The current Mars suite switched series during a program with rover and arm commands and checked that the previous run could not advance the newly selected course.
+
+## Layout, keyboard and touch
+
+```sh
+python tests/browser_layout.py --url http://127.0.0.1:3000/ --screenshots /tmp/robotscool-layout
+python tests/browser_zoom.py --url http://127.0.0.1:3000/
+python tests/browser_touch.py --url http://127.0.0.1:3000/ --no-webgl
+```
+
+The full learner flows measured each newly opened chapter at 1440 × 770, 1366 × 650 and 1268 × 585 CSS pixels before expanding help. The separate geometry sweep used unlocked profiles to open each chapter through the map. Across 24 missions and twelve desktop/tablet sizes, all 288 default starts fit with zero horizontal, document or teaching-panel overflow and no occluded active controls. Sizes ranged from 1268 × 585 compact laptops and 1862 × 341 short windows to 768 × 1024 tablets and 1902 × 877 desktops. Another 48 reflow cases checked each course at 951 × 439 and 390 × 844. Every actionable control was reachable. Vertical page travel ranged from 283–304 px and 160–394 px, respectively.
+
+The keyboard tests covered reduced motion, native range inputs, the manual arm controls, Ctrl+Enter, focus on entering the course map, and Escape from the guide or expanded simulator. The desktop and tablet screenshots use the actual production entry and visible controls.
+
+Native Chromium page zoom at 100%, 125% and 150% completed the opening mission with no document or panel scrolling. At 200%, the 951 × 438 CSS viewport used 305 px of vertical page travel. The mission still passed by keyboard without horizontal travel.
+
+A 768 × 1024 tablet profile used native Chromium touch events. Touch orbit, camera reset, Field sliders, course picker, Mars driving and steering worked. In Bayou Shift, taps selected Left, moved it to PICKUP, opened the hint and restored HOME after reset. Testing used emulated touch in Chromium. Physical tablets, Safari, Firefox and sessions with children were outside the verification.
+
+## Physics runtime
+
+Start the development server and pass its URL to the independent browser-module test.
+
+```sh
+python tests/browser_physics.py --url http://127.0.0.1:5173/
+python tests/browser_medical_physics.py --url http://127.0.0.1:5173/
+```
+
+The engine test loads MuJoCo 4.1.0 and checks measured joint positions, jaw contacts, sample height, support contact and release. The Field Crew capstone transfers the sample from A to B. For the mobile Mars capstone, the engine test exercises wheel actuators, the chassis, the arm, the gripper and fixed station supports under −3.71 m/s² gravity. Parking engages a MuJoCo brake at the measured world pose. The arrival test checks the actual remaining distance, orientation and speed. In the previous rover release, the measured lift was 44.302 mm. In a separate supported-grip trial the rover reversed 100 mm and carried the sample 99.938 mm.
+
+The separate two-arm engine test checked both sets of six MuJoCo actuators, overlapping measured movement, jaw and support contacts, a real arm–arm collision and a fixture collision. At the end of the physical relay, the block was released from the right jaws and stable on OUTPUT.

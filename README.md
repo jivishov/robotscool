@@ -1,0 +1,135 @@
+# RobotScool v2
+
+RobotScool is a browser-local Python and robotics workshop for ages 9–15. It has 31 missions across four series. Field Crew, Mars Relay and Bayou Shift have eight missions each. Robot Suturing Lab has seven. Start with **First contact** to steer the SO-101 with the Base turn and Gripper sliders and watch each move turn into Python. Open the series selector in the top bar to join **Mars Relay** on a rover expedition, **Bayou Shift** at a Houston medical robotics practice bench, or **Suturing Lab** at a synthetic practice pad with marked guides. Each campaign unlocks its own missions in order.
+
+## Run
+
+Use Node.js 22 or later and npm. From the RobotScool folder:
+
+```sh
+npm ci
+npm run dev
+```
+
+Open the local URL printed by Vite. The base URL resumes the last series used in this browser. Append `?series=field`, `?series=mars`, `?series=medical` or `?series=suturing` to open a series directly. Add `#map` to see its missions. Each link opens that series’ saved mission. All runtime assets, including fonts, arm meshes and physics, are served from this app's origin.
+
+```sh
+npm test
+npm run build
+npm run preview
+```
+
+The build produces a static site in `dist/`. A prebuilt copy can be served without npm or internet access:
+
+```sh
+python3 -m http.server 3000 --bind 127.0.0.1 --directory dist
+```
+
+Then open <http://127.0.0.1:3000/>. The shared workbench requires WebAssembly at startup. Field Crew, Mars Relay and Bayou Shift advance their physics with MuJoCo. WebGL 2 provides the full-detail view. A software renderer is available when WebGL 2 is unavailable. Use an HTTP server so the browser can load the model files.
+
+To start the updated seven-lesson Suturing Lab, open <http://127.0.0.1:3000/?series=suturing#map> on the computer running the server. The editable Blender scene is in `design/suturing/practice-fixture.blend`.
+
+## Field Crew
+
+| Mission | What the learner practices |
+| --- | --- |
+| First contact | Use two independent sliders, read degrees and see corresponding Python commands. |
+| Speak Python | Replace a slider movement with a signed angle in a Python command. |
+| Sweep the bench | Visit three joint angles in order. |
+| Size the gap | Call the same gripper command with two different opening angles. |
+| Mirror moves | Reuse one variable to make opposite turns. |
+| Signal in threes | Put a two-move signal inside a counted loop. |
+| Repair the route | Locate a spelling error, then diagnose a direction error by observing the movement. |
+| Special delivery | Grip, lift and place a parcel using a saved docking angle and an ordered sequence. |
+
+The Field guide contains keyboard shortcuts. Use Tab and the arrow keys for the sliders, Ctrl/Command+Enter to run a program, and Escape to close the guide or expanded viewport. Each Field run starts from the mission's home state. Reset mission also restores its starter program and clears its saved draft. Completed missions can be replayed from their series map.
+
+## Mars Relay
+
+A storm interrupted the sample run at Ember Station. Houston calls you Kite. You pilot a LeKiwi survey rover carrying an SO-101 arm along a 5.4-metre course. Pip, the pickup rover, has one stop left at Return Gate. To get its rock core aboard, drive to science sites, park beside their equipment and work from the rover’s deck.
+
+Start at Ember Base. Drive forward or reverse in centimetres, turn left or right in degrees, and line up at the marked stop. Park before using the arm. The same controls work with Python. For the first leg, `rover.drive(20)` followed by `rover.park()` takes the rover toward Whisper Dish. The check reads the measured stopping position, heading and speed. A new chapter starts at the previous site. An arm-only program keeps the rover where you parked it. A program that includes driving starts that leg again. **Reset mission** also restores the starter program.
+
+| Chapter | Science site | Arm task after parking |
+| --- | --- | --- |
+| Find the carrier | Whisper Dish | Aim the arm base at the relay ring and roll the wrist to line up an antenna. |
+| Level the lens | Horizon Rim | Use a named reference angle and subtraction to aim the wrist. |
+| Size the sample | Basalt Flats | Turn to the packing station, then rehearse a narrow and a wide jaw opening in order. |
+| Map the drift | Dune Fan | Use a loop counter to calculate three scan bearings. |
+| Cross the ridge | Red Saddle | Lift the shoulder before turning the arm, then lower it on the other side. |
+| Free the capsule | Glass Hollow | Close the jaws on the site's free-moving capsule and lift it for inspection. |
+| Trust the grip | Cache Spur | Test both jaw contacts with `if arm.holding():` before lifting a dust sample onto pad B. |
+| Catch the rover | Return Gate | Approach the rock core on B, clear its support, then release it onto Pip's pickup pad at A. |
+
+The horizon and ground use Curiosity photographs. The eight short drives, science sites, mast and solar panel belong to the fictional training expedition. Real Perseverance left ten tubes in a depot on Mars for possible future retrieval. [Photograph and science credits](PROVENANCE.md#mars-photographs)
+
+## Bayou Shift
+
+At a fictional Houston teaching lab near the Texas Medical Center, two SO-101 arms pass a yellow practice block from pickup to an output tray. The first five missions track a dummy specimen carrier through pickup and receiving. The final three use the same block to rehearse shared-space coordination on a transfer board before a science fair. In the first two missions, select an arm and move it with the station buttons, then read its commands in the Python mirror. Later, program both arms to move together in separate lanes. The shared cradle gives the block a place to rest while one gripper withdraws and the other approaches.
+
+| Mission | What the learner practices |
+| --- | --- |
+| Open the lab | Select Left and approach the pickup mark while Right stays at home. |
+| Check the exit | Use Right to rehearse a move, close and open at the output tray. |
+| Two at once | Send both arms to separate destinations in one `with together():` block. |
+| Stage the block | Grip with Left, lift and release on the cradle, then clear the shared space. |
+| Take the handoff | Read where the block starts, regrip with Right and place it on the tray. |
+| Untangle the plan | Observe a collision, reset and repair the order of entry to the cradle. |
+| Clear for dispatch | Coordinate an empty return trip for Left with a loaded trip for Right. |
+| Inside the Loop | Combine paired approaches, a staged transfer, measured grips and a settled release. |
+
+Inside `with together():`, indent one command for each arm. The two arms move on the same physics clock. The live gauges show their stations and jaw states, tip-to-tip distance and which arm or surface holds the block. A simulated arm or fixture collision stops the attempt. Reset restores the chapter's starting setup. [Houston setting and model details](PROVENANCE.md#houston-medical-robotics-bench)
+
+## Robot Suturing Lab
+
+Two SO-101 arms share a curved practice needle above a split synthetic pad. Each side of the seam has three marked guides. Learners choose where the needle enters and emerges, bring the second jaw to the exposed tip and draw the thread through. The target diagram shows the requested connections. The live diagram and 3D bench show what the running program actually built.
+
+| Mission | What the learner practices |
+| --- | --- |
+| Meet the two arms | Identify the needle arm and send each jaw to its ready mark. |
+| Move in parallel | Coordinate the two approaches and compare their measured timing. |
+| Exchange the needle | Bring the jaws together, transfer the needle and park the giving arm. |
+| Make interrupted stitches | Pass through each pair of guides and clip one separate strand per row. |
+| Sew a running line | Keep one strand open across three passes so it links one exit to the next entry. |
+| Debug the crossed pair | Change two exit guides to turn parallel stitches into crossing diagonals. |
+| Read a new pad layout | Name the shifted pattern, exchange the needle, then make both diagonal passes with the two arms. |
+
+For one row, `move("left", "A1")` positions the driver and `drive("left", "B1")` drives a guided arc to the selected exit. `move("right", "catch")` brings the open receiving jaw to the exposed tip. `catch_shuttle("right")` takes it and `draw("right")` brings the thread through. `finish("left")` clips the strand. Compare the result with a program that leaves the same strand open for the next row. The local interpreter accepts up to 8,192 characters, 160 lines and 160 robot actions, with a 512-step evaluation budget.
+
+A saved two-anchor program still visits its original entry and exit and runs the paired-arm pass. Absolute moves still use the coordinates typed by the learner. When an older program anchors at a former guide hover, the arm travels to that guide’s revised position. If both tips reach the old handoff marks, the transfer realigns them for the curved needle before changing ownership.
+
+The arms solve for their joint poses and check link clearance. The practice needle has a rigid curve, and its guide holes and paths are prescribed. The thread model records the path and groups passes into strands. The virtual clip secures the ends. Tissue deformation, thread forces, puncture resistance and knot mechanics are outside the model. The first three series continue to use browser MuJoCo. RobotScool saves existing mission progress, per-mission code and the final pattern choice in this browser. Standalone-site saves use a separate browser origin. [Implementation and model sources](PROVENANCE.md#robot-suturing-lab)
+
+## Learning design
+
+- Each campaign has a reason to use the next command. The Field crew sends a signal, surveys its route and delivers a sample. In Mars Relay, an interrupted transmission grows into a sample-recovery job. MakeCode Arcade uses a similar structure in *Design a Space Explorer*, seven linked tutorials for ages 13–16. [MakeCode educator guide](https://arcade.makecode.com/skillmap/educator-info/space-map-info)
+- Each brief names a job the learner can do at the bench. The goals and optional hints provide the details. This reflects NN/g’s observations that older children scan instructions and teens prefer clear goals and purposeful interaction. [Children’s UX study](https://www.nngroup.com/articles/childrens-websites-usability-issues/) · [Teen UX study](https://www.nngroup.com/articles/usability-of-websites-for-teenagers/)
+- Moving from sliders to Python keeps the same arm and turn. A learner can predict what changing one value will do before running the code. The micro:bit Foundation’s Python lessons for ages 9–14 revisit familiar projects, then invite modification. PRIMM studied prediction and modification with pupils aged 11–14. [micro:bit Python lessons](https://microbit.org/news/2026-05-31/new-first-lessons-with-python-and-the-microbit/) · [PRIMM study](https://eprints.gla.ac.uk/229013/)
+- During debugging, the learner fixes a spelling error, predicts the turn and compares the result with the route. Code.org uses a similar route prediction in its Express Course. [Debugging in Maze](https://studio.code.org/courses/express-2025/units/1/lessons/2/levels/9)
+
+Browser checks cover mission behavior. How learners aged 9–15 experience the workshop still needs direct observation.
+
+## Implementation
+
+- `src/sim/` loads the pinned `@mujoco/mujoco` 4.1.0 single-threaded WebAssembly build and the SO-101 MJCF and 15 STL files under `public/sim/`. Three.js 0.187.0 draws the compiled meshes using the geometry transforms from MuJoCo. When WebGL 2 is unavailable, a Canvas 2D software renderer draws reduced triangle meshes with a depth buffer and the same camera. Both views use the full MuJoCo model for Field Crew, Mars Relay and Bayou Shift. Robot Suturing Lab uses a joint-limited kinematic solver, a rigid curved tool and a geometric thread model. Slider targets drive MuJoCo position actuators through fixed physics steps.
+- On Mars, MuJoCo runs the six arm joints, the free LeKiwi chassis, three driven wheels and 36 passive rollers in one model under 3.71 m/s² gravity. The travel controller sets wheel velocities and the contacts move the rover. The drive uses a level contact plane. Photographic ridgelines, surface texture and visual rocks supply the landscape. The model has no calibration for Martian soil. [Drive model and assumptions](PROVENANCE.md#lekiwi-mobile-manipulator)
+- The Field delivery and Mars sample-handling chapters simulate a free body, contact pads on both jaws and two supports. The Field finale carries its parcel to B. The Mars finale begins at B and requires a clear approach, lift, carry and settled release onto A. Earlier checks combine measured joint positions with ordered command samples and the taught concept.
+- `src/learning/` implements a small, Python-compatible classroom grammar. Programs accept whole numbers, named variables, parentheses, addition, subtraction, multiplication, counted `for` loops, the six `arm` joint methods, the Mars commands `rover.drive(cm)`, `rover.turn(degrees)` and `rover.park()`, and the grip condition `if arm.holding():` in the single-arm courses. Bayou Shift adds classroom commands `left.move(PICKUP)`, `right.move(OUTPUT)`, `.open()`, `.close()` and `with together():` for a simultaneous pair. A grip check reads contact between the sample and both jaws when execution reaches that line. Only joint moves may appear inside the check. It parses and bounds the full program before sending any target to the simulator. Limits include 64 lines, 64 moves, 12 iterations per loop and a maximum block nesting depth of two. It uses no eval, Python server, imports, filesystem access or browser APIs from learner code.
+- `src/ui/` contains the workbench, mission map, graduated hints, code editor, guided controls and Python mirror. Sliders and the mirror show the requested angle. The measured angles strip reads the joints from MuJoCo as they move and settle. On shallow screens the bench, mission and controls sit side by side. On portrait tablets the bench sits above the mission and controls.
+- The Home camera frames the Field bench. On Mars the camera follows the rover's measured position and can frame the arm after parking. The overhead view shows the drive leg and science stop. Drag to orbit and scroll or pinch to zoom. `src/main.js` connects the interface, physics and mission checks.
+- Progress and editor drafts stay in the browser’s localStorage. Each series remembers its current mission and completions, each mission keeps its own draft, and the app remembers the last selected series. An existing Field Crew record from the eight-mission version is imported on first use. Resetting a mission clears its stored draft. The app asks for no identity, runs no analytics and connects to no hardware. A storage-restricted session can continue in memory.
+
+With the app running on port 3000, install Python Playwright and Chromium to run the learner flows.
+
+```sh
+python -m pip install playwright
+python -m playwright install chromium
+python tests/browser.py --url http://127.0.0.1:3000/
+python tests/browser_mars.py --url http://127.0.0.1:3000/
+python tests/browser_medical.py --url http://127.0.0.1:3000/
+python tests/browser_suturing.py --url http://127.0.0.1:3000/
+```
+
+Pass `--no-webgl` to a learner-flow test to check the software renderer. With the Vite development server running, `python tests/browser_medical_physics.py --url http://127.0.0.1:5173/` checks the dual-arm contacts, simultaneous actuation and simulated safety stop directly in browser MuJoCo. Substitute the local port printed by Vite. To check delayed CAD loading, retry and draft retention on the production build, run `python tests/browser_suturing_loading.py --url http://127.0.0.1:3000/`. The browser reports and runtime checks are documented separately.
+
+[Model sources, revision checks and license notices](PROVENANCE.md) · [Browser verification](QA.md)

@@ -1,0 +1,622 @@
+import { mountUI } from './ui/main.js';
+import { createSimulation, JOINTS } from './sim/index.js';
+import { MISSIONS, MARS_SERIES, checkMission, compileProgram, admitMove, pythonForJoint } from './learning/index.js';
+import { MEDICAL_SERIES } from './learning/medical.js';
+import { checkMedicalMission } from './learning/medical-checks.js';
+import { SUTURING_SERIES, checkSuturingMission } from './learning/suturing.js';
+import { isDocked } from './sim/routes.js';
+import { createProgressStore } from './progress.js';
+
+const series = [{
+  id: 'field', title: 'Field Crew',
+  summary: 'Send your first robot signal and program a parcel delivery.',
+  intro: 'Join the crew at the workbench. Steer the arm, write its first signal, then program a sample delivery.',
+  endingTitle: 'Field sample delivered',
+  ending: 'Your crew received the parcel on pad B. Both jaws let go and the sample stayed put.',
+  missions: MISSIONS,
+}, MARS_SERIES, MEDICAL_SERIES, SUTURING_SERIES].map(course => ({
+  ...course,
+  missions: course.missions.map(m => ({ ...m, steps: m.goals, mode: m.mode === 'python' ? 'code' : 'sliders' })),
+}));
+const store = createProgressStore(series);
+// A series link resumes that crew's own unlocked mission. Unqualified links
+// continue to open wherever the learner left off.
+const launchUrl = new URL(window.location.href);
+const linkedSeries = series.find(course => course.id === launchUrl.searchParams.get('series'));
+if (linkedSeries) store.select(linkedSeries.id);
+let progress = store.read();
+let seriesId = progress.activeSeries;
+let missions = series.find(course => course.id === seriesId).missions;
+let index = progress.courses[seriesId].current;
+let mission = missions[index];
+let sim;
+let loading = false;
+let sceneReady = false;
+let sceneGeneration = 0;
+let loadError = '';
+let version = 0;
+let busy = false;
+let mode = mission.mode;
+let feedback = null;
+let hintCount = 0;
+let activeLine = null;
+let criteria = [];
+let values = Object.fromEntries(JOINTS.map(j => [j.name, j.home]));
+let previewJoints = [...(mission.joints || [])];
+let previewJoint = null;
+let medical = null;
+let suturing = null;
+let patternAnswer = store.answer(seriesId, index);
+let suturingRunCode = null;
+let suturingSpeed = 1;
+let labHistory = [];
+let draft = store.draft(seriesId, index);
+let code = draft ?? startingCode();
+if (draft !== null) mode = 'code';
+let saveWarning = '';
+let program = null;
+let trace = [];
+let decisions = [];
+let holding = null;
+let rover = null;
+let roverBusy = false;
+let lastRoverCode = '';
+
+// Short examples use different angles from the answer so pupils can adapt them.
+const references = {
+  'first-contact': [
+    ['arm.base(10)', 'Turn the base to 10°.'],
+    ['arm.gripper(40)', 'Set the jaw angle to 40°.'],
+  ],
+  'speak-python': [
+    ['arm.base(15)', 'Point the base to the positive side.'],
+    ['arm.base(-15)', 'Point the base to the negative side.'],
+  ],
+  'sweep-the-bench': [
+    ['arm.base(15)', 'One line sends the arm to one angle.'],
+    ['arm.base(0)', 'Put this on a new line to return to center.'],
+  ],
+  'size-the-gap': [
+    ['arm.gripper(10)', 'A smaller angle closes the jaw.'],
+    ['arm.gripper(60)', 'A larger angle opens it wider.'],
+  ],
+  'mirror-moves': [
+    ['span = 10', 'Save a number with a name.'],
+    ['arm.base(-span)', 'Use the opposite of the saved angle.'],
+  ],
+  'signal-in-threes': [
+    ['for turn in range(2):', 'Repeat the indented lines twice.'],
+    ['    arm.gripper(40)', 'Indent each move that belongs to the loop.'],
+  ],
+  'repair-the-route': [
+    ['arm.base(-10)', 'A minus sign changes the direction.'],
+    ['arm.gripper(40)', 'The command name has two p’s.'],
+  ],
+  'special-delivery': [
+    ['arm.gripper(-8)', 'Close around the parcel. Open at 54°.'],
+    ['arm.shoulder(dock)', 'Lower the shoulder to your saved angle.'],
+    ['arm.base(30)', 'Turn from pad A to pad B.'],
+  ],
+};
+
+const ui = mountUI(document.getElementById('app'), {
+  onJoint, onCode, onMode, onRun, onCheck, onReset, onMission, onSeries, onRover, onMedical, onSuturing,
+  onCamera: action => sim?.setView(action),
+  onRetryLoad() {
+    if (!loadError || loading) return;
+    ++sceneGeneration;
+    sim?.dispose();
+    sim = null;
+    loadArm();
+  },
+  onHint() {
+    hintCount = Math.min(mission.hints.length, hintCount + 1);
+    render();
+  },
+});
+
+function recordWrite(saved) {
+  if (!saved) saveWarning = 'Some changes are available in this tab only.';
+}
+
+function previewCode() {
+  if (seriesId === 'medical') return labHistory.join('\n');
+  return previewJoints.map(name => pythonForJoint(name, Math.round(values[name]))).join('\n');
+}
+
+function startingCode() {
+  return mission.mode === 'sliders' ? previewCode() : mission.starter;
+}
+
+function grade(context) {
+  if (seriesId === 'suturing') return checkSuturingMission(mission.id, {...context, answer: patternAnswer});
+  return seriesId === 'medical'
+    ? checkMedicalMission(mission.id, context)
+    : checkMission(mission.id, context);
+}
+
+// The selected answer is evidence on its own. An edited draft has no arm or
+// strand evidence until that exact program has run in this practice pad.
+function recognitionOnly() {
+  if (!mission.quiz || !patternAnswer || !sim) return [];
+  return grade({state: sim.getState()}).criteria.map(item => ({
+    ...item, met: item.domain === 'recognition' && item.met,
+  }));
+}
+
+function onReadings(joints, measuredRover, measuredMedical, measuredSuturing) {
+  if (seriesId === 'suturing') {
+    suturing = measuredSuturing || null;
+    ui.setSuturing?.(suturing);
+    if (busy && suturing?.status === 'running' && suturing.line !== activeLine) {
+      activeLine = suturing.line;
+      render();
+    }
+    return;
+  }
+  medical = measuredMedical || null;
+  if (seriesId === 'medical') {
+    ui.setMedical?.(medical);
+    return;
+  }
+  rover = measuredRover || null;
+  ui.setReadings(joints);
+  ui.setRover(rover);
+  if (mission.scene?.cargo && seriesId === 'mars' && sim) {
+    const contact = sim.getState().cargo?.held === true;
+    if (contact !== holding) { holding = contact; render(); }
+  }
+  if (mission.mode !== 'sliders' || mode !== 'sliders' || busy) return;
+  const measured = checkMission(mission.id, {state: {joints, rover}}).criteria;
+  if (measured.some((step, i) => step.met !== Boolean(criteria[i]?.met))) {
+    criteria = measured;
+    render();
+  }
+}
+
+function render() {
+  ui.render({
+    series: series.map(course => ({ ...course, completed: progress.courses[course.id].completed })),
+    seriesId, missions, missionIndex: index, completed: progress.courses[seriesId].completed, mode, code, holding,
+    joints: JOINTS.map(j => ({
+      id: j.name, label: j.label, min: j.min, max: j.max, value: Math.round(values[j.name]),
+      unit: '°', guided: Boolean(mission.joints?.includes(j.name)), target: mission.targets?.[j.name],
+    })),
+    preview: previewCode(), previewJoint, feedback, activeLine,
+    stepChecks: criteria.map(c => c.met),
+    hint: hintCount ? mission.hints[hintCount - 1] : '',
+    hintCount, hintTotal: mission.hints.length, commandReference: mission.reference ?? references[mission.id],
+    busy, roverBusy, rover, medical, suturing, patternAnswer, lastRoverCode, ready: sceneReady, loadError, saveWarning,
+  });
+}
+
+function cancelAttempt() {
+  version++;
+  program = null;
+  trace = [];
+  decisions = [];
+  activeLine = null;
+  criteria = [];
+  feedback = null;
+  busy = false;
+  roverBusy = false;
+  lastRoverCode = '';
+  labHistory = [];
+  suturingRunCode = null;
+}
+
+function openMission(course, next) {
+  if (!Number.isInteger(next) || next < 0 || next >= course.missions.length || next > progress.courses[course.id].completed.length) return;
+  cancelAttempt();
+  seriesId = course.id;
+  missions = course.missions;
+  index = next;
+  mission = missions[index];
+  draft = store.draft(seriesId, index);
+  patternAnswer = store.answer(seriesId, index);
+  mode = draft === null ? mission.mode : 'code';
+  hintCount = 0;
+  previewJoints = [...(mission.joints || [])];
+  previewJoint = null;
+  holding = null;
+  medical = null;
+  suturing = null;
+  rover = null;
+  if (sim) {
+    configureMission();
+  }
+  code = draft ?? startingCode();
+  criteria = recognitionOnly();
+  recordWrite(store.select(seriesId, index));
+  progress = store.read();
+  render();
+}
+
+function onMission(next) {
+  openMission(series.find(course => course.id === seriesId), next);
+}
+
+function onSeries(id) {
+  const course = series.find(item => item.id === id);
+  if (!course || id === seriesId) return;
+  progress = store.read();
+  openMission(course, progress.courses[id].current);
+  if (linkedSeries) {
+    const url = new URL(window.location.href);
+    url.searchParams.set('series', id);
+    history.replaceState(history.state, '', url);
+  }
+}
+
+function onReset() {
+  if (!sim) return;
+  cancelAttempt();
+  sim.reset();
+  values = sim.getState().targets || {};
+  previewJoints = [...(mission.joints || [])];
+  previewJoint = null;
+  draft = null;
+  recordWrite(store.clearDraft(seriesId, index));
+  if (mission.quiz) {
+    patternAnswer = '';
+    recordWrite(store.setAnswer(seriesId, index, ''));
+  }
+  code = startingCode();
+  let message = 'Back at the starting pose. Try another move.';
+  if (rover) message = 'Back at departure. Your rover is ready to drive.';
+  if (seriesId === 'medical') message = 'Both arms are home. The practice block is back at its starting station.';
+  if (seriesId === 'suturing') message = 'Both arms are home. The practice pad is clear and the starter is ready.';
+  feedback = {kind: 'info', text: message};
+  render();
+}
+
+// Manual driving and Python replay share one physical rover. Braking interrupts
+// the pending wheel command at its current pose. Superseded promises stay silent.
+async function onRover(action, value) {
+  if (!sim || seriesId !== 'mars' || busy || (roverBusy && action !== 'park')) return;
+  const current = ++version;
+  trace = [];
+  decisions = [];
+  program = null;
+  criteria = [];
+  feedback = null;
+  roverBusy = true;
+  lastRoverCode = 'rover.' + action + '(' + (action === 'park' ? '' : value) + ')';
+  render();
+  try {
+    await sim.roverCommand(action, value);
+    if (current !== version) return;
+    const state = sim.getState();
+    rover = state.rover;
+    values = state.targets;
+    if (action === 'park') {
+      const nav = checkMission(mission.id, {state}).navigation;
+      feedback = { kind: 'info', text: nav.met ? nav.message + ' Your arm is ready.' : nav.message };
+    }
+  } catch (err) {
+    if (current === version) reportError(err);
+  } finally {
+    if (current === version) { roverBusy = false; render(); }
+  }
+}
+
+function describeImpact(line) {
+  const result = grade({state: sim.getState(), trace, program});
+  criteria = result.criteria;
+  reportError({line, message: result.message});
+}
+
+function writeLabBeat(actions) {
+  const lines = actions.map(move => move.arm + '.' + move.action + '(' + (move.target || '') + ')');
+  return lines.length === 1 ? lines[0] : 'with together():\n    ' + lines.join('\n    ');
+}
+
+async function onMedical(arm, action, target) {
+  if (!sim || busy || seriesId !== 'medical' || medical?.impact) return;
+  const current = ++version;
+  // A Python retry starts at home. Keep manual history playable from that
+  // same start and bounded by the interpreter limit.
+  if (trace.reduce((count, beat) => count + beat.actions.length, 0) >= 64) {
+    feedback = {kind: 'info', text: 'This rehearsal has 64 actions. Reset the bench to start a fresh one.'};
+    render();
+    return;
+  }
+  const move = action === 'move' ? {arm, action, target} : {arm, action};
+  const actions = [move];
+  program = null;
+  feedback = null;
+  busy = true;
+  render();
+  try {
+    const state = await sim.medicalBeat(actions);
+    if (current !== version) return;
+    medical = state.medical;
+    trace.push({index: trace.length, actions, state});
+    labHistory.push(writeLabBeat(actions));
+    if (mission.mode === 'sliders' && draft === null) code = previewCode();
+    criteria = grade({state, trace}).criteria;
+    if (medical.impact) describeImpact();
+  } catch (err) {
+    if (current === version) reportError(err);
+  } finally {
+    if (current === version) { busy = false; render(); }
+  }
+}
+
+function onJoint(name, value) {
+  if (!sim || busy || roverBusy) return;
+  if (rover && !isDocked(rover)) {
+    feedback = {kind: 'info', text: checkMission(mission.id, {state: sim.getState()}).navigation.message};
+    render();
+    return;
+  }
+  const degrees = Number(value);
+  sim.setJoint(name, degrees);
+  values[name] = degrees;
+  // Keep a short, executable preview of the pose instead of recording every drag event.
+  if (!previewJoints.includes(name)) previewJoints.push(name);
+  previewJoint = name;
+  // The guided slider mission starts a new Python example only when a joint changes.
+  // Looking back at the sliders leaves a learner's edits in the editor.
+  if (mission.mode === 'sliders' && draft === null) code = previewCode();
+  feedback = null;
+  program = null;
+  trace = [];
+  render();
+}
+
+function onMode(next) {
+  if (busy || roverBusy || !['sliders','code'].includes(next) || mode === next) return;
+  if (seriesId === 'suturing') return;
+  mode = next;
+  criteria = [];
+  feedback = null;
+  if (next === 'sliders' && mission.mode === 'sliders' && sim) {
+    criteria = grade({state: sim.getState(), trace}).criteria;
+  }
+  render();
+}
+
+function onCode(text) {
+  if (busy) return;
+  code = text;
+  draft = text;
+  recordWrite(store.setDraft(seriesId, index, text));
+  criteria = recognitionOnly();
+  feedback = null;
+  program = null;
+  suturingRunCode = null;
+  if (seriesId !== 'medical') trace = [];
+  render();
+}
+
+function reportResult() {
+  const result = grade({ state: sim.getState(), trace, program, decisions });
+  criteria = result.criteria;
+  feedback = {kind: result.passed ? 'success' : 'error', text: result.message};
+  if (result.passed && !progress.courses[seriesId].completed.includes(index)) {
+    recordWrite(store.complete(seriesId, index));
+    progress = store.read();
+  }
+}
+
+function reportError(err) {
+  if (err?.name === 'AbortError') return;
+  const line = Number.isInteger(err.line) ? err.line : undefined;
+  const detail = err.message || 'Reset the arm and try this move again.';
+  feedback = {kind: 'error', text: line ? 'Line ' + line + ' · ' + detail : detail, line};
+}
+
+function onSuturing(action, value) {
+  if (seriesId !== 'suturing' || !sim) return;
+  if (action === 'speed' && [0.5, 1, 2].includes(value)) {
+    suturingSpeed = value;
+    sim.setSuturingSpeed(value);
+    return;
+  }
+  if (action === 'stop' && busy) {
+    sim.stopSuturing();
+    return;
+  }
+  if (action !== 'pattern' || busy || !mission.quiz) return;
+  if (value !== '' && !mission.quiz.options.some(option => option.id === value)) return;
+  patternAnswer = value;
+  recordWrite(store.setAnswer(seriesId, index, value));
+  const state = sim.getState();
+  if (suturingRunCode === code && state.suturing?.status === 'complete') {
+    reportResult();
+  } else {
+    criteria = suturingRunCode === code ? grade({state}).criteria : recognitionOnly();
+  }
+  render();
+}
+
+async function onCheck() {
+  if (!sceneReady || busy || roverBusy) return;
+  if (mode === 'code') return onRun();
+  if (mission.mode === 'code') {
+    criteria = [];
+    feedback = {kind:'info', text:'Switch to Python and run your commands to check this mission.'};
+    render();
+    return;
+  }
+  if (seriesId === 'medical') {
+    reportResult();
+    render();
+    return;
+  }
+  const current = ++version;
+  feedback = null;
+  busy = true;
+  render();
+  try {
+    await sim.settle();
+    if (current === version) reportResult();
+  } catch (err) {
+    if (current === version) reportError(err);
+  } finally {
+    if (current === version) { busy = false; render(); }
+  }
+}
+
+async function onRun() {
+  if (!sceneReady || busy || roverBusy) return;
+  const current = ++version;
+  feedback = null;
+  criteria = [];
+  program = null;
+  if (seriesId !== 'medical') trace = [];
+  decisions = [];
+  try {
+    if (seriesId === 'suturing') {
+      busy = true;
+      suturingRunCode = null;
+      sim.reset();
+      criteria = recognitionOnly();
+      render();
+      const state = await sim.runSuturing(code);
+      if (current !== version) return;
+      suturing = state.suturing;
+      suturingRunCode = code;
+      if (suturing.status === 'complete') {
+        reportResult();
+      } else {
+        criteria = grade({state}).criteria;
+        if (suturing.status === 'blocked') reportError({line: suturing.line, message: suturing.error});
+        else feedback = {kind: 'info', text: 'Stopped. The tips hold their last checked positions. Run your code to start again.'};
+      }
+      return;
+    }
+    program = compileProgram(code, seriesId);
+    if (seriesId === 'medical') {
+      busy = true;
+      labHistory = [];
+      trace = [];
+      sim.reset();
+      for (const command of program.commands) {
+        activeLine = command.line;
+        render();
+        const state = await sim.medicalBeat(command.actions);
+        if (current !== version) return;
+        medical = state.medical;
+        trace.push({...command, state});
+        labHistory.push(writeLabBeat(command.actions));
+        if (medical.impact) { describeImpact(command.line); return; }
+      }
+      reportResult();
+      return;
+    }
+    const travel = program.commands.find(command => command.rover);
+    if (travel && seriesId !== 'mars') {
+      reportError({line: travel.line, message: 'Rover commands drive the Mars Relay vehicle. Here, use arm commands.'});
+      return;
+    }
+    busy = true;
+    if (seriesId !== 'mars' || travel) sim.reset();
+    else {
+      const nav = checkMission(mission.id, {state: sim.getState()}).navigation;
+      if (!nav.met) { feedback = {kind: 'info', text: nav.message}; return; }
+      sim.resetArm();
+    }
+    values = sim.getState().targets || {};
+    let attemptedArm = false;
+    for (const command of program.commands) {
+      activeLine = command.line;
+      if (command.rover) {
+        lastRoverCode = 'rover.' + command.rover + '(' + (command.value ?? '') + ')';
+        render();
+        await sim.roverCommand(command.rover, command.value);
+        if (current !== version) return;
+        rover = sim.getState().rover;
+        continue;
+      }
+      if (!attemptedArm && seriesId === 'mars') {
+        const nav = checkMission(mission.id, {state: sim.getState()}).navigation;
+        if (!nav.met) { reportError({line: command.line, message: nav.message}); return; }
+      }
+      attemptedArm = true;
+      if (!admitMove(command, decisions, () => sim.getState().cargo?.held)) continue;
+      values[command.joint] = command.value;
+      render();
+      await sim.command(command.joint, command.value);
+      if (current !== version) return;
+      trace.push({ ...command, state: sim.getState() });
+    }
+    if (!attemptedArm && travel) {
+      const nav = checkMission(mission.id, {state: sim.getState()}).navigation;
+      feedback = {kind: 'info', text: nav.met ? nav.message + ' Now use the arm to finish the science task.' : nav.message};
+    } else reportResult();
+  } catch (err) {
+    if (current === version) reportError(err);
+  } finally {
+    if (current === version) {
+      activeLine = null;
+      busy = false;
+      render();
+    }
+  }
+}
+
+function sceneError(error) {
+  sceneReady = false;
+  const reason = String(error?.message || error || 'The model could not start.').slice(0, 180);
+  loadError = 'The robot lab could not start. ' + reason + ' Reload the model to try again.';
+}
+
+function configureMission() {
+  const generation = ++sceneGeneration;
+  sceneReady = false;
+  loadError = '';
+  try {
+    sim.setMission(mission.scene);
+    sim.setView(mission.scene?.view ?? 'home');
+    values = sim.getState().targets || {};
+    if (seriesId !== 'suturing') {
+      sceneReady = true;
+      return;
+    }
+    sim.setSuturingSpeed(suturingSpeed);
+    // This campaign loads its own articulated CAD. A learner should be able
+    // to watch the arms before a run can earn credit.
+    sim.whenViewReady().then(() => {
+      if (generation !== sceneGeneration) return;
+      sceneReady = true;
+      render();
+    }, error => {
+      if (generation !== sceneGeneration) return;
+      sceneError(error);
+      render();
+    });
+  } catch (error) {
+    sceneError(error);
+  }
+}
+
+async function loadArm() {
+  if (sim || loading) return;
+  loading = true;
+  loadError = '';
+  render();
+  try {
+    sim = await createSimulation(ui.viewport, undefined, onReadings);
+    configureMission();
+    if (mission.quiz) criteria = recognitionOnly();
+  } catch (err) {
+    sim?.dispose();
+    sim = null;
+    sceneError(err);
+    console.error('RobotScool could not open the workbench.', err);
+  } finally {
+    loading = false;
+    render();
+  }
+}
+
+window.addEventListener('storage', event => {
+  if (!store.isStorageKey(event.key)) return;
+  progress = store.read();
+  render();
+});
+
+loadArm();
+if (launchUrl.hash === '#map') ui.showMap();

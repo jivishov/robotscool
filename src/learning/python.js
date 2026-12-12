@@ -1,0 +1,332 @@
+// Each course parses learner text into a bounded list of simulator commands.
+// Variable names and literals stay inside the local interpreter.
+import { JOINTS } from '../sim/joints.js';
+import { compileSuturingProgram } from './suturing-python.js';
+
+const LIMIT = { source: 3600, lines: 64, lineWidth: 150, tokens: 45, loops: 12, depth: 2, work: 1000, commands: 64 };
+const joints = new Map(JOINTS.map(j => [j.name, j]));
+const reserved = new Set(('arm rover range and as assert async await break class continue def del elif else except False finally for from global if import in is lambda None nonlocal not or pass raise return True try while with yield').split(' '));
+const identifier = '[A-Za-z_][A-Za-z_0-9]*';
+const assignment = new RegExp('^(' + identifier + ')\\s*=(?!=)\\s*(.*)$');
+const loopHeader = new RegExp('^for\\s+(' + identifier + ')\\s+in\\s+range\\s*\\((.*)\\)\\s*:$');
+const holdingHeader = /^if\s+arm\.holding\s*\(\s*\)\s*:$/;
+const call = new RegExp('^arm\\.(' + identifier + ')\\s*\\((.*)\\)$');
+
+const roverCall = /^rover\.([A-Za-z_][A-Za-z_0-9]*)\s*\((.*)\)$/;
+
+export class LearnerError extends Error {
+  constructor(line, message) {
+    super(message);
+    this.name = 'LearnerError';
+    this.line = line;
+  }
+}
+
+function reject(line, message) { throw new LearnerError(line, message); }
+
+function checkName(name, line) {
+  if (reserved.has(name)) reject(line, 'Python already uses the name “' + name + '”. Try a name like angle.');
+}
+
+function readExpression(code, line) {
+  const tokens = code.match(/[A-Za-z_][A-Za-z_0-9]*|[0-9]+|[^\s]/g) || [];
+  if (tokens.length > LIMIT.tokens) reject(line, 'Break this calculation into two shorter lines.');
+  if (!tokens.length) reject(line, 'Give this command a number or a variable between the parentheses.');
+  let i = 0;
+
+  function atom() {
+    const token = tokens[i++];
+    if (token === '+' || token === '-') return { kind: 'unary', operator: token, child: atom() };
+    if (token === '(') {
+      const expression = sum();
+      if (tokens[i++] !== ')') reject(line, 'Close the calculation with a right parenthesis ).');
+      return expression;
+    }
+    if (token && /^\d+$/.test(token)) {
+      if (/^0\d*[1-9]/.test(token)) reject(line, 'Write whole numbers without a zero in front, like 25.');
+      return { kind: 'number', value: Number(token) };
+    }
+    if (token && /^[A-Za-z_]/.test(token)) {
+      checkName(token, line);
+      return { kind: 'name', name: token };
+    }
+    reject(line, 'Use a whole number or a variable here. You can join them with +, −, or *.');
+  }
+
+  function product() {
+    let left = atom();
+    while (tokens[i] === '*') { i++; left = { kind: 'binary', operator: '*', left, right: atom() }; }
+    return left;
+  }
+  function sum() {
+    let left = product();
+    while (tokens[i] === '+' || tokens[i] === '-') {
+      const operator = tokens[i++];
+      left = { kind: 'binary', operator, left, right: product() };
+    }
+    return left;
+  }
+  const result = sum();
+  if (i !== tokens.length) reject(line, 'Try one whole number or a calculation such as angle - 10.');
+  return result;
+}
+
+const labCall = /^(left|right)\.([A-Za-z_][A-Za-z_0-9]*)\s*\((.*)\)$/;
+const pairedHeader = /^with\s+together\s*\(\s*\)\s*:$/;
+const labZones = {left: ['HOME', 'PICKUP', 'EXCHANGE'], right: ['HOME', 'EXCHANGE', 'OUTPUT']};
+
+function labAction(text, line) {
+  const match = text.match(labCall);
+  if (!match) reject(line, 'Choose an arm and one move, like left.move(PICKUP).');
+  const [, arm, action, argument] = match;
+  const target = argument.trim();
+  if (action === 'move') {
+    if (!labZones[arm].includes(target)) {
+      reject(line, 'The ' + arm + ' arm can move to ' + labZones[arm].join(', ') + '. Use a station name in capitals.');
+    }
+    return {arm, action, target};
+  }
+  if (!['open', 'close'].includes(action)) reject(line, 'Choose move, open or close for the ' + arm + ' arm.');
+  if (target) reject(line, 'The gripper needs empty parentheses. Try ' + arm + '.' + action + '().');
+  return {arm, action};
+}
+
+function identify(text, line, medical) {
+  if (pairedHeader.test(text)) {
+    if (!medical) reject(line, 'Two-arm programs run in the Bayou Shift training lab.');
+    return {kind: 'pair', body: [], line};
+  }
+  if (/^(?:left|right)\./.test(text)) {
+    if (!medical) reject(line, 'Choose Bayou Shift to control the left and right arms.');
+    return {kind: 'lab', action: labAction(text, line), line};
+  }
+  if (medical && (/^(?:arm|rover)\./.test(text) || text.startsWith('if '))) {
+    reject(line, 'Choose left or right in this training lab. Try left.move(PICKUP).');
+  }
+  if (medical && text.startsWith('with ')) reject(line, 'Write with together(): then indent one action for each arm.');
+  if (medical && /^(?:for\s+)?(?:left|right|together|HOME|PICKUP|EXCHANGE|OUTPUT)\s*(?:=|\s+in\s+)/.test(text)) {
+    reject(line, 'That name belongs to the training lab. Try a name like turns.');
+  }
+  if (holdingHeader.test(text)) return { kind: 'guard', sensor: 'holding', body: [], line };
+  if (text.startsWith('if ')) reject(line, 'To test both jaw contacts, write if arm.holding(): and indent the moves below.');
+  let m = text.match(call);
+  if (m) {
+    if (!joints.has(m[1])) {
+      const candidate = m[1].startsWith('grip') ? ' Try arm.gripper(65).' : ' Try arm.base(30) or arm.gripper(25).';
+      reject(line, 'The arm has no joint named “' + m[1] + '”.' + candidate);
+    }
+    return { kind: 'move', joint: m[1], expression: readExpression(m[2], line), line };
+  }
+  m = text.match(roverCall);
+  if (m) {
+    const [, action, argument] = m;
+    if (action === 'park') {
+      if (argument.trim()) reject(line, 'Park uses no number. Write rover.park().');
+      return { kind: 'rover', action, line };
+    }
+    if (!['turn', 'drive'].includes(action)) reject(line, 'Choose rover.turn(degrees), rover.drive(cm), or rover.park().');
+    return { kind: 'rover', action, expression: readExpression(argument, line), line };
+  }
+  if (text.startsWith('rover.')) reject(line, 'Write rover.drive(10), rover.turn(15), or rover.park().');
+  if (text.startsWith('for ')) {
+    m = text.match(loopHeader);
+    if (!m) reject(line, 'Write the loop header like for pulse in range(3): with a colon at the end.');
+    checkName(m[1], line);
+    return { kind: 'loop', name: m[1], expression: readExpression(m[2], line), body: [], line };
+  }
+  m = text.match(assignment);
+  if (m) {
+    checkName(m[1], line);
+    if (!m[2]) reject(line, 'Put a number or calculation after the equals sign.');
+    return { kind: 'assign', name: m[1], expression: readExpression(m[2], line), line };
+  }
+  if (text.startsWith('arm.')) reject(line, 'Use a joint name and parentheses, like arm.base(30).');
+  reject(line, 'Use an arm move, a variable, a for loop with range(), or a grip check with if arm.holding():.');
+}
+
+function parse(source, medical) {
+  if (typeof source !== 'string' || source.length > LIMIT.source) reject(1, 'Keep your program under ' + LIMIT.source + ' characters.');
+  const rows = source.replace(/\r\n?/g, '\n').split('\n');
+  if (rows.length > LIMIT.lines) reject(LIMIT.lines + 1, 'Keep your program to ' + LIMIT.lines + ' lines. A loop can repeat moves.');
+  const lines = [];
+  rows.forEach((raw, index) => {
+    const line = index + 1;
+    if (raw.length > LIMIT.lineWidth) reject(line, 'Use a shorter line. Each arm move can have a line of its own.');
+    const code = raw.split('#', 1)[0].trimEnd();
+    if (!code.trim()) return;
+    if (code.includes('\t')) reject(line, 'Use spaces for the indent. Four spaces work well inside a loop.');
+    lines.push({ line, indent: code.length - code.trimStart().length, text: code.trimStart() });
+  });
+  let i = 0;
+  function block(indent, depth) {
+    const result = [];
+    while (i < lines.length && lines[i].indent >= indent) {
+      const { text, line, indent: actual } = lines[i++];
+      if (actual !== indent) reject(line, 'Line up this command with the others in the same block.');
+      const node = identify(text, line, medical);
+      if (['loop', 'guard', 'pair'].includes(node.kind)) {
+        if (depth >= LIMIT.depth) reject(line, 'Use at most two blocks inside each other.');
+        if (!lines[i] || lines[i].indent <= indent) reject(line, 'Put an arm move on the next line with four spaces in front.');
+        node.body = block(lines[i].indent, depth + 1);
+        if (node.kind === 'pair') {
+          if (node.body.length !== 2 || node.body.some(child => child.kind !== 'lab')) {
+            reject(line, 'Indent exactly two actions under with together(): one for each arm.');
+          }
+          if (node.body[0].action.arm === node.body[1].action.arm) {
+            reject(node.body[1].line, 'These actions use the same arm. Give one to the other arm or put them on separate beats.');
+          }
+        }
+        if (node.kind === 'guard') {
+          const unsupported = node.body.find(child => child.kind !== 'move');
+          if (unsupported) reject(unsupported.line, 'Put joint moves inside this grip check. Set variables and start loops above it.');
+        }
+      }
+      result.push(node);
+    }
+    return result;
+  }
+  return block(0, 0);
+}
+
+function execute(statements, medical) {
+  const env = new Map();
+  const commands = [];
+  let work = 0;
+  let armStarted = false;
+  let centimeters = 0;
+  let degrees = 0;
+  let labMoves = 0;
+
+  function budget(line) {
+    if (++work > LIMIT.work) reject(line, 'This program does too much at once. Try a smaller loop.');
+  }
+
+  const bindingValues = new Map();
+  const indexLines = new Map();
+  const noChanges = new Map();
+  function calculate(op, left, right) {
+    if (op === '+') return left + right;
+    if (op === '-') return left - right;
+    return left * right;
+  }
+
+  function value(expr, line) {
+    budget(line);
+    let number;
+    let changes = noChanges;
+    if (expr.kind === 'number') {
+      number = expr.value;
+    } else if (expr.kind === 'name') {
+      if (!env.has(expr.name)) reject(line, 'Give “' + expr.name + '” a value before using it, like ' + expr.name + ' = 30.');
+      return env.get(expr.name);
+    } else if (expr.kind === 'unary') {
+      const child = value(expr.child, line);
+      if (expr.operator === '+') return child;
+      number = -child.number;
+      changes = new Map([...child.changes].map(([key, delta]) => [key, -delta]));
+    } else {
+      const left = value(expr.left, line), right = value(expr.right, line);
+      number = calculate(expr.operator, left.number, right.number);
+      // Follow the effect of changing each saved setting by one degree.
+      // A name in an expression like span * 0 has no effect on the move.
+      changes = new Map();
+      for (const key of new Set([...left.changes.keys(), ...right.changes.keys()])) {
+        const a = left.number + (left.changes.get(key) || 0);
+        const b = right.number + (right.changes.get(key) || 0);
+        const delta = calculate(expr.operator, a, b) - number;
+        if (delta) changes.set(key, delta);
+      }
+    }
+    if (!Number.isSafeInteger(number) || Math.abs(number) > 10000) reject(line, 'Use small whole numbers between -10000 and 10000.');
+    return { number, changes };
+  }
+
+  function run(nodes, loops, guard = null) {
+    for (const node of nodes) {
+      budget(node.line);
+      if (node.kind === 'guard') {
+        // All arguments still validate before motion. The simulator samples
+        // contact only when execution reaches this particular block instance.
+        run(node.body, loops, { id: work, line: node.line, sensor: node.sensor });
+        continue;
+      }
+      if (node.kind === 'lab' || node.kind === 'pair') {
+        const actions = node.kind === 'lab' ? [node.action] : node.body.map(child => child.action);
+        labMoves += actions.length;
+        if (labMoves > LIMIT.commands) reject(node.line, 'Keep this lab run to ' + LIMIT.commands + ' arm actions.');
+        commands.push({index: commands.length, line: node.line, actions});
+        continue;
+      }
+      if (node.kind === 'rover') {
+        if (armStarted) reject(node.line, 'Drive, turn and park first. Put the arm commands after the rover commands.');
+        const amount = node.expression ? value(node.expression, node.line).number : null;
+        if (node.action === 'drive') {
+          if (Math.abs(amount) > 100) reject(node.line, 'Drive between −100 and 100 centimeters on one line.');
+          centimeters += Math.abs(amount);
+        } else if (node.action === 'turn') {
+          if (Math.abs(amount) > 180) reject(node.line, 'Turn between −180° and 180° on one line.');
+          degrees += Math.abs(amount);
+        }
+        if (centimeters > 300 || degrees > 540) reject(node.line, 'Shorten this trip to 300 cm of driving and 540° of turning per run.');
+        if (commands.length >= LIMIT.commands) reject(node.line, 'Use up to ' + LIMIT.commands + ' moves in one run.');
+        commands.push({ index: commands.length, line: node.line, rover: node.action, value: amount });
+        continue;
+      }
+      const { number, changes } = value(node.expression, node.line);
+      if (node.kind === 'assign') {
+        const binding = node.name + '#' + work;
+        bindingValues.set(binding, number);
+        env.set(node.name, { number, changes: new Map(changes).set(binding, 1) });
+      } else if (node.kind === 'loop') {
+        if (number < 0 || number > LIMIT.loops) reject(node.line, 'Choose a repeat count from 0 to ' + LIMIT.loops + '.');
+        for (let i = 0; i < number; i++) {
+          const indexKey = '@' + node.line + '#' + work + '#' + i;
+          indexLines.set(indexKey, node.line);
+          env.set(node.name, { number: i, changes: new Map([[indexKey, 1]]) });
+          run(node.body, [...loops, { line: node.line, iteration: i, count: number }]);
+        }
+      } else {
+        armStarted = true;
+        const joint = joints.get(node.joint);
+        if (number < joint.min || number > joint.max) {
+          reject(node.line, 'The ' + node.joint + ' can move from ' + joint.min + '° to ' + joint.max + '°. Try a number in that range.');
+        }
+        if (commands.length >= LIMIT.commands) reject(node.line, 'Fit this run into ' + LIMIT.commands + ' moves. Try fewer repeats.');
+        const sources = [...changes.keys()];
+        const bindings = sources.filter(key => bindingValues.has(key));
+        const loopIndexes = [...new Set(sources.filter(key => indexLines.has(key)).map(key => indexLines.get(key)))];
+        commands.push({
+          index: commands.length, line: node.line, joint: node.joint, value: number,
+          variables: [...new Set(bindings.map(binding => binding.split('#')[0]))],
+          bindings: bindings.map(key => ({ key, value: bindingValues.get(key) })), loops: [...loops], loopIndexes, guard
+        });
+      }
+    }
+  }
+  run(statements, []);
+  if (!commands.length) reject(1, medical ? 'Add a lab move to try, like left.move(PICKUP).' : 'Add an arm move to try, like arm.base(30).');
+  return { commands };
+}
+
+export function compileProgram(source, seriesId) {
+  if (seriesId === 'suturing') return { commands: compileSuturingProgram(source) };
+  const medical = seriesId === 'medical';
+  return execute(parse(source, medical), medical);
+}
+
+// One decision per entered block. Opening the gripper in an admitted block
+// does not change that earlier decision. A new loop iteration samples again.
+export function admitMove(command, decisions, readHolding) {
+  if (!command.guard) return true;
+  const { guard } = command;
+  const previous = decisions.at(-1);
+  if (previous?.id === guard.id) return previous.value;
+  const value = readHolding() === true;
+  decisions.push({ ...guard, value });
+  return value;
+}
+
+export function pythonForJoint(joint, value) {
+  if (!joints.has(joint) || !Number.isFinite(value)) throw new TypeError('Unknown joint or angle.');
+  return 'arm.' + joint + '(' + Math.round(value) + ')';
+}
