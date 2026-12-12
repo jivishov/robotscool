@@ -1,0 +1,21 @@
+<mujoco model="RobotScool workbench">
+  <include file="so101_lab_arm.xml"/>
+  <option timestep="0.002" integrator="implicitfast" cone="elliptic" iterations="55"/>
+  <worldbody>
+    <geom name="worktop" type="plane" pos="0 0 -0.003" size="1 1 0.02" friction="0.95 0.01 0.001"/>
+    <body name="station_a" pos=".241 .001 0">
+      <geom name="stand_a" type="cylinder" pos="0 0 0.102" size="0.026 0.004"/>
+      <geom name="stand_a_post" group="3" type="cylinder" pos="0 0 0.053" size="0.009 0.045"/>
+      <geom name="stand_a_foot" group="3" type="cylinder" pos="0 0 0.004" size="0.025 0.004"/>
+    </body>
+    <body name="station_b" pos=".2141 -.1010 0">
+      <geom name="stand_b" type="cylinder" pos="0 0 0.102" size="0.026 0.004"/>
+      <geom name="stand_b_post" group="3" type="cylinder" pos="0 0 0.053" size="0.009 0.045"/>
+      <geom name="stand_b_foot" group="3" type="cylinder" pos="0 0 0.004" size="0.025 0.004"/>
+    </body>
+    <body name="sample" pos="0.241 0.001 0.124">
+      <freejoint name="sample_free"/>
+      <geom name="sample" type="box" size="0.016 0.016 0.018" mass="0.018" condim="4" friction="1.6 0.015 0.002" solimp="0.95 0.99 0.001" solref="0.008 1"/>
+    </body>
+  </worldbody>
+</mujoco>

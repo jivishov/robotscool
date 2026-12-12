@@ -1,0 +1,26 @@
+<mujoco model="Twin-arm training bench">
+  <compiler angle="radian"/>
+  <option timestep="0.002" integrator="implicitfast" cone="elliptic" iterations="55"/>
+  <asset><model name="so101" file="so101_lab_arm.xml"/></asset>
+  <worldbody>
+    <geom name="worktop" type="plane" pos="0 0 -.003" size="1 1 .01"/>
+    <frame pos="-.241 0 0"><attach model="so101" body="base" prefix="left/"/></frame>
+    <frame pos=".241 .022 0" quat="0 0 0 1"><attach model="so101" body="base" prefix="right/"/></frame>
+    <body name="PICKUP" pos="-0.09112270 0.16904509 0.00000000">
+      <geom name="PICKUP_cap" type="cylinder" size=".032 .004" pos="0 0 .102"/>
+      <geom name="PICKUP_stem" type="cylinder" size=".012 .049" pos="0 0 .049"/>
+    </body>
+    <body name="EXCHANGE" pos="0.00000000 0.00600000 0.00000000">
+      <geom name="EXCHANGE_cap" type="cylinder" size=".032 .004" pos="0 0 .102"/>
+      <geom name="EXCHANGE_stem" type="cylinder" size=".012 .049" pos="0 0 .049"/>
+    </body>
+    <body name="OUTPUT" pos="0.09112270 -0.14704509 0.00000000">
+      <geom name="OUTPUT_cap" type="cylinder" size=".032 .004" pos="0 0 .102"/>
+      <geom name="OUTPUT_stem" type="cylinder" size=".012 .049" pos="0 0 .049"/>
+    </body>
+    <body name="sample" pos="-0.09112270 0.16904509 0.12400000" quat="0.88701083 0.00000000 0.00000000 0.46174861">
+      <freejoint name="sample_free"/>
+      <geom name="sample" type="box" size=".016 .016 .018" mass=".018" condim="4" friction="1.6 .015 .002" solimp=".95 .99 .001" solref=".008 1"/>
+    </body>
+  </worldbody>
+</mujoco>
