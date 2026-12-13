@@ -104,6 +104,16 @@ def inspect_robots(page:Page, screenshots:Path):
                     switch_robot(page,model)
                 else:
                     check_model(page,model)
+                overview=action(page,'camera-robot')
+                if model=='dual-openarm':
+                    expect(overview).to_be_visible()
+                    canvas=page.locator('[data-viewport] canvas')
+                    overview.click()
+                    expect(canvas).to_have_attribute('data-view','robot')
+                    action(page,'camera-home').click()
+                    expect(canvas).not_to_have_attribute('data-view','robot')
+                else:
+                    expect(overview).to_be_hidden()
                 clamp=paired and not model.startswith('dual')
                 assert page.locator('#app').evaluate("e=>e.hasAttribute('data-clamp')")==clamp
                 opened+=1

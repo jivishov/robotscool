@@ -106,6 +106,15 @@ export class CameraFraming {
 
   update(links, guides, slab) {
     if (!this.preset || !this.ratio) return;
+    if (this.preset === 'robot') {
+      if (!this.needsFit) return;
+      this.controls.target.set(0, .12, .115);
+      this.camera.position.set(-.94, -2.06, .88);
+      this.controls.update();
+      this.setHeight(Math.max(1.11, 1.22/this.ratio));
+      this.needsFit = false;
+      return;
+    }
     if (this.needsFit) this.resetAim();
     this.camera.updateMatrixWorld();
     const working = extent();

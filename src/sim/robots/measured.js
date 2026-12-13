@@ -1,13 +1,29 @@
-import { Group, MathUtils } from 'three';
+import { Group, MathUtils, Vector3 } from 'three';
 import { ROBOTS } from '../../robots.js';
 import { ARM_MOUNT, place } from '../rover.js';
 import { PAN_PIVOT_X, SO101_BASE_Z } from '../joints.js';
+import { facingPair, loadBimanual } from '../openarm/bimanual.js';
+import { columnHeight, shoulderOffset, solveGrasp } from '../openarm/kinematics.js';
 import { makeRailClamp } from './fixture.js';
 import { makeFollower, openArmLibrary, trackPose } from './follower.js';
 
 const centres = {
   left:[-.241+PAN_PIVOT_X,0,SO101_BASE_Z], right:[.241-PAN_PIVOT_X,.022,SO101_BASE_Z],
 };
+
+// The near and far stations on this diagonal bench call for different
+// approach directions. Follow the measured pinch centres in metres.
+const bayou = {depth:.308, height:.442};
+const paths = {
+  left: {sign:-1, axis:new Vector3(24,7,-11).normalize(), pole:new Vector3(-.1,-1,-.4)},
+  right:{sign:1, axis:new Vector3(18,7,-9).normalize(), pole:new Vector3(-.4,-1,-.6)},
+};
+
+export function stationAngles(name, [x,y,z]) {
+  const {sign,axis,pole} = paths[name];
+  const tip = new Vector3(1000*(bayou.depth-y),shoulderOffset-sign*1000*x,1000*(z-bayou.height));
+  return solveGrasp(tip,axis,0,pole);
+}
 
 // The shared MuJoCo viewport is long-lived. Keep one copy of each optional
 // tool, and only load OpenArm geometry if a learner asks for that model.
@@ -34,19 +50,25 @@ export class MeasuredTools {
     }
     if (clamp) this.clamp ??= makeRailClamp(this.root,{x:-.277,centre:.06,span:.39,color:0x15a79b,floor:SO101_BASE_Z});
     if (this.clamp) this.clamp.root.visible=clamp;
-    if (this.left) this.left.root.visible=false;
+    if (this.pair) this.pair.body.visible=false;
+    if (medical) clinic.room.setStand(paired && follow ? bayou.height-columnHeight/1000 : null);
     if (this.right) this.right.root.visible=false;
     this.links=[...(medical?clinic.links:links),{object:this.root}];
     if (!follow) return;
+    if (paired) {
+      this.body ??= loadBimanual().catch(error=>{ this.body=null; throw error; });
+      return this.body.then(body=>{
+        if (this.revision!==revision) return;
+        this.pair ??= facingPair(this.root,body,{left:0x17a698,right:0xf2743d},bayou.depth,bayou.height);
+        body.visible=true;
+        this.view.framing.needsFit=this.view.dirty=true;
+      });
+    }
     const install=library=>{
       if (this.revision!==revision) return;
       const software=!renderer.isWebGLRenderer;
       this.right ??= makeFollower(this.root,library,0xf2743d,software);
       this.right.root.visible=true;
-      if (paired) {
-        this.left ??= makeFollower(this.root,library,0x17a698,software,false);
-        this.left.root.visible=true;
-      }
       this.view.framing.needsFit=this.view.dirty=true;
     };
     this.library ??= openArmLibrary().catch(error=>{
@@ -60,6 +82,12 @@ export class MeasuredTools {
     if (medical) {
       const {arms,sample}=engine.medicalState();
       for (const side of ['left','right']) {
+        if (this.pair?.body.visible) {
+          const {tip,joints}=arms[side], held=sample.heldBy===side;
+          const width=held ? .036 : MathUtils.clamp(.0158+joints.gripper*.0011,0,.076);
+          this.pair[side].set(stationAngles(side,held ? sample.position : tip),Math.asin(width/.182));
+          continue;
+        }
         const fixture=side==='left' && this.clamp?.root.visible;
         const device=fixture ? this.clamp : this[side];
         if (device?.root.visible) trackPose(device,centres[side],side==='left'?0:Math.PI,

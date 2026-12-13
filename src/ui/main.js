@@ -145,6 +145,7 @@ export function mountUI(root, handlers = {}) {
             <div class="camera-tools" aria-label="Camera controls">
               <button type="button" data-action="camera-rover" aria-label="Rover view" title="Rover view" hidden>${icon('rover', 17)}</button>
               <button type="button" data-action="camera-arm" aria-label="Arm view" title="Arm view" hidden>${icon('arm', 17)}</button>
+              <button type="button" data-action="camera-robot" aria-label="Full robot" title="Full robot" hidden>${icon('pair', 18)}<span>Full robot</span></button>
               <button type="button" data-action="camera-pad" aria-label="Pad detail" title="Pad detail" hidden>${icon('cube', 16)}</button>
               <button type="button" data-action="camera-side" aria-label="Side view" title="Side view" hidden>${icon('bench', 16)}</button>
               <button type="button" data-action="camera-home" aria-label="Reset camera" title="Reset camera">${icon('focus', 16)}</button>
@@ -859,6 +860,7 @@ export function mountUI(root, handlers = {}) {
       case 'camera-home': handlers.onCamera?.('home'); break
       case 'camera-rover': handlers.onCamera?.('rover'); break
       case 'camera-arm': handlers.onCamera?.('arm'); break
+      case 'camera-robot': handlers.onCamera?.('robot'); break
       case 'camera-pad': handlers.onCamera?.('pad'); break
       case 'camera-side': handlers.onCamera?.('side'); break
       case 'camera-top': handlers.onCamera?.('top'); break

@@ -44,3 +44,11 @@
 @media(max-width:360px) {
   #app[data-clamp] .sim-status { font-size:0; gap:0; padding:8px }
 }
+
+.camera-tools [data-action=camera-robot] {
+  display:flex; align-items:center; justify-content:center; width:auto; padding:0 7px;
+  gap:5px; font-size:12px; font-weight:650;
+}
+@media (max-width:680px) {
+  .camera-tools [data-action=camera-robot] span { display:none }
+}

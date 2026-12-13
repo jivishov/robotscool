@@ -254,7 +254,10 @@ export class WorkbenchView {
 
   setView(name) {
     if(this.mars){this.chase.reset(name);this.dirty=true;return;}
-    this.framing.setPreset(name === 'top' ? 'top' : 'home', this.medical);
+    const preset = name === 'robot' && this.config?.robot === 'dual-openarm' ? 'robot'
+      : name === 'top' ? 'top' : 'home';
+    this.renderer.domElement.dataset.view = preset;
+    this.framing.setPreset(preset, this.medical);
     this.dirty = true;
   }
 

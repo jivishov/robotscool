@@ -4,6 +4,23 @@ import './robots.css'
 
 // Silhouettes show how the two grippers and the number of arms differ.
 function badge(model) {
+  if (model === 'dual-openarm') {
+    const arm = color => `<path d="M40 18 26 17 13 28 22 37" stroke-width="10"/>
+      <path d="M40 18 26 17 13 28 22 37" stroke="#55626b" stroke-width="6"/>
+      <circle cx="26" cy="17" r="5" fill="#47545d"/>
+      <circle cx="13" cy="28" r="4" fill="#bcc8cb"/>
+      <circle cx="22" cy="37" r="4" fill="${color}"/>
+      <path d="M22 41v5l4 2m-3-8 6 1 2 4"/>`
+    return `<svg viewBox="0 0 92 60" aria-hidden="true">
+      <path d="M3 53h86" stroke="#9ebac0" stroke-width="2"/>
+      <g fill="#35444d" stroke="#1b3447" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.2">
+        <path d="M42 13h8v37h-8z"/><path fill="#bcc8cb" d="M35 52v-3l7-4h8l7 4v3z"/>
+        <g fill="none">${arm('#ff9360')}<g transform="translate(92 0) scale(-1 1)">${arm('#50cabc')}</g></g>
+        <rect x="37" y="12" width="18" height="14" rx="4"/>
+        <rect x="36" y="5" width="20" height="6" rx="2"/>
+        <path d="M40 8h1m10 0h1" stroke="#acf4f0"/>
+      </g></svg>`
+  }
   const so = model.endsWith('so101'), pair = model.startsWith('dual')
   const shell = so ? '#f58448' : '#fffdf4'
   const mechanism = so
@@ -49,6 +66,7 @@ export function mountRobotChoice(root, onRobot) {
     key = next
     const choices = robotChoices(state.seriesId, mission)
     const robot = state.robot || choices[0]
+    q('[data-action=camera-robot]').hidden = robot !== 'dual-openarm'
     const paired = pairedTask(state.seriesId, mission)
     const clamp = singleWithClamp(state.seriesId, mission, robot)
     root.dataset.robot = robot

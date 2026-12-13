@@ -3,6 +3,7 @@ import {
   mesh, group, box, cylinder, ring, hose, decal, shadow, material, grain,
   white, steel, orange, rubber, black, gold,
 } from '../openarm/model.js';
+import { floorLevel } from '../openarm/kinematics.js';
 import { reading } from './sites.js';
 import { complete } from './model.js';
 
@@ -32,7 +33,7 @@ function pin(parent,x,y,z,mat=safety,large=false) {
   bolt(lug,0,17.5,0,3.6);
 }
 
-function base(root,m,chapter) {
+function base(root,m,chapter,elevated) {
   const deck=group(root);
   const coating=material(0x214e61,.32,.49,{bumpMap:grain(4),bumpScale:.16});
   shadow(deck,573,348,0,7,.46);
@@ -79,12 +80,21 @@ function base(root,m,chapter) {
   cylinder(deck,orange,2.25,9,bx,131,bz);
   hose(deck,rubber,3.1,[[bx,34,bz],[bx+25,24,bz-7],[-112,21,-103],[-81,23,-89],[-72,19,-66]],16);
   hose(deck,safety,1.65,[[bx,37,bz],[bx+22,27,bz-10],[-105,21,-107],[-76,21,-90],[-66,20,-69]],16);
-  // Bring the umbilical out of the rear edge. Both lines rest on the
-  // sand behind the full travel of the optional left-hand carriage.
-  hose(deck,dark,5.2,[[-154,13,-125],[-154,13,-143],[-173,6,-161],[-223,5.2,-163],
-    [-306,5.2,-155],[-470,5.2,-176],[-740,5.2,-109],[-1200,5.2,-156]],64);
-  hose(deck,orange,2.5,[[-142,12,-125],[-143,8,-150],[-172,3,-172],[-223,2.5,-174],
-    [-306,2.5,-166],[-470,2.5,-187],[-740,2.5,-120],[-1200,2.5,-167]],64);
+  // Drop the lines over the raised bench lip. The compact setups
+  // sit on the sand so their cables trail behind the carriage instead.
+  if (elevated) {
+    for (const [mat,r,dx] of [[dark,5.2,0],[orange,2.5,12]]) {
+      hose(deck,mat,r,[[-154+dx,13,-125],[-154+dx,13,-143],[-161+dx,r,-177],
+        [-162+dx,r,-202],[-163+dx,-3,-221],[-164+dx,-22,-230],[-171+dx,-275,-223],
+        [-205+dx,floorLevel+45,-242],[-247+dx,floorLevel+10,-273],[-362+dx,floorLevel+r,-295],
+        [-623,floorLevel+r,-272+dx],[-1800,floorLevel+r,-290+dx]],96);
+    }
+  } else {
+    hose(deck,dark,5.2,[[-154,13,-125],[-154,13,-143],[-173,6,-161],[-223,5.2,-163],
+      [-306,5.2,-155],[-470,5.2,-176],[-740,5.2,-109],[-1200,5.2,-156]],64);
+    hose(deck,orange,2.5,[[-142,12,-125],[-143,8,-150],[-172,3,-172],[-223,2.5,-174],
+      [-306,2.5,-166],[-470,2.5,-187],[-740,2.5,-120],[-1200,2.5,-167]],64);
+  }
   for (let i=0;i<4;i++) cylinder(deck,i===3?graphite:steel,7.6,7,-154,13,-126-5*i,12).rotation.x=Math.PI/2;
   if (m.brace) {
     const {point:[x,y,z],name}=m.brace;
@@ -261,9 +271,9 @@ function largeLoad(parent,carrier) {
   return root;
 }
 
-export function makeReef(parent,m) {
+export function makeReef(parent,m,elevated) {
   const chapter=m.chapter;
-  const lamp=base(parent,m,chapter);
+  const lamp=base(parent,m,chapter,elevated);
   const obstacle=m.clearance && ridge(parent);
   const payload=m.carrier && largeLoad(parent,m.carrier);
   const items=Object.entries(m.items).map(([name,item])=>[name,smallLoad(parent,name,item)]);

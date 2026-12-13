@@ -296,9 +296,10 @@ export function makeMedicalRoom(
   ctx.fillRect(-W / 2, -D / 2, W, D);
   ctx.fillStyle = '#657373';
   ctx.filter = 'blur(2.5px)';
+  const feet = [];
   for (const x of [-0.338, 0.338])
     for (const y of [-0.203, 0.203]) {
-      part(root, rounded(0.076, 0.048, 0.064, 0.006), alloy, x, y, -0.074);
+      feet.push(part(root, rounded(0.076, 0.048, 0.064, 0.006), alloy, x, y, -0.074));
       ctx.fillRect(x - 0.038, y - 0.024, 0.076, 0.048);
     }
   const finish = ply('#a9bdb7', 0.79, 0.1);
@@ -312,10 +313,14 @@ export function makeMedicalRoom(
     -0.106,
   );
   floor.castShadow = false;
+  // Continue the floor beyond the baked contact patch in the wide view.
+  const surround = part(floor, new THREE.PlaneGeometry(9, 9, 12, 12),
+    ply('#a9bdb7', 0.79, 0.1), 0, 0, -.0003);
+  surround.castShadow = false;
   const backdrop = new THREE.Group();
   root.add(backdrop);
   const backY = 0.351;
-  part(backdrop, new THREE.BoxGeometry(2.9, 0.035, 0.7), ply('#c5d7ce', 0.8), 0, backY + 0.03, 0.2);
+  const wall = part(backdrop, new THREE.BoxGeometry(2.9, 0.035, 0.7), ply('#c5d7ce', 0.8), 0, backY + 0.03, 0.2);
   const glass = part(backdrop, new THREE.PlaneGeometry(2.82, 0.37), cityWindow(), 0, backY, 0.155);
   glass.rotation.x = Math.PI / 2;
   glass.castShadow = glass.receiveShadow = false;
@@ -349,9 +354,20 @@ export function makeMedicalRoom(
   return {
     root,
     board,
+    setStand(base) {
+      // Make room behind the worktop for the shared OpenArm column.
+      backdrop.position.y = base == null ? 0 : .23;
+      surround.visible = base != null;
+      wall.scale.set(base == null ? 1 : 3, 1, base == null ? 1 : 2.5);
+      floor.position.z = base ?? -.106;
+      for (const foot of feet) {
+        foot.position.z = (floor.position.z - .042) / 2;
+        foot.scale.z = (-.042 - floor.position.z) / .064;
+      }
+    },
     setCamera(camera) {
       // Cut away the wall as we orbit behind the window sill.
-      backdrop.visible = camera.position.y < sillY - sillDepth / 2;
+      backdrop.visible = camera.position.y < backdrop.position.y + sillY - sillDepth / 2;
     },
     setChapter(chapter) {
       exercise.material = chapter >= 6 ? practice : relay;

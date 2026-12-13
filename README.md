@@ -14,16 +14,18 @@ Open **Robot** in the upper left of the simulator. All 53 missions offer **SO-10
 | --- | ---: | --- | ---: |
 | Python Skills | 10 | Single OpenArm | 0 |
 | Field Crew | 8 | SO-101 | 0 |
-| Mars Relay | 10 | SO-101 rover, then two OpenArms | 2 |
+| Mars Relay | 10 | SO-101 rover, then Bimanual OpenArm | 2 |
 | Bayou Shift | 8 | Twin SO-101 | 8 |
-| Suturing Lab | 9 | Twin SO-101, then two OpenArms | 9 |
+| Suturing Lab | 9 | Twin SO-101, then Bimanual OpenArm | 9 |
 | Reef Rescue | 8 | Bimanual OpenArm | 8 |
 
 The **SO-101** rests on its own printed base, directly on the work surface or the LeKiwi rover deck. The upright factory stand belongs to **OpenArm**. Use the overhead camera to compare distances on the same surface. The angled view shows lift height and clearance.
 
 On the 27 two-grip missions, a single arm operates **Right** and a powered rail clamp operates **Left**. The clamp moves and grips on command. In **Bimanual OpenArm**, each command controls its own articulated arm. The 15 original paired SO-101 exercises retain **Twin SO-101** as an option.
 
-Both robots use the same classroom command conventions. The compact workstations scale the OpenArm geometry to 74% and solve its seven joint angles to reach the reference tool position. Field Crew, the Mars rover and Bayou Shift use the original SO-101 MuJoCo measurement and contact model for both choices. Guided workcells use prescribed paths and contact checks. These simulations teach sequencing and coordination. They do not validate hardware programs.
+For a complete view of the [OpenArm 2.0 assembly](design/openarm/README.md), choose **Bimanual OpenArm**, then **Full robot** in the camera controls. Look for a shared column, a stereo camera above the shoulders and a small camera on each gripper. Follow the colored rings to identify the arms when you change viewpoints. **Reset camera** brings the work back into focus.
+
+The bimanual model uses full-size geometry on all 27 paired missions. The compact **Single OpenArm** adapter uses 74% scale to follow the reference tool positions on the smaller benches. Both robots use the same classroom command conventions. Field Crew, the Mars rover and Bayou Shift use the original SO-101 MuJoCo measurement and contact model for both choices. Guided workcells use prescribed paths and contact checks. These simulations teach sequencing and coordination. They do not validate hardware programs.
 
 ## Run
 
@@ -103,7 +105,7 @@ Start at Ember Base. Drive forward or reverse in centimetres, turn left or right
 | Trust the grip | Cache Spur | Test both jaw contacts with `if arm.holding():` before lifting a dust sample onto pad B. |
 | Catch the rover | Return Gate | Approach the rock core on B, clear its support, then release it onto Pip's pickup pad at A. |
 
-After the eight drives, the default workbench switches to two OpenArm robots. **Sample return** asks the learner to brace an open canister with Left and use Right to collect basalt, drop it inside and seal the lid. In **Seismic station**, the learner repairs a program so both arms carry a seismometer together and land its three feet on a survey marker. The arm commands in the guide replace the rover controls for these chapters.
+After the eight drives, the default workbench switches to Bimanual OpenArm. **Sample return** asks the learner to brace an open canister with Left and use Right to collect basalt, drop it inside and seal the lid. In **Seismic station**, the learner repairs a program so both arms carry a seismometer together and land its three feet on a survey marker. The arm commands in the guide replace the rover controls for these chapters.
 
 The rover chapters use Curiosity photographs for the horizon and ground. The eight short drives, science sites, mast and solar panel belong to the fictional training expedition. Real Perseverance left ten tubes in a depot on Mars for possible future retrieval. [Photograph and science credits](PROVENANCE.md#mars-photographs)
 

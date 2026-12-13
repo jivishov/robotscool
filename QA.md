@@ -2,6 +2,13 @@
 
 The learner suites open the production workbench, move native sliders and enter programs through the Python editor. Each starts in an empty Chromium profile. The tests record which requests load WebAssembly, whether any program submission makes a network request, failed HTTP responses and uncaught browser errors.
 
+## Bimanual OpenArm
+
+- Compare [the exported assembly](design/openarm/README.md) with the expanded `v2/default_bimanual` URDF. The 35 joint transforms and 25 visual transforms were checked against the source. All face vertices match the upstream meshes at float32 precision. Khronos glTF Validator reported zero errors and warnings.
+- `tests/bimanual.test.mjs` loads the shipped GLB in Three.js. It checks the shoulder spacing, camera positions, selective left-arm mirrors and joint limits. It measures the task point through the rendered wrist frame in the guided stations and on the two original benches.
+- During the migration, the original seven practice-pad solutions and a Bayou relay were sampled at 15 ms and 20 ms respectively. All 5,774 pad frames and 981 relay frames matched the requested tool centers to within 0.01 mm. The hinge angles and sampled rates stayed within the URDF limits during each run. These checks apply to the reference frames in the simulator. They do not measure hardware accuracy or certify physical contacts.
+- `tests/browser_robots.py` checks **Full robot** and **Reset camera** on all 27 bimanual missions and verifies that the extra control stays hidden on the other rigs. Inspect the same setup in WebGL 2 and software rendering. Confirm one shared base below the work, two articulated arms, a clear task area and a consistent worktop when changing camera views.
+
 ## Robot mounting and work surfaces
 
 - **Mounts** — Compare the bottom of the native SO-101 mesh in MuJoCo with the mat height. Check the classroom mesh at both pad mounts, the guided stations and the factory. The two mesh exports have slightly different lowest points. The factory test also measures the fingers against both faces of a 37 mm parcel and samples the approach and withdrawal paths.
@@ -12,7 +19,7 @@ In 14 representative missions across all six series, opening an SO-101 bench, sw
 
 ## Selectable robots and Reef Rescue
 
-The 53-mission build contains six series and 67 static files. A clean checkout of the source, with `npm ci --offline --ignore-scripts`, produced a byte-identical build under a separate output directory. The normal `npm test` run passed all 17 test files. The expanded run with `node --test --test-isolation=none --test-reporter=tap tests/*.test.mjs` reported 179 passing checks.
+The 53-mission build contains six series and 68 static files. A clean checkout of the source, with `npm ci --offline --ignore-scripts`, produced a byte-identical build under a separate output directory. The normal `npm test` run passed all 18 test files. The expanded run with `node --test --test-isolation=none --test-reporter=tap tests/*.test.mjs` reported 182 passing checks.
 
 - **Equipment** — The robot walkthrough opens the actual chooser for all 53 missions. A completed local profile makes every station selectable. It checks all 148 supported mission and robot combinations, including 27 bimanual OpenArm options and the 15 original SO-101 pairs. It also runs selected solutions on alternate hardware, checks that the single-arm clamp is labelled, and tests block preservation, edited Python, per-mission overrides and a series default after reload. It does not run 148 complete programs.
 - **Motion** — The robot tests compare the factory SO-101 grasp center with each station and check that the transport arc clears a 37 mm parcel. They sample the SO-101 partner on the four advanced Mars and practice-pad routes. They also forward-transform the alternate OpenArm chain at registered pad and field targets. Reef tests sample the twin OpenArm joint angles, rates and grip alignment for both datasets and compare the SO-101 tool center with the same targets. These are checks on virtual tools and reference poses. They do not certify hardware safety or contact accuracy on a physical robot.

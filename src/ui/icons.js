@@ -13,6 +13,7 @@ const paths = {
   minimize: '<path d="M9 3v6H3m12-6v6h6M3 15h6v6m6 0v-6h6"/>',
   top: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="m8 13 4-4 4 4"/>',
   rover: '<path d="M3 15h18l-2-6h-7l-2 3H4ZM15 9V5l4-2"/><circle cx="6" cy="17" r="2.5"/><circle cx="17" cy="17" r="2.5"/>',
+  pair: '<rect x="9" y="3" width="6" height="3" rx="1"/><path d="M12 6v15m-3 0h6M10 9H5l-3 4 4 3m8-7h5l3 4-4 3M5 18l1-2 2 .5M19 18l-1-2-2 .5"/>',
   arm: '<path d="M2 20h10m-7-1 2-6 8-6 3 3m0 0 3-1m-3 1 1 3"/><circle cx="7" cy="13" r="2.3"/><circle cx="15" cy="7" r="2"/>',
   forward: '<path d="M12 20V4m-6 6 6-6 6 6"/>',
   reverse: '<path d="M12 4v16m-6-6 6 6 6-6"/>',

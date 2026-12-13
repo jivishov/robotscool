@@ -152,7 +152,7 @@ export function createOpenArmWorkbench(container, onReadings, robot, world) {
     },
     setSpeed(value) { speed = value; },
     setView(name) {
-      cameraMode = name === 'pad' ? 'close' : name === 'top' ? 'top' : 'home';
+      cameraMode = name === 'pad' ? 'close' : name === 'top' || name === 'robot' ? name : 'home';
       view?.setView(cameraMode);
     },
     dispose() {

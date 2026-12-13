@@ -1,5 +1,6 @@
 import { Matrix4, CylinderGeometry } from 'three';
-import { axes, offsets, mount, solveArm, jawLength, extension } from './kinematics.js';
+import { bimanual } from './bimanual.js';
+import { axes, offsets, mount, floorLevel, solveArm, jawLength, extension } from './kinematics.js';
 import { v, group, box, cylinder, steel, black, rubber, material, hose, decal } from './model.js';
 
 
@@ -50,6 +51,27 @@ function motorDetail(wrist,accent,side) {
     id.material.map.repeat.x=-1;
     id.material.map.offset.x=1;
   }
+}
+
+// Both URDF arms are children of the same full-height body. The action
+// plane is a raised worktop, 228 mm below the shoulder axes.
+export function makePair(scene, body) {
+  const colors = {left:0xf77d4f, right:0x22c3b0};
+  const pair = bimanual(scene, body, colors);
+  body.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(v(0,0,-1),v(-1,0,0),v(0,1,0)));
+  body.scale.setScalar(1000);
+  body.position.set(0, floorLevel, mount.depth);
+  return ['left','right'].map((name,i) => {
+    const arm = pair[name];
+    const frame = group(arm.wrist);
+    frame.scale.setScalar(.001);
+    const instrument = forceps(frame, material(colors[name],.35,.26));
+    return ({tip,gap},fine,reef) => {
+      arm.set(solveArm(i*2-1,tip,fine ? extension : 0,reef), fine ? .11 : gap);
+      instrument.tool.visible = fine;
+      instrument.pinch(gap);
+    };
+  });
 }
 
 export function makeArm(scene, library, side) {

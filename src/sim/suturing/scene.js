@@ -1,8 +1,12 @@
 import * as T from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { SoftwareRenderer } from "../software-renderer.js";
 import { focusZUp, framePerspective } from "../framing.js";
 import { loadSO101, createSO101 } from "../robots/so101.js";
 import { makeFollower, openArmLibrary, pivot, scale as openArmScale } from "../robots/follower.js";
+import { facingPair, loadBimanual } from "../openarm/bimanual.js";
+import { makeStand } from "../openarm/stand.js";
+import { solveArm as pairedAngles, mount, floorLevel } from "../openarm/kinematics.js";
 import { makeRailClamp } from "../robots/fixture.js";
 import { ROBOTS } from "../../robots.js";
 import { solveArm, MOUNTS, PALM_TO_TIP } from "./arm-model.js";
@@ -74,16 +78,23 @@ function tubeBetween(parent, p1, p2, radius, mat) {
   mesh.quaternion.setFromUnitVectors(yAxis, delta.normalize());
   return mesh;
 }
-function makeSurface(stage) {
+function makeSurface(stage, paired) {
+  if (paired) {
+    const mm = new T.Group();
+    stage.add(mm);
+    mm.rotation.x = Math.PI/2;
+    mm.scale.setScalar(.001);
+    makeStand(mm)('practice');
+  }
   addMesh(
     stage,
-    new T.PlaneGeometry(6, 6, 8, 8),
-    material("#dce5e9"),
-    [0, 0, -0.00015],
+    new T.PlaneGeometry(12, 12, 16, 16),
+    material(paired ? "#a6bac2" : "#dce5e9"),
+    [0, 0, paired ? floorLevel/1000 - .00015 : -.00015],
     false,
   );
   // 25 mm marks registered to the pad coordinate system. Fade them at the bench edges.
-  const grid = texture(1536, 1024, (c, w, h) => {
+  const grid = texture(paired ? 640 : 1536, paired ? 512 : 1024, (c, w, h) => {
     const g = c.createRadialGradient(
       w * 0.5,
       h * 0.5,
@@ -114,7 +125,7 @@ function makeSurface(stage) {
     for (let x = 0; x <= w; x += 128)
       for (let y = 0; y <= h; y += 128) c.fillRect(x - 1.8, y - 1.8, 3.6, 3.6);
   });
-  texturedPlane(stage, 1.2, 0.8, 0, grid);
+  texturedPlane(stage, paired ? .50 : 1.2, paired ? .40 : .8, 0, grid);
 }
 function targetMarkers(stage, container) {
   const markers = sides.map((side) => {
@@ -213,6 +224,7 @@ function targetMarkers(stage, container) {
 }
 
 const views = {
+  robot: { yaw: -.39, elev: .28, width: 1.3, target: [0, -.178, -.128] },
   follow: { yaw: 0, elev: 0.90, width: 0.30, target: [0, 0, 0.06] },
   orbit: { yaw: 0, elev: 0.70, width: 0.79, target: [0, -0.035, 0.112] },
   top: {
@@ -242,6 +254,7 @@ const defaultState = {
 /** Attach an on-demand 3D viewport. Angles are radians, zoom(delta) uses positive to zoom in. */
 export function createScene(container, robot = "dual-so101") {
   const single = !robot.startsWith("dual-");
+  const paired = robot === 'dual-openarm';
   const useOpenArm = robot.endsWith("openarm");
   const canvas = document.createElement("canvas");
   canvas.dataset.robot = robot;
@@ -275,6 +288,17 @@ export function createScene(container, robot = "dual-so101") {
   canvas.dataset.workcell = "suturing";
   canvas.dataset.model = "loading";
   const scene = new T.Scene(), stage = new T.Group();
+  let reflection;
+  if (gl && paired) {
+    const room = new RoomEnvironment();
+    const generator = new T.PMREMGenerator(renderer);
+    reflection = generator.fromScene(room, .025, .1, 100, {size:64});
+    scene.environment = reflection.texture;
+    scene.environmentIntensity = .26;
+    renderer.toneMapping = T.ACESFilmicToneMapping;
+    room.dispose();
+    generator.dispose();
+  }
   // Present the source's mirrored pad frame in RobotScool's Z-up world.
   // The camera and lights below use the same rigid basis change as the stage.
   stage.scale.y = -1;
@@ -301,7 +325,7 @@ export function createScene(container, robot = "dual-so101") {
   const rim = new T.DirectionalLight("#d8edff", 0.72);
   rim.position.set(0.43, 0.55, 0.39);
   scene.add(rim);
-  makeSurface(stage);
+  makeSurface(stage, paired);
   const fixture = createPracticeFixture(stage, () => renderer.invalidateBench?.());
   const shuttle = new T.Group();
   shuttle.userData.layer = "arm";
@@ -354,8 +378,9 @@ export function createScene(container, robot = "dual-so101") {
     const distance = 1.8;
     focusZUp(camera, target, view.yaw, view.elev, distance);
     const heightNeeded =
-      viewName === "side" ? 0.117 : viewName === "pad" ? 0.209 : viewName === "top" ? 0.39 : viewName === "follow" ? 0.17 : 0.405;
-    const span = Math.max(view.width / aspect, heightNeeded) / zoomFactor;
+      viewName === "robot" ? 1.21 : viewName === "side" ? 0.117 : viewName === "pad" ? 0.209 : viewName === "top" ? 0.39 : viewName === "follow" ? 0.17 : 0.405;
+    const full = paired && viewName === 'orbit';
+    const span = Math.max((full ? 1.10 : view.width) / aspect, full ? .75 : heightNeeded) / zoomFactor;
     framePerspective(camera, aspect, span, distance);
     schedule();
   }
@@ -415,6 +440,15 @@ export function createScene(container, robot = "dual-so101") {
         // The collet at the end of the slide is vertical, including
         // during transfers. Give the swivel a stable transverse axis.
         pose.points.palm = vec(current.position).add(new T.Vector3(0,0,.08)).toArray();
+      } else if (paired) {
+        const sign = side === 'left' ? -1 : 1;
+        // Rotate from the pad's mirrored metre frame to the operator's
+        // millimetre frame. A 56 mm collet connects the jaws to the tip.
+        const [x,y,z] = current.position;
+        arm.set(pairedAngles(sign,[1000*x,1000*z,-1000*y],56),.088);
+        pose.points.palm = vec(current.position).addScaledVector(
+          new T.Vector3(sign*.71,-.48,.56).normalize(),.056
+        ).toArray();
       } else if (useOpenArm) {
         const mount = MOUNTS[side];
         const shaft = vec(current.position).sub(vec(pose.points.palm)).normalize();
@@ -468,7 +502,7 @@ export function createScene(container, robot = "dual-so101") {
   }
   const unbind = controls(canvas, rotate, zoom, () => setView("orbit"));
   const ready = Promise.all([
-    useOpenArm ? openArmLibrary() : loadSO101(),
+    paired ? loadBimanual() : useOpenArm ? openArmLibrary() : loadSO101(),
     ...["practice-pad.glb", "practice-shuttle.glb"].map(async (file) => {
       const label = file === "practice-pad.glb" ? "Practice pad" :
         "Curved shuttle";
@@ -488,7 +522,7 @@ export function createScene(container, robot = "dual-so101") {
       }
       fixture.attach(pad);
       shuttle.add(tool);
-      let prepare = true;
+      const pair = paired && facingPair(scene,library,colors,mount.depth/1000,mount.height/1000);
       for (const side of sides) {
         if (side === "left" && single) {
           arms.left = makeRailClamp(stage,{x:-.269,span:.408,fine:true,pad:true});
@@ -496,9 +530,14 @@ export function createScene(container, robot = "dual-so101") {
         }
         const collet = material("#5c7179", { metalness: 0.6, roughness: 0.36 });
         const gauge = material("#dfe8e3", { metalness: 0.62, roughness: 0.28 });
+        if (paired) {
+          const arm = arms[side] = pair[side];
+          tubeBetween(arm.wrist,[-.00143,0,-.150],[-.00143,0,-.175],.008,collet);
+          tubeBetween(arm.wrist,[-.00143,0,-.175],[-.00143,0,-.204],.0035,gauge);
+          continue;
+        }
         if (useOpenArm) {
-          const follower = makeFollower(stage,library,colors[side],!gl,prepare);
-          prepare = false;
+          const follower = makeFollower(stage,library,colors[side],!gl);
           tubeBetween(follower.tool,[0,0,9],[0,0,-16],8,collet);
           tubeBetween(follower.tool,[0,0,-16],[0,0,-.045/openArmScale],3.5,gauge);
           arms[side] = follower;
@@ -552,10 +591,12 @@ export function createScene(container, robot = "dual-so101") {
       });
       materials.forEach((m) => {
         if (m.map) textures.add(m.map);
+        if (m.bumpMap) textures.add(m.bumpMap);
         m.dispose();
       });
       textures.forEach((t) => t.dispose());
       geometries.forEach((g) => g.dispose());
+      reflection?.dispose();
       key.shadow.dispose();
       renderer.dispose();
       if (gl) renderer.forceContextLoss();

@@ -7,7 +7,9 @@ import { workcellClamp } from '../robots/fixture.js';
 import { workcellSO101 } from '../robots/partner.js';
 import { loadSO101 } from '../robots/so101.js';
 import { ROBOTS } from '../../robots.js';
-import { makeArm } from './arm.js';
+import { makeArm, makePair } from './arm.js';
+import { loadBimanual } from './bimanual.js';
+import { makeStand } from './stand.js';
 import { v, group, add } from './model.js';
 import { makeCanister, makeSensor } from './mars.js';
 import { makePad } from './suturing.js';
@@ -76,7 +78,7 @@ export async function createView(surface, onResize = () => {}, robot = 'dual-ope
   const solo = robot !== 'dual-openarm';
   const worlds=world ? [world] : ['mars','suturing'];
   const [library,...backgrounds] = await Promise.all([
-    robot === 'so101' ? loadSO101() : new GLTFLoader().loadAsync(assets + 'arm.glb').then(model=>model.scene),
+    !solo ? loadBimanual() : robot === 'so101' ? loadSO101() : new GLTFLoader().loadAsync(assets + 'arm.glb').then(model=>model.scene),
     ...worlds.map(id=>loader.loadAsync(assets+id+'.webp'))
   ]);
   const backdrops = Object.fromEntries(worlds.map((id,i)=>[id,backgrounds[i]]));
@@ -84,7 +86,7 @@ export async function createView(surface, onResize = () => {}, robot = 'dual-ope
 
   // GLB vertices are in metres. Use millimetres at unit scale so both the
   // GPU and CPU normal transformations see a rigid joint frame.
-  library.traverse?.(node => {
+  if (solo) library.traverse?.(node => {
     if (!node.isMesh) return;
     node.geometry.scale(1000,1000,1000);
   });
@@ -109,7 +111,7 @@ export async function createView(surface, onResize = () => {}, robot = 'dual-ope
   // A longer working distance reduces near-edge enlargement. The camera
   // looks down over the arms, leaving the shoulder bar below the frame.
   const distance = 1000;
-  const camera = new T.PerspectiveCamera(30,1,100,2500);
+  const camera = new T.PerspectiveCamera(30,1,100,3500);
   const scene = new T.Scene();
   const reflections = new Map();
   const stage = group(scene);
@@ -138,10 +140,12 @@ export async function createView(surface, onResize = () => {}, robot = 'dual-ope
   plane.visible = !!gl;
   plane.receiveShadow = true;
   plane.renderOrder = -1;
-  const updateArms = [
-    solo ? workcellClamp(stage) : makeArm(stage,library,-1),
+  const setSurface = solo ? null : makeStand(stage);
+  const updateArms = solo ? [
+    workcellClamp(stage),
     robot === 'so101' ? workcellSO101(stage,library) : makeArm(stage,library,1)
-  ];
+  ] : makePair(stage,library);
+  if (!solo) plane.position.y = library.position.y;
   const fixtures = new Map();
   let fine, sensor, reef, fixture, backdrop, width, height, view='home';
   let lastFrame, disposed=false;
@@ -153,6 +157,7 @@ export async function createView(surface, onResize = () => {}, robot = 'dual-ope
     sensor = mission.id==='sensor';
     reef = mission.world==='reef';
     canvas.dataset.world=mission.world;
+    setSurface?.(mission.world);
     backdrop = backdrops[mission.world];
     if (gl) {
       if (!reflections.has(mission.world)) {
@@ -163,7 +168,7 @@ export async function createView(surface, onResize = () => {}, robot = 'dual-ope
     if (!fixtures.has(mission.id)) {
       const holder = group(stage);
       holder.userData.software = !gl;
-      const update = reef ? makeReef(holder,mission) : fine ? makePad(holder,mission) :
+      const update = reef ? makeReef(holder,mission,!solo) : fine ? makePad(holder,mission) :
         sensor ? makeSensor(holder) : makeCanister(holder);
       fixtures.set(mission.id,{holder,update});
     }
@@ -205,22 +210,40 @@ export async function createView(surface, onResize = () => {}, robot = 'dual-ope
     renderer.setSize(width,height,false);
     const top = view === 'top', closeUp = view === 'close';
     fitBackdrop(scene,renderer,backdrop,aspect,view);
-    const follower = robot==='so101';
-    const pitch = T.MathUtils.degToRad(top ? 90 : follower ? 49 : 57);
-    const aimY = top ? 26 : closeUp ? (fine ? 10 : 49) : follower ? 79 : 105;
-    // A single SO-101 includes its bench-mounted base in the overview.
-    const overview = follower ? [830,610] : fine ? [645,423] : [670,467];
-    const detail = fine ? [391,256] : [reef ? 530 : sensor ? 574 : 453,324];
-    const plan = fine ? [446,310] : [640,404];
-    const [span,rise] = top ? plan : closeUp ? detail : overview;
-    const fieldHeight = Math.max(rise,span/aspect);
-    camera.position.set(0,aimY+distance*Math.sin(pitch),distance*Math.cos(pitch));
-    camera.rotation.set(-pitch,0,0);
-    // On tall displays add headroom above the work instead of bringing
-    // the crossbar under the camera into the bottom of the shot.
-    if (!follower && !top) camera.translateY(Math.max(0,fieldHeight/2-(closeUp ? 192 : 230)));
+    const full = !solo && view === 'robot';
+    scene.userData.shadowPlane = full ? plane.position.y : 0;
+    if (!solo && gl) {
+      // The taller view includes the full length of the floor shadows.
+      const span = full ? 1040 : 510;
+      Object.assign(key.shadow.camera,{left:-span,right:span,top:span,bottom:-span,far:full ? 2700 : 1900});
+      key.shadow.camera.updateProjectionMatrix();
+    }
     canvas.dataset.view=view;
-    framePerspective(camera,aspect,fieldHeight,distance);
+    if (full) {
+      // Use a local rotation in both renderers. The fallback camera is
+      // parented to a Z-up stage, so world-space lookAt would roll it.
+      const range = 2180;
+      camera.rotation.set(-.28,Math.PI-.39,0,'YXZ');
+      camera.position.set(0,0,range).applyQuaternion(camera.quaternion).add(v(0,-128,178));
+      framePerspective(camera,aspect,Math.max(1190,1300/aspect),range);
+    } else {
+      const follower = robot==='so101';
+      const pitch = T.MathUtils.degToRad(top ? 90 : follower ? 49 : solo ? 57 : 66);
+      const aimY = top ? 26 : closeUp ? (fine ? 10 : 49) : follower ? 79 : 105;
+      // A single SO-101 includes its bench-mounted base in the overview.
+      const overview = follower ? [830,610] : fine ? [645,423] : [670,467];
+      const detail = fine ? [391,256] : [reef ? 530 : sensor ? 574 : 453,324];
+      const plan = fine ? [446,310] : [640,404];
+      const [span,rise] = top ? plan : closeUp ? detail : overview;
+      const fieldHeight = Math.max(rise,span/aspect);
+      camera.position.set(0,aimY+distance*Math.sin(pitch),distance*Math.cos(pitch));
+      camera.rotation.set(-pitch,0,0);
+      // On tall displays add headroom above the work instead of bringing
+      // the crossbar under the camera into the bottom of the shot.
+      const clearance = solo ? (closeUp ? 192 : 230) : (closeUp ? 156 : 215);
+      if (!follower && !top) camera.translateY(Math.max(0,fieldHeight/2-clearance));
+      framePerspective(camera,aspect,fieldHeight,distance);
+    }
     camera.updateMatrixWorld();
     if (lastFrame) renderer.render(scene,camera);
     onResize();
