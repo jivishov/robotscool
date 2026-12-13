@@ -9,8 +9,11 @@ function badge(model) {
   const mechanism = so
     ? '<path d="M12 44 9 22 26 9 42 21" stroke-width="10"/><path d="M12 44 9 22 26 9 42 21" stroke-width="6" stroke="' + shell + '"/><rect x="6" y="17" width="8" height="10" rx="1" fill="#ffae67"/><rect x="22" y="6" width="9" height="8" rx="1" fill="#ffae67"/><path d="M39 21v12h4M39 23l8 4 1 4" stroke-width="3"/>'
     : '<path d="M13 42 17 15Q18 8 28 12L44 20" stroke-width="13"/><path d="M13 42 17 15Q18 8 28 12L44 20" stroke-width="9" stroke="' + shell + '"/><circle cx="14" cy="37" r="5" fill="#53c8bb"/><circle cx="21" cy="13" r="5" fill="#f59246"/><path d="M43 20v7m-5 9-2-4v-5h14v5l-2 4" stroke-width="3"/><path d="M40 23h6" stroke="#ffb839" stroke-width="3"/>'
+  const base = so
+    ? '<path fill="' + shell + '" d="M3 50v-3h2v-8h13v8h5v3Z"/><path d="M9 43h5"/>'
+    : '<path fill="#476c80" d="M2 50v-5l5-4h12l5 4v5Z"/><path d="M7 46h12" stroke="#c5e8e8"/>'
   const arm = '<g fill="none" stroke="#1b3447" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.2">' +
-    mechanism + '<path fill="#476c80" d="M2 50v-5l5-4h12l5 4v5Z"/><path d="M7 46h12" stroke="#c5e8e8"/></g>'
+    mechanism + base + '</g>'
   return '<svg viewBox="0 0 92 60" aria-hidden="true"><path d="M3 53h86" stroke="#9ebac0" stroke-width="2"/>' +
     (pair ? '<g transform="translate(0 12) scale(.8)">' + arm + '</g><g transform="translate(92 12) scale(-.8 .8)">' + arm + '</g>' :
       '<g transform="translate(17 2)">' + arm + '</g>') + '</svg>'
