@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SO101_BASE_Z } from './joints.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 const W = 0.78,
@@ -109,11 +110,12 @@ function cityWindow() {
   const view = texture(softened.c);
   view.wrapS = THREE.RepeatWrapping;
   view.repeat.x = 2.15;
+  view.offset.x = (1 - view.repeat.x) / 2;
   return new THREE.MeshBasicMaterial({ map: view, toneMapped: false });
 }
 
 function workSurface(fixtures, exchangeRadius) {
-  const { c, ctx } = canvas(1800, 1100),
+  const { c, ctx } = canvas(W * 2300, D * 2300),
     px = (x) => (x / W + 0.5) * c.width,
     py = (y) => (0.5 - y / D) * c.height;
   ctx.fillStyle = '#d8e5df';
@@ -238,7 +240,7 @@ function plaque(parent, label, x, y, width, bg, fg) {
     sign(label, bg, fg),
     x,
     y,
-    0.0014,
+    SO101_BASE_Z + 0.0004,
   );
   signFace.castShadow = false;
 }
@@ -264,7 +266,7 @@ export function makeMedicalRoom(
     -0.0288,
   );
   part(root, rounded(W + 0.049, D + 0.042, 0.016, 0.007), mineral, 0, 0, -0.013);
-  part(root, rounded(W + 0.004, D + 0.005, 0.004, 0.003), ply('#96aca2'), 0, 0, -0.006);
+  part(root, rounded(W + 0.004, D + 0.005, 0.004, 0.003), ply('#96aca2'), 0, 0, SO101_BASE_Z - 0.0021);
   const board = part(
     root,
     new THREE.PlaneGeometry(W, D),
@@ -275,52 +277,62 @@ export function makeMedicalRoom(
     }),
     0,
     0,
-    -0.0039,
+    SO101_BASE_Z,
   );
   board.castShadow = false;
   for (const [i, side] of ['LEFT', 'RIGHT'].entries()) {
     const [x, y] = bases[i],
       color = i ? coral : teal;
-    part(root, rounded(0.139, 0.104, 0.005, 0.003), alloy, x, y, -0.0015);
-    part(root, new THREE.BoxGeometry(0.127, 0.002, 0.003), ply(color), x, y - 0.051, 0.001);
-    for (const dx of [-0.061, 0.061])
-      for (const dy of [-0.044, 0.044]) {
-        part(root, drum(0.0033, 0.0022, 12), alloy, x + dx, y + dy, 0.0016);
-        part(root, drum(0.0015, 0.00065, 6), ply('#425457'), x + dx, y + dy, 0.0029);
-      }
-    plaque(root, side, x, y - 0.072, 0.06, color, '#fff7d9');
+    plaque(root, side, x + (i ? -0.034 : 0.034), y - 0.072, 0.06, color, '#fff7d9');
   }
-  // Small bench feet and a bevel leave the top visibly supported above the floor.
+  // Bake the soft contact shadows into the floor, under the actual feet.
+  const { c, ctx } = canvas(510, 480);
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.translate(c.width / 2, c.height / 2);
+  ctx.scale(200, -200);
+  ctx.fillStyle = '#a1aeae';
+  ctx.filter = 'blur(11px)';
+  ctx.fillRect(-W / 2, -D / 2, W, D);
+  ctx.fillStyle = '#657373';
+  ctx.filter = 'blur(2.5px)';
   for (const x of [-0.338, 0.338])
-    for (const y of [-0.203, 0.203])
-      part(root, rounded(0.076, 0.048, 0.067, 0.006), alloy, x, y, -0.071);
+    for (const y of [-0.203, 0.203]) {
+      part(root, rounded(0.076, 0.048, 0.064, 0.006), alloy, x, y, -0.074);
+      ctx.fillRect(x - 0.038, y - 0.024, 0.076, 0.048);
+    }
+  const finish = ply('#a9bdb7', 0.79, 0.1);
+  finish.map = texture(c);
   const floor = part(
     root,
-    new THREE.PlaneGeometry(2.55, 2.4),
-    ply('#a9bdb7', 0.79, 0.1),
+    new THREE.PlaneGeometry(2.55, 2.4, 4, 4),
+    finish,
     0,
     0,
     -0.106,
   );
   floor.castShadow = false;
+  const backdrop = new THREE.Group();
+  root.add(backdrop);
   const backY = 0.351;
-  part(root, new THREE.BoxGeometry(2.9, 0.035, 0.7), ply('#c5d7ce', 0.8), 0, backY + 0.03, 0.2);
-  const glass = part(root, new THREE.PlaneGeometry(2.82, 0.37), cityWindow(), 0, backY, 0.155);
+  part(backdrop, new THREE.BoxGeometry(2.9, 0.035, 0.7), ply('#c5d7ce', 0.8), 0, backY + 0.03, 0.2);
+  const glass = part(backdrop, new THREE.PlaneGeometry(2.82, 0.37), cityWindow(), 0, backY, 0.155);
   glass.rotation.x = Math.PI / 2;
   glass.castShadow = glass.receiveShadow = false;
   const frame = ply('#a5b7b2', 0.43, 0.37);
-  part(root, new THREE.BoxGeometry(2.8, 0.017, 0.008), frame, 0, backY - 0.01, -0.026);
+  part(backdrop, new THREE.BoxGeometry(2.8, 0.017, 0.008), frame, 0, backY - 0.01, -0.026);
   for (const x of [-1.02, -0.411, 0.43, 1.02])
-    part(root, new THREE.BoxGeometry(0.008, 0.013, 0.38), frame, x, backY - 0.008, 0.155);
+    part(backdrop, new THREE.BoxGeometry(0.008, 0.013, 0.38), frame, x, backY - 0.008, 0.155);
   // A secondary instrument counter anchors the sill in the room.
-  part(root, rounded(2.4, 0.07, 0.024, 0.004), mineral, 0, 0.324, -0.044);
+  const sillY = 0.324, sillDepth = 0.07;
+  part(backdrop, rounded(2.4, sillDepth, 0.024, 0.004), mineral, 0, sillY, -0.044);
   const programPlate = part(
     root,
     new THREE.PlaneGeometry(0.136, 0.026),
     sign('BAYOU SHIFT', '#38585a', '#e9e9ce'),
     -0.208,
     -0.157,
-    -0.00345,
+    SO101_BASE_Z + 0.0004,
   );
   programPlate.castShadow = false;
   const exercise = part(
@@ -329,7 +341,7 @@ export function makeMedicalRoom(
     sign('CARRIER RELAY', '#c1cfc4', '#314d50'),
     -0.208,
     -0.182,
-    -0.00335,
+    SO101_BASE_Z + 0.0004,
   );
   exercise.castShadow = false;
   const relay = exercise.material,
@@ -337,6 +349,10 @@ export function makeMedicalRoom(
   return {
     root,
     board,
+    setCamera(camera) {
+      // Cut away the wall as we orbit behind the window sill.
+      backdrop.visible = camera.position.y < sillY - sillDepth / 2;
+    },
     setChapter(chapter) {
       exercise.material = chapter >= 6 ? practice : relay;
     },

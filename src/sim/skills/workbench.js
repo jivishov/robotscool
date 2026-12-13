@@ -37,7 +37,7 @@ export async function createSkillsWorkbench(container, onChange, robot) {
       if (elapsed >= duration) break;
       // Keep pauses and distinct line highlights in reduced-motion mode.
       if (!reduced.matches && command.kind !== 'wait') {
-        view.draw(interpolatePose(state.pose, next.pose, elapsed / duration), state.cargo);
+        view.draw(interpolatePose(state.pose, next.pose, elapsed / duration, state.cargo), state.cargo);
       }
     }
     state = next;

@@ -1,4 +1,4 @@
-import { atTargetAngle, PAN_PIVOT_X } from './joints.js';
+import { atTargetAngle, PAN_PIVOT_X, SO101_BASE_Z } from './joints.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
@@ -162,32 +162,36 @@ function printSurveyContours(ctx, width, height) {
 }
 
 function markingTexture(mars = false) {
-  const width = 1536,
-    height = 1024;
+  // Three pixels per millimetre keeps the 20 mm grid square on the
+  // 547 × 356 mm mat and the printed ruler in real centimetres.
+  const pixelsPerMeter = 3000;
+  const width = Math.round(MAT_WIDTH * pixelsPerMeter),
+    height = Math.round(MAT_DEPTH * pixelsPerMeter);
   const canvas = Object.assign(document.createElement('canvas'), { width, height });
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = mars ? '#613f3e' : '#344a60';
   ctx.fillRect(0, 0, width, height);
-  const margin = 48,
-    step = 48;
+  const step = 0.02 * pixelsPerMeter,
+    left = (width - 26 * step) / 2,
+    top = (height - 16 * step) / 2;
   if (mars) printSurveyContours(ctx, width, height);
   ctx.strokeStyle = mars ? '#735455' : '#475e76';
   ctx.lineWidth = 1.8;
   ctx.beginPath();
-  for (let x = margin; x <= width - margin; x += step) {
-    ctx.moveTo(x, margin);
-    ctx.lineTo(x, height - margin);
+  for (let x = left; x <= width - left; x += step) {
+    ctx.moveTo(x, top);
+    ctx.lineTo(x, height - top);
   }
-  for (let y = margin; y <= height - margin; y += step) {
-    ctx.moveTo(margin, y);
-    ctx.lineTo(width - margin, y);
+  for (let y = top; y <= height - top; y += step) {
+    ctx.moveTo(left, y);
+    ctx.lineTo(width - left, y);
   }
   ctx.stroke();
   ctx.strokeStyle = mars ? '#ad8574' : '#7891a5';
   ctx.lineWidth = 2.3;
   ctx.beginPath();
-  for (let x = margin; x <= width - margin; x += step * 2) {
-    for (let y = margin; y <= height - margin; y += step * 2) {
+  for (let x = left; x <= width - left; x += step * 2) {
+    for (let y = top; y <= height - top; y += step * 2) {
       ctx.moveTo(x - 4, y);
       ctx.lineTo(x + 4, y);
       ctx.moveTo(x, y - 4);
@@ -197,12 +201,13 @@ function markingTexture(mars = false) {
   ctx.stroke();
   // Metric graduations and fixture registration marks engraved into the work mat.
   ctx.fillStyle = '#a3b6be';
-  ctx.font = '17px monospace';
-  for (let x = margin; x <= width - margin; x += step) {
+  ctx.font = '21px monospace';
+  for (let x = left; x <= width - left; x += step) {
     ctx.fillRect(x, height - 32, 2, 8);
-    if ((x - margin) % (step * 4) === 0)
-      ctx.fillText(String(((x - margin) / step) * 2), x + 5, height - 20);
+    if ((x - left) % (step * 4) === 0)
+      ctx.fillText(String(((x - left) / step) * 2), x + 5, height - 20);
   }
+  ctx.fillText('cm', width - left - 36, height - 20);
   printBearingScale(ctx, width, height, mars);
   const t = new THREE.CanvasTexture(canvas);
   t.colorSpace = THREE.SRGBColorSpace;
@@ -215,26 +220,19 @@ export function makeBench(scene) {
     edge = material('#4b5f78', 0.38, 0.48);
   const slab = new RoundedBoxGeometry(0.56, 0.369, 0.015, 3, 0.006);
   const mat = part(scene, slab, bottom, 0.12, 0, -0.018);
-  part(scene, new RoundedBoxGeometry(0.558, 0.367, 0.008, 3, 0.0035), edge, 0.12, 0, -0.009);
+  part(scene, new RoundedBoxGeometry(0.558, 0.367, 0.010, 3, 0.0035), edge, 0.12, 0, SO101_BASE_Z - 0.0051);
   const top = new THREE.MeshStandardMaterial({
     map: markingTexture(),
     roughness: 0.9,
     metalness: 0.06,
   });
-  part(scene, new THREE.PlaneGeometry(MAT_WIDTH, MAT_DEPTH), top, MAT_CENTER_X, 0, -0.0049);
+  part(scene, new THREE.PlaneGeometry(MAT_WIDTH, MAT_DEPTH), top, MAT_CENTER_X, 0, SO101_BASE_Z);
   const screw = material('#acbac0', 0.35, 0.7);
   const hole = material('#202d3a', 0.9);
   for (const x of [-0.148, 0.388])
     for (const y of [-0.171, 0.171]) {
-      part(scene, cylinder(0.0045, 0.0019, 20), screw, x, y, -0.004);
-      part(scene, cylinder(0.0019, 0.0009, 6), hole, x, y, -0.0028);
-    }
-  const basePlate = new RoundedBoxGeometry(0.132, 0.099, 0.005, 3, 0.002);
-  part(scene, basePlate, material('#526578', 0.42, 0.48), 0, 0, -0.0025);
-  for (const x of [-0.057, 0.056])
-    for (const y of [-0.041, 0.041]) {
-      part(scene, cylinder(0.0035, 0.0022, 16), screw, x, y, 0.0011);
-      part(scene, cylinder(0.0014, 0.001, 6), hole, x, y, 0.0023);
+      part(scene, cylinder(0.0045, 0.0019, 20), screw, x, y, SO101_BASE_Z + 0.0009);
+      part(scene, cylinder(0.0019, 0.0009, 6), hole, x, y, SO101_BASE_Z + 0.0021);
     }
   const backing = Object.assign(document.createElement('canvas'), { width: 256, height: 256 });
   const context = backing.getContext('2d');
@@ -247,7 +245,7 @@ export function makeBench(scene) {
   const groundMap = new THREE.CanvasTexture(backing);
   groundMap.colorSpace = THREE.SRGBColorSpace;
   const ground = new THREE.MeshStandardMaterial({ map: groundMap, roughness: 0.97 });
-  const floor = part(scene, new THREE.PlaneGeometry(2.15, 2.15), ground, 0.12, 0, -0.026);
+  const floor = part(scene, new THREE.PlaneGeometry(2.15, 2.15, 4, 4), ground, 0.12, 0, -0.026);
   floor.castShadow = false;
   const earthMap = top.map;
   let marsMap;
@@ -297,10 +295,10 @@ export function makeGuide() {
     positions.push(
       yaw + Math.cos(r) * (radius - len),
       -Math.sin(r) * (radius - len),
-      -0.0039,
+      0.001,
       yaw + Math.cos(r) * radius,
       -Math.sin(r) * radius,
-      -0.0039
+      0.001
     );
   }
   const marks = new THREE.BufferGeometry();
@@ -317,7 +315,7 @@ export function makeGuide() {
     const a = (degrees * Math.PI) / 180;
     const x = yaw + Math.cos(a) * 0.232,
       y = -Math.sin(a) * 0.232;
-    part(sectors, new THREE.RingGeometry(0.01, 0.0125, 6), sectorInk, x, y, -0.0035).castShadow =
+    part(sectors, new THREE.RingGeometry(0.01, 0.0125, 6), sectorInk, x, y, 0.0014).castShadow =
       false;
     const label = degrees > 0 ? `+${degrees}°` : `${degrees}°`;
     part(
@@ -326,7 +324,7 @@ export function makeGuide() {
       stamp(label, '#ffdab2'),
       x + 0.039,
       y,
-      -0.0035
+      0.0014
     ).castShadow = false;
   }
   sectors.visible = false;
@@ -335,7 +333,7 @@ export function makeGuide() {
   root.add(marker);
   const pointer = new THREE.Group();
   root.add(pointer);
-  pointer.position.set(yaw, 0, -0.0034);
+  pointer.position.set(yaw, 0, 0.0015);
   const pointerInk = new THREE.MeshBasicMaterial({ color: '#fff0bd', toneMapped: false });
   const dot = part(pointer, new THREE.CircleGeometry(0.004, 24), pointerInk, 0.232, 0, 0);
   dot.castShadow = false;
@@ -407,7 +405,7 @@ export function makeGuide() {
       pointer.visible = marker.visible || scanSectors;
       if (!marker.visible) return;
       const a = (angle * Math.PI) / 180;
-      marker.position.set(yaw + Math.cos(a) * 0.232, -Math.sin(a) * 0.232, -0.0035);
+      marker.position.set(yaw + Math.cos(a) * 0.232, -Math.sin(a) * 0.232, 0.0014);
       label = part(
         marker,
         new THREE.PlaneGeometry(0.079, 0.039),
@@ -457,7 +455,7 @@ export function dressStand(object, key) {
   plinth.position.z = -0.049;
   object.add(plinth);
   const half = 0.053;
-  part(plinth, cylinder(0.025, 0.008), metal, 0, 0, -half + 0.004);
+  part(plinth, cylinder(0.025, 0.008 - SO101_BASE_Z), metal, 0, 0, -half + 0.004 + SO101_BASE_Z / 2);
   part(plinth, cylinder(0.009, 0.089, 18), metal, 0, 0, 0);
   part(plinth, cylinder(0.026, 0.008), cap, 0, 0, half - 0.004);
   part(
@@ -472,18 +470,21 @@ export function dressStand(object, key) {
     plinth,
     new THREE.PlaneGeometry(0.042, 0.021),
     stamp(key, '#e9f1d9'),
-    0,
-    -0.038,
-    -half + 0.0003
+    key === 'A' ? 0.038 : 0,
+    key === 'A' ? 0 : -0.038,
+    -half + SO101_BASE_Z + 0.0003
   );
   label.castShadow = false;
   // The delivery stands carry matching clip-on station flags. The original floor
   // letters stay visible overhead while the flags face the home camera.
+  // Put A's flag to the right of the post so B's cap cannot mask it.
+  const offset = key === 'A' ? 0.022 : 0;
+  if (offset) part(plinth, new THREE.BoxGeometry(offset, 0.005, 0.009), metal, offset/2, -0.006, 0.001);
   const badge = part(
     plinth,
     new THREE.PlaneGeometry(0.032, 0.029),
     stationBadge(key),
-    0,
+    offset,
     -0.011,
     0.001
   );

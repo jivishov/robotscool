@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { CameraFraming } from './framing.js';
+import { SO101_BASE_Z } from './joints.js';
 import { objectNames } from './engine.js';
 import { makeBench, makeGuide, material, dressStand, sampleMesh, dressMarsSample, dressMarsStand } from './bench.js';
 import { makeMarsRover } from './rover-model.js';
@@ -80,17 +81,16 @@ export class WorkbenchView {
       room.dispose();
       generator.dispose();
     }
-    this.camera = new THREE.OrthographicCamera(-0.36, 0.36, 0.2, -0.2, 0.01, 8);
+    this.camera = new THREE.PerspectiveCamera(20, 1, 0.25, 8);
     this.fieldCamera=this.camera;
     this.marsCamera=new THREE.PerspectiveCamera(35,1,.015,60);
     this.marsCamera.up.set(0,0,1);
     this.camera.up.set(0, 0, 1);
     this.controls = new OrbitControls(this.camera, canvas);
     this.controls.enablePan = false;
-    this.controls.minZoom = 0.65;
-    this.controls.maxZoom = 2.5;
+    this.controls.minDistance = 0.9;
+    this.controls.maxDistance = 3;
     this.controls.maxPolarAngle = Math.PI * 0.485;
-    this.controls.minPolarAngle = 0.001;
     this.controls.addEventListener('change', () => {
       this.dirty = true;
     });
@@ -228,7 +228,8 @@ export class WorkbenchView {
     }
     if(changed) {
       this.camera=mars?this.marsCamera:this.fieldCamera;this.controls.object=this.camera;
-      this.controls.minDistance=.27;this.controls.maxDistance=2;
+      this.controls.minDistance=mars ? .27 : .9;
+      this.controls.maxDistance=mars ? 2 : 3;
       this.scene.background=mars?this.horizon.texture:new THREE.Color(medical?'#c6d9d1':'#173033');
       this.scene.fog=mars?new THREE.FogExp2('#ba967c',.13):new THREE.FogExp2(medical?'#c5d6ce':'#173033',.18);
       this.sky.color.set(mars?'#ffe9cf':'#fff8e8');this.sky.groundColor.set(mars?'#a17c69':medical?'#a4c8bd':'#91a8a6');
@@ -236,7 +237,8 @@ export class WorkbenchView {
       this.rim.intensity=mars?.95:medical?1.21:1.9;
       if(!mars){this.sun.position.set(-.36,-.4,.69);this.sun.target.position.set(.1,0,0);this.setView('home');}
     }
-    this.guide.root.position.set(0,0,0);this.guide.root.rotation.z=0;
+    this.scene.userData.shadowPlane = mars ? -.0003 : SO101_BASE_Z;
+    this.guide.root.position.set(0,0,SO101_BASE_Z);this.guide.root.rotation.z=0;
     this.renderer.invalidateBench?.();
     this.guide.set(config.targetAngle, mars && config.chapter === 4);
     this.guide.root.visible = !medical && !config.cargo;
@@ -252,16 +254,7 @@ export class WorkbenchView {
 
   setView(name) {
     if(this.mars){this.chase.reset(name);this.dirty=true;return;}
-    this.framing.setPreset(name === 'top' ? 'top' : 'home');
-    this.controls.target.set(this.medical ? 0 : .125, 0, this.medical ? .105 : .085);
-    this.camera.position
-      .copy(this.controls.target)
-      .add(
-        name === 'top' ? new THREE.Vector3(0, -0.003, 0.92) : this.medical ? new THREE.Vector3(.32,-.87,.44) : new THREE.Vector3(0.28, -0.7, 0.245)
-      );
-    this.camera.zoom = 1;
-    this.camera.updateProjectionMatrix();
-    this.controls.update();
+    this.framing.setPreset(name === 'top' ? 'top' : 'home', this.medical);
     this.dirty = true;
   }
 
@@ -272,6 +265,7 @@ export class WorkbenchView {
       this.clinic.update(this.engine);
       this.scene.updateMatrixWorld();
       this.framing.update(this.tools.links,this.clinic.stations,this.clinic.board);
+      this.clinic.room.setCamera(this.camera);
       this.renderer.render(this.scene,this.camera);
       this.dirty=false;
       return;
@@ -282,7 +276,7 @@ export class WorkbenchView {
       this.rover.update(pose);this.chase.update(pose,this.route);
       const angle=THREE.MathUtils.degToRad(pose.heading);
       this.guide.root.rotation.z=angle;
-      this.guide.root.position.set(pose.x+.034846*Math.cos(angle)-.000231*Math.sin(angle),pose.y+.034846*Math.sin(angle)+.000231*Math.cos(angle),.005);
+      this.guide.root.position.set(pose.x+.034846*Math.cos(angle)-.000231*Math.sin(angle),pose.y+.034846*Math.sin(angle)+.000231*Math.cos(angle),.0001);
       this.guide.root.visible=!this.config.cargo && !!pose.aligned && !!pose.parked;
       this.horizon.draw(this.camera);
       this.sun.position.set(pose.x-.48,pose.y-.54,.83);this.sun.target.position.set(pose.x,pose.y,0);

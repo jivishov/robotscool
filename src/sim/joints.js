@@ -1,5 +1,9 @@
 // Shoulder-pan axis in the mounted SO-101 base frame, in meters.
 export const PAN_PIVOT_X = 0.0388353;
+// Underside relative to the MJCF origin. The native STL seats at -2.4 mm.
+// The compact classroom mesh has a few vertices another 0.2 mm lower.
+export const SO101_BASE_Z = -0.0024;
+export const SO101_PACKED_BASE_Z = -0.0026;
 
 // Whole-degree classroom controls inside the SO-101's calibrated limits.
 export const JOINTS = [

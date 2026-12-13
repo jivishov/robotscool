@@ -2,9 +2,17 @@
 
 The learner suites open the production workbench, move native sliders and enter programs through the Python editor. Each starts in an empty Chromium profile. The tests record which requests load WebAssembly, whether any program submission makes a network request, failed HTTP responses and uncaught browser errors.
 
+## Robot mounting and work surfaces
+
+- **Mounts** — Compare the bottom of the native SO-101 mesh in MuJoCo with the mat height. Check the classroom mesh at both pad mounts, the guided stations and the factory. The two mesh exports have slightly different lowest points. The factory test also measures the fingers against both faces of a 37 mm parcel and samples the approach and withdrawal paths.
+- **Projection** — `tests/surface.test.mjs` projects the bench corners in Home and overhead views at three aspect ratios. It checks level edges, true overhead proportions and repeatable framing. Across both triangles of a printed mat, it compares the software renderer’s texture coordinates with independent ray intersections at three viewing angles.
+- **Visual review** — Check the reef deck, practice pad, rover, parcel stations and bench markings with WebGL 2 and Canvas 2D. Orbit behind the Bayou Shift bench and confirm the window wall clears the view. Zoom and reset with a mouse and touch. From overhead, the 411 × 256 mm reef deck and the 273 × 213 mm suture tray should match their physical proportions. A view from the side should show natural foreshortening.
+
+In 14 representative missions across all six series, opening an SO-101 bench, switching to OpenArm and switching back produced a pixel-identical software frame. The middle frame differed in every case. The camera reset test also matched the initial image after a wheel zoom.
+
 ## Selectable robots and Reef Rescue
 
-The 53-mission build contains six series and 67 static files. A clean checkout of the source, with `npm ci --offline --ignore-scripts`, produced a byte-identical build under a separate output directory. The normal `npm test` run passed all 16 test files. The expanded run with `node --test --test-isolation=none --test-reporter=tap tests/*.test.mjs` reported 174 passing checks.
+The 53-mission build contains six series and 67 static files. A clean checkout of the source, with `npm ci --offline --ignore-scripts`, produced a byte-identical build under a separate output directory. The normal `npm test` run passed all 17 test files. The expanded run with `node --test --test-isolation=none --test-reporter=tap tests/*.test.mjs` reported 179 passing checks.
 
 - **Equipment** — The robot walkthrough opens the actual chooser for all 53 missions. A completed local profile makes every station selectable. It checks all 148 supported mission and robot combinations, including 27 bimanual OpenArm options and the 15 original SO-101 pairs. It also runs selected solutions on alternate hardware, checks that the single-arm clamp is labelled, and tests block preservation, edited Python, per-mission overrides and a series default after reload. It does not run 148 complete programs.
 - **Motion** — The robot tests compare the factory SO-101 grasp center with each station and check that the transport arc clears a 37 mm parcel. They sample the SO-101 partner on the four advanced Mars and practice-pad routes. They also forward-transform the alternate OpenArm chain at registered pad and field targets. Reef tests sample the twin OpenArm joint angles, rates and grip alignment for both datasets and compare the SO-101 tool center with the same targets. These are checks on virtual tools and reference poses. They do not certify hardware safety or contact accuracy on a physical robot.

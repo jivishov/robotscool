@@ -38,7 +38,7 @@
   .robot-content small { font-size:13px }
 }
 @media(max-width:450px) {
-  #app [data-holding]:not([hidden]) { position:absolute; left:0; top:39px }
+  #app .grip-status:not([hidden]) { position:absolute; left:0; top:39px }
   #app .sim-status { font-size:10px }
 }
 @media(max-width:360px) {

@@ -32,7 +32,7 @@ export class RoverCamera {
         target.x=(target.x+goal.x)*.5;target.y=(target.y+goal.y)*.5;target.z=.02;
       }
       if(type==='arm') offset.set(.32,-.66,.22);
-      else if(type==='top') offset.set(0,-.001,Math.max(.83, goal ? Math.hypot(x-goal.x,y-goal.y)*1.6+.52 : .83));
+      else if(type==='top') offset.set(0,-.000001,Math.max(.83, goal ? Math.hypot(x-goal.x,y-goal.y)*1.6+.52 : .83));
       else if(leg>.28)offset.set(-.74,-.80,.26);
       else offset.set(.22,-.95,.25);
       const cameraBearing = type==='rover' && goal ? MathUtils.degToRad(goal.heading) : angle;

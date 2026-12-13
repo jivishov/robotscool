@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { box, cylinder, decal, group, material, mesh, black, steel, white, rubber, hose } from '../openarm/model.js';
-import { crateSize, pedestal } from './arm.js';
+import { crateSize } from './arm.js';
 
 export const orange = material(0xff8527,.16,.34);
 export const teal = material(0x0ab49f,.2,.36);
@@ -8,6 +8,10 @@ const paint = material(0x29425a,.25,.47);
 const alloy = material(0x8a9ea8,.57,.39);
 const paper = material(0xf5c788,.02,.6);
 const rad = T.MathUtils.degToRad;
+// Face the long edge of the bench toward the student. The arm works
+// diagonally across it, separating the two stations in the front view.
+export const benchHeading = 34;
+const angle = rad(benchHeading);
 
 function drum(parent, finish, radius, height, x,y,z, sides=48) {
   const obj = cylinder(parent,finish,radius,height,x,y,z,sides);
@@ -26,10 +30,6 @@ function printed(parent,w,h,z,width,paint,x=0) {
   const map = new T.CanvasTexture(canvas);
   map.colorSpace=T.SRGBColorSpace;
   map.anisotropy=8;
-  // Inset a texel to avoid sampling the seam. A UV window also engages
-  // the shared software renderer's perspective-correct sampling path.
-  map.offset.set(1/canvas.width,1/canvas.height);
-  map.repeat.set(1-2/canvas.width,1-2/canvas.height);
   const plane=mesh(parent,new T.PlaneGeometry(w,h),material(0xffffff,.02,.7,{map}),x,0,z);
   plane.castShadow=false;
   return plane;
@@ -50,7 +50,9 @@ function dial(c, arm) {
   c.beginPath();
   c.roundRect(-w/2+11,-h/2+11,w-22,h-22,18);
   c.stroke();
-  c.translate(-160,0);
+  c.save();
+  c.translate(-160*Math.cos(angle),-160*Math.sin(angle));
+  c.rotate(angle);
   for(let j=0; j<4; j++) {
     c.beginPath();
     c.lineWidth = j===0 ? 3 : 1.6;
@@ -84,23 +86,26 @@ function dial(c, arm) {
     c.fill();
     c.fillStyle=ink;
     c.fillRect(-16,-1.5,32,3); c.fillRect(-1.5,-16,3,32);
-    c.translate(119,0);
-    c.rotate(rad(deg-38));
+    // Keep the three labels to the right of their matching targets.
+    c.rotate(rad(deg)-angle);
+    c.translate(100,0);
     c.textAlign='center'; c.textBaseline='middle';
     c.font='bold 31px sans-serif';
     c.fillText((deg>0?'+':'')+deg+'°',0,0);
     c.restore();
   }
-  c.fillStyle='#a4d4d0';
-  c.font='bold 24px sans-serif';
-  c.fillText(arm.label,-136,328);
-  c.fillStyle='#ffb251';
-  for(let i=0;i<5;i++) c.fillRect(-136+10*i,290,6,6);
-  const grounding=c.createRadialGradient(0,0,78,0,0,152);
+  const grounding=arm.pedestal ? c.createRadialGradient(0,0,78,0,0,152)
+    : c.createRadialGradient(-18,0,22,-18,0,72);
   grounding.addColorStop(0,'#041726dd');
   grounding.addColorStop(1,'#04172600');
   c.fillStyle=grounding;
   c.fillRect(-155,-155,310,310);
+  c.restore();
+  c.fillStyle='#a4d4d0';
+  c.font='bold 24px sans-serif';
+  c.fillText(arm.label,-296,328);
+  c.fillStyle='#ffb251';
+  for(let i=0;i<5;i++) c.fillRect(-296+10*i,290,6,6);
 }
 
 function wood(c) {
@@ -122,9 +127,9 @@ function wood(c) {
   }
 }
 
-function footing(parent, label) {
+function openArmFooting(parent, pedestal) {
   const plate=group(parent);
-  plate.rotation.z=rad(35);
+  plate.rotation.z=angle;
   box(plate,black,185,181,11,0,0,6,5);
   box(plate,alloy,181,177,10,0,0,14,4);
   for(const x of [-72,72]) for (const y of [-70,70]) {
@@ -143,7 +148,7 @@ function footing(parent, label) {
     if (i>2 && i<22) box(vent,rubber,7,3,23,0,-81,47,1);
   }
   box(plate,black,83,12,30,0,-79,47,4);
-  decal(plate,label,75,24,'#161e2a','#f6f5e8',0,-85.2,47).rotation.x=Math.PI/2;
+  decal(plate,'OpenArm',75,24,'#161e2a','#f6f5e8',0,-85.2,47).rotation.x=Math.PI/2;
   for(const x of [-105,-87]) {
     hose(parent,rubber,7,[[x+35,0,48],[x-10,6,45],[x-62,20,9],[x-159,56,8],[x-266,147,8],[x-445,105,8],[x-518,82,8]],48);
     box(parent,black,35,12,17,x+22,0,48,3);
@@ -158,8 +163,7 @@ function room(parent) {
   const wall=material(0x739ca1,.02,.9);
   const trim=material(0x356779,.2,.57);
   const timber=material(0xd5a87c,.1,.63);
-  const rack=group(parent,-250,690,0);
-  rack.rotation.z=rad(34);
+  const rack=group(parent,160,690,0);
   box(rack,wall,4300,20,2400,0,210,500);
   for(let i=-8;i<=8;i++) box(rack,trim,4,2,485,i*51,198,130);
   box(rack,trim,4300,24,26,0,190,90);
@@ -202,14 +206,17 @@ function room(parent) {
   box(rack,trim,840,52,20,0,180,371);
 }
 
-export function makeWarehouse(parent, arm) {
+export function makeWarehouse(scene, arm) {
+  const bench=group(scene,160,0,0);
+  bench.rotation.z=angle;
+  const parent=group(bench,-160,0,0);
   room(parent);
   box(parent,paint,1930,1250,58,160,0,-72,20);
   box(parent,paper,2000,1300,39,160,0,-27,11);
   printed(parent,2000,1300,-7,1536,wood,160);
   box(parent,rubber,980,772,7,160,0,-3.8,3);
   printed(parent,974,766,0,2048,c=>dial(c,arm),160);
-  footing(parent,arm.label);
+  if (arm.pedestal) openArmFooting(scene,arm.pedestal);
 }
 
 const side=crateSize;
@@ -237,7 +244,7 @@ function elevator(parent, sign, r, level) {
     box(tray,teal,56,63,4,0,91,41,2);
   }
   const label=group(lift);
-  label.rotation.z=rad(35-sign*20);
+  label.rotation.z=angle-rad(sign*20);
   box(label,paint,72,18,35,0,-20,height*.59,5);
   decal(label,sign<0?'IN':'OUT',61,30,'#273848',ink,0,-29.1,height*.59).rotation.x=Math.PI/2;
   return lift;

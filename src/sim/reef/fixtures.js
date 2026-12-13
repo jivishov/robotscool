@@ -79,10 +79,13 @@ function base(root,m,chapter) {
   cylinder(deck,orange,2.25,9,bx,131,bz);
   hose(deck,rubber,3.1,[[bx,34,bz],[bx+25,24,bz-7],[-112,21,-103],[-81,23,-89],[-72,19,-66]],16);
   hose(deck,safety,1.65,[[bx,37,bz],[bx+22,27,bz-10],[-105,21,-107],[-76,21,-90],[-66,20,-69]],16);
-  // Umbilical leaves the camera frame and rests on the sand.
-  hose(deck,dark,5.2,[[-203,12,-34],[-237,16,-40],[-267,6,-92],[-315,6,-135],[-504,7,-124],[-598,5,-84]]);
-  hose(deck,orange,2.5,[[-203,12,-23],[-245,12,-32],[-277,4,-91],[-311,4,-119],[-501,4,-111],[-598,4,-85]]);
-  for (let i=0;i<4;i++) cylinder(deck,i===3?graphite:steel,7.6,7,-204-5*i,13,-34,12).rotation.z=Math.PI/2;
+  // Bring the umbilical out of the rear edge. Both lines rest on the
+  // sand behind the full travel of the optional left-hand carriage.
+  hose(deck,dark,5.2,[[-154,13,-125],[-154,13,-143],[-173,6,-161],[-223,5.2,-163],
+    [-306,5.2,-155],[-470,5.2,-176],[-740,5.2,-109],[-1200,5.2,-156]],64);
+  hose(deck,orange,2.5,[[-142,12,-125],[-143,8,-150],[-172,3,-172],[-223,2.5,-174],
+    [-306,2.5,-166],[-470,2.5,-187],[-740,2.5,-120],[-1200,2.5,-167]],64);
+  for (let i=0;i<4;i++) cylinder(deck,i===3?graphite:steel,7.6,7,-154,13,-126-5*i,12).rotation.x=Math.PI/2;
   if (m.brace) {
     const {point:[x,y,z],name}=m.brace;
     box(deck,dark,48,12,50,x,23,z,5);

@@ -1,12 +1,13 @@
 import * as T from 'three';
-import { group, box, cylinder, steel, black, rubber, material } from '../openarm/model.js';
+import { group, box, cylinder, steel, black, rubber, material, shadow } from '../openarm/model.js';
 import { solveMounted } from '../suturing/arm-model.js';
 import { createSO101 } from './so101.js';
+import { SO101_PACKED_BASE_Z } from '../joints.js';
 import { workcellMount, workcellPoint } from './fixture.js';
 
 // Bench orientation gives the short SO-101 enough reach for both the near
 // handle and the far edge of the sample container. Its claw is asymmetric.
-export const partnerMount = {position:[.270,-.195,0],yaw:Math.atan2(.195,-.270)};
+export const partnerMount = {position:[.270,-.195,-SO101_PACKED_BASE_Z],yaw:Math.atan2(.195,-.270)};
 const rad = T.MathUtils.degToRad;
 const stops = [[0,-10],[.0158,0],[.0285,10],[.037,19.7],[.0457,30],[.054,38],[.069,50],[.080,66]];
 function openingAngle(distance) {
@@ -28,6 +29,7 @@ export function partnerPose({tip,gap},fine) {
 export function workcellSO101(parent,library) {
   const basis=workcellMount(parent);
   const arm=createSO101(basis,library,partnerMount,0x139c93);
+  shadow(parent,166,156,1000*partnerMount.position[0]-16,-1000*partnerMount.position[1]-12,.48);
   const adapter=group(arm.palm);
   adapter.scale.setScalar(.001);
   const paint=material(0x10a094,.24,.36);

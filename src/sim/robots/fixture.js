@@ -8,7 +8,7 @@ const stripe = material(0xfba231,.35,.32);
 // A powered, three-axis slide can support one end of a workpiece on a
 // single-arm bench. X telescopes, Y runs on rails and Z sets the carriage
 // height. The axis names here use metres and the same Z-up frame as MuJoCo.
-export function makeRailClamp(parent, {x=-.253, centre=0, span=.33, fine=false, pad=false, color=0xff8041}={}) {
+export function makeRailClamp(parent, {x=-.253, centre=0, span=.33, floor=0, fine=false, pad=false, color=0xff8041}={}) {
   const assembly=group(parent);
   assembly.name='Powered rail clamp';
   assembly.userData.layer='arm';
@@ -16,8 +16,8 @@ export function makeRailClamp(parent, {x=-.253, centre=0, span=.33, fine=false, 
   mm.scale.setScalar(.001);
   const accent=material(color,.25,.38);
   const rail=group(mm,1000*x,1000*centre,0);
-  const travel=1000*span;
-  box(rail,carbon,53,travel+27,9,0,0,5,3);
+  const travel=1000*span, baseZ=1000*floor;
+  box(rail,carbon,53,travel+27,10-baseZ,0,0,(10+baseZ)/2,3);
   box(rail,alloy,48,travel+20,5,0,0,12,2);
   box(rail,rubber,9,travel,4,0,0,15);
   for (const side of [-1,1]) {

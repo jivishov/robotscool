@@ -2,10 +2,11 @@ import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { SoftwareRenderer } from '../software-renderer.js';
+import { focusZUp, framePerspective } from '../framing.js';
 import { add } from '../openarm/model.js';
 import { loadSO101 } from '../robots/so101.js';
 import { makeSkillsArm, makeSkillsSO101 } from './arm.js';
-import { makeWarehouse, makeCargo, orange, teal } from './warehouse.js';
+import { makeWarehouse, makeCargo, orange, teal, benchHeading } from './warehouse.js';
 
 function lighting(scene, renderer) {
   const key=add(scene,new T.DirectionalLight(0xfff0d2,2.73),-470,-570,1040);
@@ -32,10 +33,10 @@ function lighting(scene, renderer) {
 }
 
 const views={
-  home: {yaw:35, pitch:21, height:740, width:775},
-  top: {yaw:35, pitch:89.9, height:720, width:785},
+  home: {yaw:benchHeading, pitch:31, height:740, width:775},
+  top: {yaw:benchHeading, pitch:90, height:720, width:785},
   side: {yaw:0, pitch:9, height:645, width:740},
-  detail: {yaw:50, pitch:18, height:310, width:348}
+  detail: {yaw:benchHeading, pitch:42, height:345, width:348}
 };
 
 export async function createSkillsView(surface, robot='openarm') {
@@ -62,7 +63,6 @@ export async function createSkillsView(surface, robot='openarm') {
   }
   const release=gl ? lighting(scene,renderer) : null;
   const camera=new T.PerspectiveCamera(30,1,40,5100);
-  camera.up.set(0,0,1);
   const arm=so ? makeSkillsSO101(scene,library) : makeSkillsArm(scene,library,orange,teal,!gl);
   makeWarehouse(scene,arm);
   const updateCargo=makeCargo(scene,arm);
@@ -72,17 +72,14 @@ export async function createSkillsView(surface, robot='openarm') {
   function render() {
     if (disposed || !width || !height) return;
     const view=views[canvas.dataset.view];
-    const target=so ? new T.Vector3(100,0,171) : new T.Vector3(155,0,186);
+    const target=so ? new T.Vector3(120,0,124) : new T.Vector3(155,0,177);
     const landmarks=arm.landmarks.map(part=>part.getWorldPosition(new T.Vector3()));
     if(view===views.detail) target.copy(landmarks[2]).lerp(landmarks[3],.67);
     if(view===views.top) target.set(145,0,90);
     const yaw=T.MathUtils.degToRad(view.yaw), pitch=T.MathUtils.degToRad(view.pitch);
     const distance=1600;
-    camera.position.set(Math.sin(yaw)*Math.cos(pitch),-Math.cos(yaw)*Math.cos(pitch),Math.sin(pitch))
-      .multiplyScalar(distance).add(target);
-    camera.lookAt(target);
-    camera.updateMatrixWorld();
-    let field=Math.max(view.height,view.width/camera.aspect)*(so ? .84 : 1);
+    focusZUp(camera,target,yaw,pitch,distance);
+    let field=Math.max(view.height,view.width/camera.aspect)*(so ? .76 : 1);
     // Pull back only when a long reach would cross the edge of the shot.
     if(view!==views.detail) {
       for(const point of landmarks) {
@@ -91,8 +88,7 @@ export async function createSkillsView(surface, robot='openarm') {
         field=Math.max(field,2*distance*span/-point.z);
       }
     }
-    camera.fov=T.MathUtils.radToDeg(2*Math.atan(field/(2*distance)));
-    camera.updateProjectionMatrix();
+    framePerspective(camera,camera.aspect,field,distance);
     renderer.render(scene,camera);
   }
   function resize() {

@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { axes, solveChain } from '../openarm/kinematics.js';
 import { group, cylinder, black, steel, material } from '../openarm/model.js';
 import { grip, makeSkillsArm } from '../skills/arm.js';
-import { PAN_PIVOT_X } from '../joints.js';
+import { PAN_PIVOT_X, SO101_PACKED_BASE_Z } from '../joints.js';
 
 const X = new Vector3(1,0,0), Z = new Vector3(0,0,1);
 const upright = new Quaternion().setFromAxisAngle(X,-Math.PI/2);
@@ -18,7 +18,7 @@ export const scale = .00074;
 export const standYaw = rad(-80);
 export const foot = 19;
 export const pivot = ({position:[x,y,z],yaw}) =>
-  [x + PAN_PIVOT_X*Math.cos(yaw),y + PAN_PIVOT_X*Math.sin(yaw),z];
+  [x + PAN_PIVOT_X*Math.cos(yaw),y + PAN_PIVOT_X*Math.sin(yaw),z + SO101_PACKED_BASE_Z];
 
 export function chainPose(base,yaw,point,azimuth,elevation,roll=0) {
   const mount=yaw+standYaw;

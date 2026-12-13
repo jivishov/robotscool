@@ -1,5 +1,6 @@
 import * as T from "three";
 import { SoftwareRenderer } from "../software-renderer.js";
+import { focusZUp, framePerspective } from "../framing.js";
 import { loadSO101, createSO101 } from "../robots/so101.js";
 import { makeFollower, openArmLibrary, pivot, scale as openArmScale } from "../robots/follower.js";
 import { makeRailClamp } from "../robots/fixture.js";
@@ -33,29 +34,6 @@ function addMesh(parent, geom, mat, at = [0, 0, 0], shadow = true) {
   mesh.receiveShadow = true;
   parent.add(mesh);
   return mesh;
-}
-function roundPlate(width, depth, height, radius) {
-  const w = width / 2,
-    d = depth / 2,
-    r = radius;
-  const path = new T.Shape();
-  path.moveTo(-w + r, -d);
-  path.lineTo(w - r, -d);
-  path.quadraticCurveTo(w, -d, w, -d + r);
-  path.lineTo(w, d - r);
-  path.quadraticCurveTo(w, d, w - r, d);
-  path.lineTo(-w + r, d);
-  path.quadraticCurveTo(-w, d, -w, d - r);
-  path.lineTo(-w, -d + r);
-  path.quadraticCurveTo(-w, -d, -w + r, -d);
-  return new T.ExtrudeGeometry(path, {
-    depth: height,
-    bevelEnabled: true,
-    bevelSize: 0.001,
-    bevelThickness: 0.0008,
-    bevelSegments: 2,
-    curveSegments: 6,
-  });
 }
 function texture(width, height, painter) {
   const canvas = document.createElement("canvas");
@@ -99,9 +77,9 @@ function tubeBetween(parent, p1, p2, radius, mat) {
 function makeSurface(stage) {
   addMesh(
     stage,
-    new T.PlaneGeometry(6, 6),
+    new T.PlaneGeometry(6, 6, 8, 8),
     material("#dce5e9"),
-    [0, 0, -0.0021],
+    [0, 0, -0.00015],
     false,
   );
   // 25 mm marks registered to the pad coordinate system. Fade them at the bench edges.
@@ -136,37 +114,8 @@ function makeSurface(stage) {
     for (let x = 0; x <= w; x += 128)
       for (let y = 0; y <= h; y += 128) c.fillRect(x - 1.8, y - 1.8, 3.6, 3.6);
   });
-  texturedPlane(stage, 1.2, 0.8, -0.0015, grid);
+  texturedPlane(stage, 1.2, 0.8, 0, grid);
 }
-function makeBench(stage) {
-  makeSurface(stage);
-  const dark = material("#435962"),
-    screwMat = material("#889aa0", { metalness: 0.64, roughness: 0.42 });
-  for (const side of sides) {
-    const {
-      position: [x, y],
-      yaw,
-    } = MOUNTS[side];
-    const shoe = new T.Group();
-    shoe.position.set(x, y, -0.0015);
-    shoe.rotation.z = yaw;
-    stage.add(shoe);
-    // The pocket under each model lets the original base seat directly on the bench.
-    addMesh(shoe, roundPlate(0.127, 0.094, 0.003, 0.008), dark, [-0.003, 0, 0]);
-    for (const dx of [-0.055, 0.05])
-      for (const dy of [-0.039, 0.039]) {
-        const screw = addMesh(
-          shoe,
-          new T.CylinderGeometry(0.0027, 0.0027, 0.0012, 12),
-          screwMat,
-          [dx, dy, 0.004],
-        );
-        screw.rotation.x = Math.PI / 2;
-      }
-  }
-
-}
-
 function targetMarkers(stage, container) {
   const markers = sides.map((side) => {
     const group = new T.Group();
@@ -264,18 +213,18 @@ function targetMarkers(stage, container) {
 }
 
 const views = {
-  follow: { yaw: 0.15, elev: 0.62, width: 0.30, target: [0, 0, 0.06] },
-  orbit: { yaw: 0.14, elev: 0.49, width: 0.79, target: [0, -0.035, 0.112] },
+  follow: { yaw: 0, elev: 0.90, width: 0.30, target: [0, 0, 0.06] },
+  orbit: { yaw: 0, elev: 0.70, width: 0.79, target: [0, -0.035, 0.112] },
   top: {
     yaw: 0,
-    elev: Math.PI / 2 - 0.002,
+    elev: Math.PI / 2,
     width: 0.8,
     target: [0, -0.055, 0],
   },
   side: { yaw: 0, elev: 0.18, width: 0.18, target: [0, 0, 0.042] },
   pad: {
-    yaw: 0.13,
-    elev: 0.92,
+    yaw: 0,
+    elev: 1.12,
     width: 0.315,
     target: [0, 0.007, 0.041],
   },
@@ -329,7 +278,8 @@ export function createScene(container, robot = "dual-so101") {
   // Present the source's mirrored pad frame in RobotScool's Z-up world.
   // The camera and lights below use the same rigid basis change as the stage.
   stage.scale.y = -1;
-  scene.userData.shadowPlane = -0.0021;
+  scene.background = new T.Color("#e1eaeb");
+  scene.userData.shadowPlane = 0;
   scene.add(stage);
   scene.add(new T.HemisphereLight("#f8fbff", "#9aaeb1", 1.57));
   const key = new T.DirectionalLight("#fff4e8", 1.8);
@@ -351,7 +301,7 @@ export function createScene(container, robot = "dual-so101") {
   const rim = new T.DirectionalLight("#d8edff", 0.72);
   rim.position.set(0.43, 0.55, 0.39);
   scene.add(rim);
-  makeBench(stage);
+  makeSurface(stage);
   const fixture = createPracticeFixture(stage, () => renderer.invalidateBench?.());
   const shuttle = new T.Group();
   shuttle.userData.layer = "arm";
@@ -377,8 +327,7 @@ export function createScene(container, robot = "dual-so101") {
   container.append(viewNote);
   const arms = {};
   const markers = targetMarkers(stage, container);
-  const camera = new T.OrthographicCamera(-0.4, 0.4, 0.22, -0.22, 0.008, 4);
-  camera.up.set(0, 0, 1);
+  const camera = new T.PerspectiveCamera(20, 1, 0.25, 6);
   let viewName = "orbit",
     view = { ...views.orbit },
     zoomFactor = 1,
@@ -402,25 +351,12 @@ export function createScene(container, robot = "dual-so101") {
     const at = viewName === "follow"
       ? sceneState.arms[sceneState.holder].position : view.target;
     const target = vec([at[0], -at[1], at[2]]);
-    camera.position
-      .set(
-        Math.sin(view.yaw) * Math.cos(view.elev),
-        -Math.cos(view.yaw) * Math.cos(view.elev),
-        Math.sin(view.elev),
-      )
-      .multiplyScalar(1.4)
-      .add(target);
-    camera.lookAt(target);
+    const distance = 1.8;
+    focusZUp(camera, target, view.yaw, view.elev, distance);
     const heightNeeded =
       viewName === "side" ? 0.117 : viewName === "pad" ? 0.209 : viewName === "top" ? 0.39 : viewName === "follow" ? 0.17 : 0.405;
-    const span = Math.max(view.width, heightNeeded * aspect) / zoomFactor;
-    Object.assign(camera, {
-      left: -span / 2,
-      right: span / 2,
-      top: span / aspect / 2,
-      bottom: -span / aspect / 2,
-    });
-    camera.updateProjectionMatrix();
+    const span = Math.max(view.width / aspect, heightNeeded) / zoomFactor;
+    framePerspective(camera, aspect, span, distance);
     schedule();
   }
   function resize() {
@@ -519,7 +455,7 @@ export function createScene(container, robot = "dual-so101") {
   }
   function rotate(dx, dy = 0) {
     view.yaw += dx;
-    view.elev = clamp(view.elev + dy, 0.1, Math.PI / 2 - 0.002);
+    view.elev = clamp(view.elev + dy, 0.1, Math.PI / 2);
     syncCamera();
   }
   function zoom(delta) {

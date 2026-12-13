@@ -1,4 +1,5 @@
 import { createSO101 } from '../robots/so101.js';
+import { PAN_PIVOT_X, SO101_PACKED_BASE_Z } from '../joints.js';
 import { NEUTRAL_ROLL } from '../suturing/arm-model.js';
 import { Float32BufferAttribute, MathUtils, Quaternion, Vector3 } from 'three';
 import { axes, offsets, jawLength } from '../openarm/kinematics.js';
@@ -6,7 +7,7 @@ import { group, box, black, steel, rubber, cylinder, hose } from '../openarm/mod
 
 const rad = MathUtils.degToRad;
 const up = new Vector3(0,0,1);
-export const pedestal = 110;
+const pedestal = 110;
 export const grip = new Vector3(-1.43, 0, -jawLength);
 
 // The shoulder unit normally mounts horizontally to a torso. Stand it
@@ -38,11 +39,11 @@ export const hand = mount.clone().multiply(home.rotation);
 export const crateSize = 37;
 const pinch = 11.5;
 
-function transitLift(turn, loaded) {
-  // The shoulder lifts the fingers clear of the parcel on approach and
-  // withdrawal. A loaded arm rises in a single arc between the stations.
+function transitLift(turn, cargo) {
+  // A loaded arm rises in a single arc between the stations.
+  if (!cargo?.held) return 0;
   const t = Math.min(1, Math.abs(turn)/20);
-  return loaded ? 10*(1-t*t) : 12*Math.sin(Math.PI*t);
+  return 10*(1-t*t);
 }
 
 function jointCap(joint,accent,x,y,angle) {
@@ -128,10 +129,10 @@ export function makeSkillsArm(parent, library, orange, teal, software, prepare =
   box(datum,orange,20,5,10,54,-3,0,2);
 
   return {
-    root, joints, fingers, hand, reach, label:'OpenArm', heading:Math.atan2(jaw.x,-jaw.y),
+    root, joints, fingers, hand, reach, pedestal, label:'OpenArm', heading:Math.atan2(jaw.x,-jaw.y),
     tool, landmarks: [base,joints[3],wrist,tool],
     move(pose, cargo) {
-      const lift=cargo ? transitLift(pose.turn || 0, cargo.held) : 0;
+      const lift=transitLift(pose.turn || 0, cargo);
       const angles=jointAngles(pose,lift);
       joints.forEach((joint,i)=>joint.quaternion.setFromAxisAngle(axes[i], angles[i]));
       const loaded=cargo && (cargo.held || pose.turn===-20 && !cargo.misplaced && cargo.remaining>0);
@@ -142,24 +143,28 @@ export function makeSkillsArm(parent, library, orange, teal, software, prepare =
   };
 }
 
-// On this smaller arm the hinge swings one jaw. At 19.7° the gap
-// is 37 mm, centred 10.6 mm from the gripper frame's centreline.
+// Only one jaw moves. At 23.1° its inner edge meets the 37 mm parcel
+// opposite the fixed face, 10.6 mm off the gripper frame's centreline.
 export function makeSkillsSO101(parent, library) {
-  const stand = group(parent);
-  stand.scale.setScalar(1000);
-  const mount = {position:[-.0388353,0,pedestal / 1000], yaw:0};
-  const arm = createSO101(stand, library, mount);
+  const frame = group(parent);
+  frame.scale.setScalar(1000);
+  const arm = createSO101(frame, library, {position:[-PAN_PIVOT_X,0,-SO101_PACKED_BASE_Z], yaw:0});
   const tool = group(arm.palm, .0106, 0, -.087);
-  const correction = Math.atan2(.0106 - .0001778, .241);
+  let correction = 0;
   function move({turn=0, shoulder=0, elbow=0, wrist=0, gripper=15}, cargo) {
     // The shorter links need extra lift to clear a 37 mm crate.
-    const lift = cargo ? 1.18 * transitLift(turn,cargo.held) : 0;
+    const lift = 1.18 * transitLift(turn,cargo);
     const loaded = cargo && (cargo.held || turn === -20 && !cargo.misplaced && cargo.remaining > 0);
-    const jaw = Math.max(loaded ? 19.7 : -10, -10 + gripper * 2.8);
-    // The wrist flex has a +95° mechanical stop. Match the classroom
-    // wrist sign and use a neutral angle that leaves room on either side.
-    arm.set([correction - rad(turn), rad(-shoulder-lift), rad(elbow-10), rad(80 - wrist * .42), NEUTRAL_ROLL, rad(jaw)]);
+    // The adjacent station limits how far the hinged jaw can swing open.
+    const jaw = MathUtils.clamp(-10 + gripper * 2.8, loaded ? 23.1 : -10, cargo ? 42 : 74);
+    // Classroom angles are relative to a folded home pose. Keep the jaw
+    // above the mat even at full downward travel and the wrist below 95°.
+    arm.set([correction - rad(turn), rad(-20-shoulder-lift), rad(elbow-23), rad(80 - wrist * .42), NEUTRAL_ROLL, rad(jaw)]);
   }
+  // Align zero to the measured pinch point of the asymmetric gripper.
+  move({});
+  const neutral = tool.getWorldPosition(new Vector3());
+  correction = Math.atan2(neutral.y, neutral.x);
   move({});
   const tip = tool.getWorldPosition(new Vector3());
   const orientation = tool.getWorldQuaternion(new Quaternion());

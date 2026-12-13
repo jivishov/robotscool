@@ -1,12 +1,12 @@
 import { Group, MathUtils } from 'three';
 import { ROBOTS } from '../../robots.js';
 import { ARM_MOUNT, place } from '../rover.js';
-import { PAN_PIVOT_X } from '../joints.js';
+import { PAN_PIVOT_X, SO101_BASE_Z } from '../joints.js';
 import { makeRailClamp } from './fixture.js';
 import { makeFollower, openArmLibrary, trackPose } from './follower.js';
 
 const centres = {
-  left:[-.241+PAN_PIVOT_X,0,0], right:[.241-PAN_PIVOT_X,.022,0],
+  left:[-.241+PAN_PIVOT_X,0,SO101_BASE_Z], right:[.241-PAN_PIVOT_X,.022,SO101_BASE_Z],
 };
 
 // The shared MuJoCo viewport is long-lived. Keep one copy of each optional
@@ -32,7 +32,7 @@ export class MeasuredTools {
     if (medical) for (const {object,side} of clinic.links) {
       if (side) object.visible=!follow && (paired || side==='right');
     }
-    if (clamp) this.clamp ??= makeRailClamp(this.root,{x:-.277,centre:.06,span:.39,color:0x15a79b});
+    if (clamp) this.clamp ??= makeRailClamp(this.root,{x:-.277,centre:.06,span:.39,color:0x15a79b,floor:SO101_BASE_Z});
     if (this.clamp) this.clamp.root.visible=clamp;
     if (this.left) this.left.root.visible=false;
     if (this.right) this.right.root.visible=false;
@@ -67,7 +67,7 @@ export class MeasuredTools {
       }
     } else if (this.right?.root.visible) {
       const state=engine.state();
-      const base=mars ? [...place(state.rover,ARM_MOUNT[0]+PAN_PIVOT_X,ARM_MOUNT[1]),ARM_MOUNT[2]] : [PAN_PIVOT_X,0,0];
+      const base=mars ? [...place(state.rover,ARM_MOUNT[0]+PAN_PIVOT_X,ARM_MOUNT[1]),ARM_MOUNT[2]] : [PAN_PIVOT_X,0,SO101_BASE_Z];
       trackPose(this.right,base,mars ? MathUtils.degToRad(state.rover.heading):0,
         state,state.cargo.held && state.cargo.position);
     }

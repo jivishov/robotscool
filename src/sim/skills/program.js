@@ -58,7 +58,19 @@ export function playbackDuration(from, to, command) {
   return Math.max(460, 330 + distance * 14);
 }
 
-export function interpolatePose(from, to, time) {
-  const t = time * time * (3 - 2 * time);
-  return Object.fromEntries(Object.keys(from).map(key => [key, from[key] + (to[key] - from[key]) * t]));
+function ease(t) {
+  t = Math.max(0, Math.min(1, t));
+  return t * t * (3 - 2 * t);
+}
+
+export function interpolatePose(from, to, time, cargo) {
+  const t = ease(time);
+  const pose = Object.fromEntries(Object.keys(from).map(key => [key, from[key] + (to[key] - from[key]) * t]));
+  if (cargo && !cargo.held && from.turn !== to.turn) {
+    // Withdraw first, pan above the stations, then lower in place. A
+    // simultaneous sweep drives the fixed SO-101 finger through the box.
+    pose.shoulder += 14 * ease(4 * Math.min(time, 1 - time));
+    pose.turn = from.turn + (to.turn - from.turn) * ease(2 * time - .5);
+  }
+  return pose;
 }

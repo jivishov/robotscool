@@ -1,3 +1,5 @@
+import { PAN_PIVOT_X, SO101_PACKED_BASE_Z } from '../joints.js';
+
 // Position-only inverse kinematics of the SO-101 MJCF in pad coordinates (metres).
 // Link vectors and joint intervals are taken from the original, new-calibration model.
 const TAU = Math.PI * 2;
@@ -18,8 +20,8 @@ const limits = [
   [-2.74385, 2.84121],
 ];
 export const MOUNTS = {
-  left: { position: [-0.26, -0.14, 0], yaw: 0.55 },
-  right: { position: [0.26, -0.14, 0], yaw: Math.PI - 0.55 },
+  left: { position: [-0.26, -0.14, -SO101_PACKED_BASE_Z], yaw: 0.55 },
+  right: { position: [0.26, -0.14, -SO101_PACKED_BASE_Z], yaw: Math.PI - 0.55 },
 };
 
 function forward({position:base, yaw}, angles, length, lateral) {
@@ -27,8 +29,8 @@ function forward({position:base, yaw}, angles, length, lateral) {
   const azimuth = yaw - pan;
   const c = Math.cos(azimuth),
     s = Math.sin(azimuth);
-  const x = base[0] + 0.0388353 * Math.cos(yaw);
-  const y = base[1] + 0.0388353 * Math.sin(yaw);
+  const x = base[0] + PAN_PIVOT_X * Math.cos(yaw);
+  const y = base[1] + PAN_PIVOT_X * Math.sin(yaw);
   const inPlane = (r, z, lateral) => [
     x + c * r - s * lateral,
     y + s * r + c * lateral,
@@ -68,8 +70,8 @@ export function solveArm(side, target, pitchDegrees = -50) {
 
 export function solveMounted(mount, target, pitchDegrees, length = PALM_TO_TIP, lateral = -0.0001778, wristReach = null) {
   const { position, yaw } = mount;
-  const dx = target[0] - position[0] - 0.0388353 * Math.cos(yaw);
-  const dy = target[1] - position[1] - 0.0388353 * Math.sin(yaw);
+  const dx = target[0] - position[0] - PAN_PIVOT_X * Math.cos(yaw);
+  const dy = target[1] - position[1] - PAN_PIVOT_X * Math.sin(yaw);
   const dist = Math.max(Math.hypot(dx, dy), 0.00018);
   const azimuth = Math.atan2(dy, dx) - Math.asin(lateral / dist);
   const pan = wrap(yaw - azimuth);

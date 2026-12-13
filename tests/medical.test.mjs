@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import loadMujoco from '@mujoco/mujoco';
 import { MedicalWorld } from '../src/sim/medical-engine.js';
+import { SO101_BASE_Z } from '../src/sim/joints.js';
 import { objectNames } from '../src/sim/object-names.js';
 import { compileProgram } from '../src/learning/python.js';
 import { MEDICAL_MISSIONS, MEDICAL_SERIES } from '../src/learning/medical.js';
@@ -65,6 +66,24 @@ function execute(id, lines) {
   const context = { program: mission.mode === 'sliders' ? null : program, trace, state: world.state() };
   return { context, result: checkMedicalMission(id, context) };
 }
+
+test('both native SO-101 bases meet the work mat at their compiled STL undersides', () => {
+  const mesh = objectNames(singleArm, 'mesh').indexOf('base_so101_v2');
+  assert.ok(mesh >= 0);
+  const base = singleArm.geom_dataid.indexOf(mesh);
+  const start = singleArm.mesh_vertadr[mesh] * 3;
+  const xyz = singleArm.mesh_vert.subarray(start, start + singleArm.mesh_vertnum[mesh] * 3);
+  for (const side of ['left', 'right']) {
+    const id = world.maps[side][base];
+    const [a,b,c] = world.data.geom_xmat.subarray(9*id+6, 9*id+9);
+    const z = world.data.geom_xpos[id*3+2];
+    let bottom = Infinity;
+    for (let i=0; i<xyz.length; i+=3) {
+      bottom = Math.min(bottom, z + a*xyz[i] + b*xyz[i+1] + c*xyz[i+2]);
+    }
+    assert.ok(Math.abs(bottom - SO101_BASE_Z) < 1e-6, side);
+  }
+});
 
 test('eight ordered teaching-lab chapters expose checkable goals, graduated hints and runnable Python starters', () => {
   assert.deepEqual(MEDICAL_SERIES.missions.map(m => m.id), alternatives.map(m => m.id));

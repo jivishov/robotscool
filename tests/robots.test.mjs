@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { Group, Quaternion, Vector3 } from 'three';
-import { SKILLS_SERIES } from '../src/learning/skills.js';
+import { Box3, Group, Quaternion, Vector3 } from 'three';
+import { SKILLS_SERIES, SKILLS_START, SKILLS_HOME } from '../src/learning/skills.js';
 import { MISSIONS, MARS_SERIES } from '../src/learning/index.js';
 import { MEDICAL_SERIES } from '../src/learning/medical.js';
 import { SUTURING_SERIES } from '../src/learning/suturing.js';
@@ -10,12 +10,13 @@ import { REEF_SERIES } from '../src/learning/reef.js';
 import { robotChoices, singleWithClamp, ROBOTS } from '../src/robots.js';
 import { createProgressStore } from '../src/progress.js';
 import { makeSkillsSO101, crateSize, grip } from '../src/sim/skills/arm.js';
-import { unpackLibrary } from '../src/sim/robots/so101.js';
+import { interpolatePose } from '../src/sim/skills/program.js';
+import { createSO101, unpackLibrary } from '../src/sim/robots/so101.js';
 import { chainPose, pivot, foot, scale, standYaw } from '../src/sim/robots/follower.js';
 import { MOUNTS, solveArm } from '../src/sim/suturing/arm-model.js';
 import { POSES } from '../src/sim/suturing/engine.js';
 import { axes, offsets } from '../src/sim/openarm/kinematics.js';
-import { partnerPose } from '../src/sim/robots/partner.js';
+import { partnerMount, partnerPose } from '../src/sim/robots/partner.js';
 import { advance, begin, current, missions, move, select } from '../src/sim/openarm/missions.js';
 import { approachMotion, actionMotion } from '../src/sim/openarm/motion.js';
 
@@ -65,11 +66,41 @@ test('A mission override survives a change of course default and incompatible ch
   assert.equal(memory.robot('reef',1),'so101');
 });
 
-test('The hinged SO-101 jaw meets the two station centers and clears a full crate in transit',()=>{
+function so101Library() {
   const raw=readFileSync(new URL('../public/sim/suturing/arm.bin',import.meta.url));
   const json=JSON.parse(readFileSync(new URL('../public/sim/suturing/arm.json',import.meta.url)));
-  const library=unpackLibrary(json,raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.length));
-  const arm=makeSkillsSO101(new Group(),library);
+  return unpackLibrary(json,raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.length));
+}
+
+test('The SO-101 seats on its own printed base in the factory, at the pad and on guided tasks',()=>{
+  const library=so101Library();
+  for (const base of [...Object.values(MOUNTS),partnerMount]) {
+    const {mount}=createSO101(new Group(),library,base);
+    const foot=new Box3().setFromObject(mount,true);
+    assert.ok(Math.abs(foot.min.z)<.00001, 'SO-101 base is off the surface');
+  }
+  // The factory uses millimetres. Check the full CAD, including the jaw
+  // in the lesson starter and on either side of its longest extension.
+  const stage=new Group(), arm=makeSkillsSO101(stage,library);
+  assert.ok(!arm.pedestal);
+  function check(pose) {
+    arm.move(pose);
+    const whole=new Box3().setFromObject(stage,true);
+    assert.ok(Math.abs(whole.min.z)<.01, JSON.stringify(pose));
+    const claw=new Box3().setFromObject(arm.tool.parent,true);
+    assert.ok(claw.min.z>0, 'Gripper entered the mat at '+JSON.stringify(pose));
+  }
+  check(SKILLS_START);
+  check({});
+  for(const shoulder of [-25,35]) for(const elbow of [-30,45]) {
+    for (const wrist of [-35,0,35]) for(const gripper of [0,10,30]) {
+      check({shoulder,elbow,wrist,gripper});
+    }
+  }
+});
+
+test('The hinged SO-101 jaw meets the two station centers and clears a full crate in transit',()=>{
+  const arm=makeSkillsSO101(new Group(),so101Library());
   for (const turn of [-20,20]) {
     arm.move({turn,gripper:0},{held:true});
     const target=arm.reach.clone().applyAxisAngle(Z,turn*rad);
@@ -77,6 +108,36 @@ test('The hinged SO-101 jaw meets the two station centers and clears a full crat
   }
   arm.move({turn:0,gripper:0},{held:true});
   assert.ok(arm.tool.getWorldPosition(new Vector3()).z-arm.reach.z>crateSize);
+});
+
+test('SO-101 fingers clear both parcels on approach and release, and touch both faces at pickup',()=>{
+  const stage=new Group(), arm=makeSkillsSO101(stage,so101Library());
+  const vertex=new Vector3(), half=crateSize/2;
+  for (const station of [-20,20]) {
+    const center=arm.reach.clone().applyAxisAngle(Z,station*rad);
+    const inverse=new Quaternion().setFromAxisAngle(Z,-station*rad-arm.heading);
+    function check(pose,held=false) {
+      arm.move(pose,{held,remaining:1});
+      stage.updateMatrixWorld(true);
+      const edges=[Infinity,Infinity];
+      arm.tool.parent.traverse(mesh=>{
+        if (!mesh.isMesh) return;
+        const xyz=mesh.geometry.attributes.position;
+        for (let i=0;i<xyz.count;i++) {
+          vertex.fromBufferAttribute(xyz,i).applyMatrix4(mesh.matrixWorld).sub(center).applyQuaternion(inverse);
+          if (Math.abs(vertex.x)>=half || Math.abs(vertex.z)>=half) continue;
+          const side=vertex.y<0 ? 0 : 1;
+          edges[side]=Math.min(edges[side],Math.abs(vertex.y));
+        }
+      });
+      assert.ok(edges.every(gap=>gap>=half-.01),'finger entered parcel at '+pose.turn+'°');
+      if (held) assert.ok(edges.every(gap=>gap<=half+.1),'missing grasp contact');
+    }
+    check({...SKILLS_HOME,turn:station,gripper:0},true);
+    const start=station<0 ? SKILLS_HOME : {...SKILLS_HOME,turn:station,gripper:30};
+    const end=station<0 ? {...SKILLS_HOME,turn:station} : {...SKILLS_HOME,gripper:30};
+    for (let i=0;i<=32;i++) check(interpolatePose(start,end,i/32,{held:false}));
+  }
 });
 
 // Independent forward transformation in metres, including the compact

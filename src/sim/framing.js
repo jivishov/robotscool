@@ -1,4 +1,22 @@
-import { Matrix4, Vector3 } from 'three';
+import { MathUtils, Matrix4, Vector3 } from 'three';
+
+// Fit a physical height at the focus plane. Distance and height share
+// units, so the same lens calculation works for metre and millimetre sets.
+export function framePerspective(camera, aspect, height, distance) {
+  camera.aspect = aspect;
+  camera.fov = MathUtils.radToDeg(2 * Math.atan(height / (2 * distance)));
+  camera.updateProjectionMatrix();
+}
+
+// Fixed roll keeps the horizon level, including directly overhead where
+// the usual lookAt direction and the world up axis would be parallel.
+export function focusZUp(camera, target, yaw, elevation, distance) {
+  camera.rotation.set(Math.PI / 2 - elevation, 0, yaw, 'ZXY');
+  camera.position.set(0, 0, distance).applyQuaternion(camera.quaternion).add(target);
+  camera.updateMatrixWorld();
+}
+
+const benchDistance = 1.95;
 
 // Support points stay on the visible geometry, even for an oblique thin link. Using the
 // corners of its axis-aligned box would add a large empty volume around the elbows.
@@ -59,9 +77,20 @@ export class CameraFraming {
     controls.addEventListener('start', () => { this.preset = null; });
   }
 
-  setPreset(preset) {
+  setPreset(preset, medical) {
     this.preset = preset;
+    this.medical = medical;
     this.needsFit = true;
+  }
+
+  resetAim() {
+    // Perspective depends on depth. Always fit from the same starting
+    // point, even when loading a model or resizing triggers a second fit.
+    const elevation = this.preset === 'top' ? Math.PI / 2 - 1e-6 : MathUtils.degToRad(this.medical ? 35 : 32);
+    this.controls.target.set(this.medical ? 0 : .125, 0, this.medical ? .105 : .085);
+    this.camera.position.set(0, -Math.cos(elevation), Math.sin(elevation))
+      .multiplyScalar(benchDistance).add(this.controls.target);
+    this.controls.update();
   }
 
   resize(ratio) {
@@ -72,13 +101,12 @@ export class CameraFraming {
 
   setHeight(height) {
     this.height = height;
-    const h = height * 0.5, w = h * (this.ratio ?? 1);
-    Object.assign(this.camera, { left: -w, right: w, top: h, bottom: -h });
-    this.camera.updateProjectionMatrix();
+    framePerspective(this.camera, this.ratio, height, benchDistance);
   }
 
   update(links, guides, slab) {
     if (!this.preset || !this.ratio) return;
+    if (this.needsFit) this.resetAim();
     this.camera.updateMatrixWorld();
     const working = extent();
     const measure = (root, box) => root.traverseVisible(node => {
@@ -86,7 +114,8 @@ export class CameraFraming {
       const transform = this.localToView.multiplyMatrices(this.camera.matrixWorldInverse, node.matrixWorld);
       for (const vertex of outline(node.geometry)) {
         this.point.copy(vertex).applyMatrix4(transform);
-        include(box, this.point.x, this.point.y);
+        const scale = benchDistance / -this.point.z;
+        include(box, this.point.x * scale, this.point.y * scale);
       }
     });
     for (const { object } of links) measure(object, working);
@@ -106,11 +135,9 @@ export class CameraFraming {
 
     const full = { ...working };
     measure(slab, full);
-    const workHeight = requiredHeight(working, this.ratio);
-    const bedHeight = requiredHeight(full, this.ratio);
-    // Top is an overview of the entire real mat. At the home angle, use the slack in
-    // the frame for its border while keeping the arm, labels and task objects large.
-    const height = this.preset === 'top' ? bedHeight : Math.min(bedHeight, workHeight * 1.035);
+    // Frame the perimeter as well as the arm. All four corners give a
+    // reliable reference for depth, even on narrow portrait screens.
+    const height = requiredHeight(full, this.ratio);
     const width = height * this.ratio;
     const x = centerWithin((full.left + full.right) / 2,
       working.right - width * 0.45, working.left + width * 0.45);

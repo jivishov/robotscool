@@ -2,6 +2,7 @@ import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { SoftwareRenderer } from '../software-renderer.js';
+import { framePerspective } from '../framing.js';
 import { workcellClamp } from '../robots/fixture.js';
 import { workcellSO101 } from '../robots/partner.js';
 import { loadSO101 } from '../robots/so101.js';
@@ -46,14 +47,14 @@ function makeEnvironment(renderer, world, landscape) {
 
 // Use the same crop in both renderers. The CPU renderer samples a bitmap
 // directly, so apply the texture's UV window once when the viewport resizes.
-function fitBackdrop(scene, renderer, texture, aspect, top) {
+function fitBackdrop(scene, renderer, texture, aspect, view) {
   const { image } = texture;
   const ratio = aspect / (image.width / image.height);
   // In plan view the horizon is outside the frame. Crop toward the
   // seafloor, regolith or sterile drape beneath the equipment.
-  const scale = top ? .44 : 1;
+  const scale = view === 'top' ? .44 : view === 'close' ? .68 : 1;
   const w = scale * Math.min(1, ratio), h = scale * Math.min(1, 1 / ratio);
-  const y = (top ? .77 : .5) - h / 2;
+  const y = (view === 'top' ? .77 : view === 'close' ? .66 : .5) - h / 2;
   if (renderer.isWebGLRenderer) {
     texture.repeat.set(w, h);
     texture.offset.set((1-w)/2, 1-h-y);
@@ -67,24 +68,6 @@ function fitBackdrop(scene, renderer, texture, aspect, top) {
       0, 0, crop.width, crop.height);
     scene.background = { image: crop };
     renderer.invalidateBench();
-  }
-}
-
-// Three.js can clip the shoulder mount behind the near plane. Keep the
-// same cutoff in RobotScool's triangle rasterizer, including close-ups.
-class OpenArmSoftwareRenderer extends SoftwareRenderer {
-  render(scene, camera) {
-    this.near = camera.near;
-    super.render(scene, camera);
-  }
-
-  project(mesh, cast) {
-    const result = super.project(mesh, cast);
-    const inv = this.inverseW.get(mesh);
-    for (let i = 0; i < inv.length; i++) {
-      if (inv[i] > 1 / this.near) inv[i] = -1;
-    }
-    return result;
   }
 }
 
@@ -115,7 +98,7 @@ export async function createView(surface, onResize = () => {}, robot = 'dual-ope
   const gl = canvas.getContext('webgl2', { antialias:true, powerPreference:'high-performance' });
   const renderer = gl
     ? new T.WebGLRenderer({canvas, context:gl, antialias:true})
-    : new OpenArmSoftwareRenderer(canvas);
+    : new SoftwareRenderer(canvas);
   if (gl) {
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = T.PCFShadowMap;
@@ -123,7 +106,10 @@ export async function createView(surface, onResize = () => {}, robot = 'dual-ope
     canvas.dataset.renderer = 'webgl2';
   }
   surface.append(canvas);
-  const camera = new T.PerspectiveCamera(40,1,243,2500);
+  // A longer working distance reduces near-edge enlargement. The camera
+  // looks down over the arms, leaving the shoulder bar below the frame.
+  const distance = 1000;
+  const camera = new T.PerspectiveCamera(30,1,100,2500);
   const scene = new T.Scene();
   const reflections = new Map();
   const stage = group(scene);
@@ -144,7 +130,9 @@ export async function createView(surface, onResize = () => {}, robot = 'dual-ope
   key.shadow.radius = 3;
   const fill = add(scene,new T.HemisphereLight());
   const rim = add(scene,new T.DirectionalLight(),470,380,-270);
-  const plane = add(stage,new T.Mesh(new T.PlaneGeometry(4000,4000),
+  // Small receiver faces keep the shadow coordinates stable when the
+  // camera is over the floor and the nearest edge is behind the lens.
+  const plane = add(stage,new T.Mesh(new T.PlaneGeometry(4000,4000,8,8),
     new T.ShadowMaterial({color:0x160c09,opacity:.64,depthWrite:false})));
   plane.rotation.x = -Math.PI/2;
   plane.visible = !!gl;
@@ -216,21 +204,23 @@ export async function createView(surface, onResize = () => {}, robot = 'dual-ope
     if (gl) renderer.setPixelRatio(Math.min(devicePixelRatio || 1,2,Math.sqrt(2600000/(width*height))));
     renderer.setSize(width,height,false);
     const top = view === 'top', closeUp = view === 'close';
-    fitBackdrop(scene,renderer,backdrop,aspect,top);
-    camera.aspect=aspect;
-    const distance=fine?558:550;
-    const pitch=(top?86:fine?45:reef?40:39)*Math.PI/180;
-    const aimY = top ? 26 : reef ? (closeUp ? 49 : 88) : fine ? (closeUp ? 10 : 40) : sensor ? 45 : 79;
-    // Keep both wrist housings visible in the narrow school workbench.
-    // Close-up still frames all the sites needed for the current task.
-    const fieldWidth = top ? (fine ? 446 : 640) : reef ? 764 : fine ? 645 : 815;
-    const fieldHeight = Math.max(top ? (fine ? 310 : 404) : fine ? 423 : 467, fieldWidth/aspect);
+    fitBackdrop(scene,renderer,backdrop,aspect,view);
+    const follower = robot==='so101';
+    const pitch = T.MathUtils.degToRad(top ? 90 : follower ? 49 : 57);
+    const aimY = top ? 26 : closeUp ? (fine ? 10 : 49) : follower ? 79 : 105;
+    // A single SO-101 includes its bench-mounted base in the overview.
+    const overview = follower ? [830,610] : fine ? [645,423] : [670,467];
+    const detail = fine ? [391,256] : [reef ? 530 : sensor ? 574 : 453,324];
+    const plan = fine ? [446,310] : [640,404];
+    const [span,rise] = top ? plan : closeUp ? detail : overview;
+    const fieldHeight = Math.max(rise,span/aspect);
     camera.position.set(0,aimY+distance*Math.sin(pitch),distance*Math.cos(pitch));
     camera.rotation.set(-pitch,0,0);
-    camera.fov=T.MathUtils.radToDeg(2*Math.atan(fieldHeight/(2*distance)));
-    camera.zoom=closeUp ? (reef ? 1.44 : fine ? 1.65 : sensor ? 1.42 : 1.8) : 1;
+    // On tall displays add headroom above the work instead of bringing
+    // the crossbar under the camera into the bottom of the shot.
+    if (!follower && !top) camera.translateY(Math.max(0,fieldHeight/2-(closeUp ? 192 : 230)));
     canvas.dataset.view=view;
-    camera.updateProjectionMatrix();
+    framePerspective(camera,aspect,fieldHeight,distance);
     camera.updateMatrixWorld();
     if (lastFrame) renderer.render(scene,camera);
     onResize();

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SO101_BASE_Z } from './joints.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { drum, makeMedicalRoom, part, ply, sign } from './medical-room.js';
 
@@ -73,7 +74,7 @@ function stationFixture(parent, name, pos, index) {
   const top = pos[2];
   group.position.set(pos[0], pos[1], 0);
   parent.add(group);
-  part(group, new RoundedBoxGeometry(0.058, 0.052, 0.007, 2, 0.0035), ink, 0, 0, 0.0015);
+  part(group, new RoundedBoxGeometry(0.058, 0.052, 0.005 - SO101_BASE_Z, 2, 0.0035), ink, 0, 0, (0.005 + SO101_BASE_Z) / 2);
   part(group, new RoundedBoxGeometry(0.053, 0.048, 0.004, 2, 0.002), pale, 0, 0, 0.006);
   // The metallic stem and cap match the measured cylindrical receiving surface.
   part(group, drum(0.012, top - 0.016, 16), steel, 0, 0, (top - 0.012) * 0.5);

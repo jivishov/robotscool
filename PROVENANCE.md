@@ -19,7 +19,7 @@ The [original Skills launch path](https://github.com/jivishov/robotscool/blob/7e
 | Two-crate relay | P2 and P8, simplified to a single storage station and one counted loop |
 | Mini factory | J8 sequence and P5 pause before releasing fragile cargo |
 
-The new bench reuses the [OpenArm CAD](#bimanual-openarm) and seven joint frames. It mounts one arm upright and uses signed classroom angles relative to its home position. Intake and storage sit on the gripper’s reach arc at −20° and +20°. The animation adds clearance during transfer. Crate attachment is determined from pose and gripper state, and the exercise omits contact forces. The Blockly vocabulary, Python translation, lesson text, artwork and checks were created for this course.
+The new bench reuses the [OpenArm CAD](#bimanual-openarm) and seven joint frames. It mounts one arm upright and uses signed classroom angles relative to its home position. The SO-101 uses its own base and a folded home pose. Intake and storage sit on the selected gripper’s reach arc at −20° and +20°. Their height follows its measured pinch point. The open gripper lifts before turning and lowers over the station. A loaded gripper follows a raised arc during transfer. Crate attachment is determined from pose and gripper state, and the exercise omits contact forces. The Blockly vocabulary, Python translation, lesson text, artwork and checks were created for this course.
 
 ## SO-101 arm
 

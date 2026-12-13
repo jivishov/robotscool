@@ -33,7 +33,7 @@ const byte = (v) => Math.min(255, Math.max(0, v)) | 0;
 const sun = new Vector3(-0.45, -0.45, 0.77).normalize();
 const rim = new Vector3(0.27, 0.74, 0.62).normalize();
 
-// Orthographic CPU triangle rasterizer. A depth buffer resolves intersecting links and hollow
+// CPU triangle rasterizer. A depth buffer resolves intersecting links and hollow
 // gripper jaws. The static worktop is cached between camera changes. Drawing sleeps at rest.
 export class SoftwareRenderer {
   constructor(canvas) {
@@ -245,7 +245,7 @@ export class SoftwareRenderer {
       const a = v0 * 3,
         b = v1 * 3,
         c = v2 * 3;
-      if (this.mars && (inverseW[v0]<=0 || inverseW[v1]<=0 || inverseW[v2]<=0)) continue;
+      if (inverseW[v0]<=0 || inverseW[v1]<=0 || inverseW[v2]<=0) continue;
       const ax = screen[a],
         ay = screen[a + 1],
         az = screen[a + 2];
@@ -325,11 +325,14 @@ export class SoftwareRenderer {
             }
           } else if (depth <= this.depth[pixel]) {
             if (tex) {
-              let tu=u0+ub*bWeight+uc*cWeight, tv=vv0+vb*bWeight+vc*cWeight, fade=0;
+              // Perspective-correct every texture, including single printed
+              // grids. Affine UVs kink straight lines at the triangle seam.
+              const wb=bWeight*inverseW[v1], wc=cWeight*inverseW[v2];
+              const norm=(1-bWeight-cWeight)*inverseW[v0]+wb+wc;
+              let tu=u0+(ub*wb+uc*wc)/norm, tv=vv0+(vb*wb+vc*wc)/norm, fade=0;
               if (repeats) {
-                const wa=(1-bWeight-cWeight)*inverseW[v0],wb=bWeight*inverseW[v1],wc=cWeight*inverseW[v2],norm=wa+wb+wc;
-                tu=((u0*wa+(u0+ub)*wb+(u0+uc)*wc)/norm)*mat.map.repeat.x+mat.map.offset.x;
-                tv=((vv0*wa+(vv0+vb)*wb+(vv0+vc)*wc)/norm)*mat.map.repeat.y+mat.map.offset.y;
+                tu=tu*mat.map.repeat.x+mat.map.offset.x;
+                tv=tv*mat.map.repeat.y+mat.map.offset.y;
                 tu-=Math.floor(tu);tv-=Math.floor(tv);
                 if(mat.userData.distanceFade){
                   const t=Math.max(0,Math.min(1,(1/norm-1.35)/2.55));
@@ -346,7 +349,7 @@ export class SoftwareRenderer {
               );
               const j = 4 * (v * tex.width + u);
               if (printedOverlay) {
-                const alpha = tex.data[j + 3] / 255;
+                const alpha = mat.opacity * tex.data[j + 3] / 255;
                 if (alpha === 0) continue;
                 fade = 1 - alpha;
               } else if (tex.data[j + 3] < 100) continue;
@@ -378,8 +381,7 @@ export class SoftwareRenderer {
     camera.updateMatrixWorld();
     this.cameraMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     const changed = !this.cached || !this.cameraMatrix.equals(this.savedCamera);
-    this.mars=camera.isPerspectiveCamera;
-    this.shadowPlane = scene.userData.shadowPlane ?? (this.mars ? -.0003 : -.0047);
+    this.shadowPlane = scene.userData.shadowPlane ?? 0;
     const layers = { bench: [], guide: [], arm: [] };
     function collect(node, inherited) {
       if (!node.visible) return;
@@ -389,13 +391,16 @@ export class SoftwareRenderer {
     }
     collect(scene, 'bench');
     if (changed) {
-      if(this.mars && scene.background?.image) {
+      if(scene.background?.image) {
         this.ctx.drawImage(scene.background.image,0,0,this.width,this.height);
         this.pixels.set(new Uint32Array(this.ctx.getImageData(0,0,this.width,this.height).data.buffer));
-      } else this.pixels.fill(opaque(23,48,51));
+      } else {
+        const color=scene.background?.getHex() ?? 0x173033;
+        this.pixels.fill(opaque(color>>16, (color>>8)&255, color&255));
+      }
       this.depth.fill(Infinity);
       for (const mesh of layers.bench) this.draw(mesh);
-      if(this.mars) {
+      if(scene.background?.image) {
         this.shadow.fill(0);
         for(const mesh of layers.bench) if(mesh.userData.soilShadow)this.draw(mesh,true);
       }
