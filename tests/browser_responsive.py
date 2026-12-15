@@ -85,7 +85,10 @@ def exercise(page, output):
                     print('Check', row, flush=True)
                     if len(issues) <= 12:
                         page.screenshot(path=output / f'{mission}-{w}x{h}.png', full_page=True)
-            action(page, 'map').press('Enter')
+            # Leave the final workbench visible for browser.main's renderer
+            # and network assertions. The map hides the entire viewport.
+            if len(results) < len(SIZES) * sum(map(len, MISSIONS.values())):
+                action(page, 'map').press('Enter')
             (output / 'measurements.json').write_text(json.dumps(results, indent=2))
             print(f'{len(results)} layouts through {mission}', flush=True)
     assert not issues, issues
