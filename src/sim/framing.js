@@ -74,7 +74,6 @@ export class CameraFraming {
     this.point = new Vector3();
     this.right = new Vector3();
     this.up = new Vector3();
-    controls.addEventListener('start', () => { this.preset = null; });
   }
 
   setPreset(preset, medical) {

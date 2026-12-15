@@ -25,6 +25,7 @@ const store = createProgressStore(series);
 // A series link resumes that crew's own unlocked mission. Unqualified links
 // continue to open wherever the learner left off.
 const launchUrl = new URL(window.location.href);
+let browsing = launchUrl.hash === '#map';
 const linkedSeries = series.find(course => course.id === launchUrl.searchParams.get('series'));
 if (linkedSeries) store.select(linkedSeries.id);
 let progress = store.read();
@@ -36,6 +37,7 @@ let robot = store.robot(seriesId, index);
 let sim;
 let loading = false;
 let sceneReady = false;
+let pendingConfiguration = false;
 let sceneGeneration = 0;
 let loadError = '';
 let version = 0;
@@ -119,7 +121,28 @@ const references = {
 };
 
 const ui = mountUI(document.getElementById('app'), {
-  onRobot, onJoint, onCode, onMode, onBlocks, onRun, onCheck, onReset, onMission, onSeries, onRover, onMedical, onSuturing,
+  onRobot, onJoint, onCode, onMode, onBlocks, onRun, onCheck, onReset, onRestoreWork, onUseBlocks,
+  onMission, onSeries, onRover, onMedical, onSuturing,
+  startsOnMap: browsing,
+  onMapChange(open) {
+    browsing = open;
+    if (!open) {
+      if (pendingConfiguration) {
+        configureMission();
+        if (mission.mode === 'sliders' && draft === null) code = startingCode();
+        criteria = recognitionOnly();
+      }
+      if (!sim && !loading && !loadError) return loadArm();
+      render();
+    }
+  },
+  hasWork(next) {
+    // Completing a lesson unlocks the next one. It does not start it.
+    if (next === index && (busy || hintCount || feedback?.kind === 'error' || labHistory.length || lastRoverCode || previewJoint)) return true;
+    const saved = store.blocks(seriesId, next);
+    return store.draft(seriesId, next) !== null || !!store.answer(seriesId, next) ||
+      saved?.workspace?.stacks?.length > 1 || (typeof saved?.source === 'string' && saved.source !== missions[next]?.starter);
+  },
   onCamera: action => sim?.setView(action),
   onLocateSensor: site => sim?.locateSensor?.(site),
   onRetryLoad() {
@@ -167,6 +190,7 @@ function recognitionOnly() {
 }
 
 function onSkillsReadings(snapshot) {
+  if (pendingConfiguration) return;
   skills = snapshot;
   if (busy && skills.status === 'running') {
     activeLine = skills.line;
@@ -176,6 +200,7 @@ function onSkillsReadings(snapshot) {
 }
 
 function onReadings(joints, measuredRover, measuredMedical, measuredSuturing, measuredOpenArm) {
+  if (pendingConfiguration) return;
   if (mission.scene?.openarm) {
     openarm = measuredOpenArm;
     if (busy && openarm?.status === 'running') {
@@ -263,6 +288,7 @@ function openMission(course, next) {
     sim = null;
     values = homeTargets();
     sceneReady = false;
+    loadError = '';
   }
   robot = nextRobot;
   surveyVariant = 0;
@@ -284,7 +310,14 @@ function openMission(course, next) {
   openarm = null;
   skills = null;
   rover = null;
-  if (sim) configureMission();
+  // Reuse a warm simulator across compatible lessons. Selecting a course on
+  // the map must not fetch its scenery or publish the previous rig's readings.
+  pendingConfiguration = browsing && !!sim;
+  if (pendingConfiguration) {
+    ++sceneGeneration;
+    sceneReady = false;
+    loadError = '';
+  } else if (sim) configureMission();
   code = mission.blocks && (mode === 'blocks' || draft === null) ? blockSource : draft ?? startingCode();
   criteria = recognitionOnly();
   recordWrite(store.select(seriesId, index));
@@ -332,8 +365,24 @@ function onSeries(id) {
   }
 }
 
+function savedWork() {
+  return {draft, code, mode, blocks, blockSource, blockError, patternAnswer};
+}
+
+function onUseBlocks() {
+  if (busy || !mission.blocks || mode !== 'code' || !blockSource || blockError || blockSource === code) return;
+  const restore = savedWork();
+  onCode(blockSource);
+  feedback = {kind: 'info', text: 'Copied your blocks into Python.', restore};
+  render();
+}
+
 function onReset() {
   if (!sim) return;
+  // Keep one recovery point only as long as this reset message is visible.
+  // Physical state, completed steps and other evidence are never restored.
+  const edited = draft !== null || patternAnswer || blockError || (mission.blocks && blockSource !== mission.starter);
+  const restore = edited ? savedWork() : feedback?.restore;
   cancelAttempt();
   sim.reset();
   values = sim.getState().targets || {};
@@ -357,7 +406,21 @@ function onReset() {
   if (seriesId === 'suturing') message = 'Both arms are home. The practice pad is clear and the starter is ready.';
   if (mission.scene?.openarm) message = 'Both arms are home. The starter program is ready.';
   if (singleWithClamp(seriesId, mission, robot)) message = 'The arm and clamp are home. The starter is ready.';
-  feedback = {kind: 'info', text: message};
+  feedback = {kind: 'info', text: message, restore};
+  render();
+}
+
+function onRestoreWork() {
+  if (busy || roverBusy || !feedback?.restore) return;
+  ({draft, code, mode, blocks, blockSource, blockError, patternAnswer} = feedback.restore);
+  if (draft !== null) recordWrite(store.setDraft(seriesId, index, draft));
+  if (mission.blocks) {
+    blockRevision++;
+    saveBlocks();
+  }
+  if (mission.quiz) recordWrite(store.setAnswer(seriesId, index, patternAnswer));
+  criteria = recognitionOnly();
+  feedback = {kind:'info', text:'Work restored. Run your program to check it again.'};
   render();
 }
 
@@ -720,6 +783,7 @@ function sceneError(error) {
 
 function configureMission() {
   const generation = ++sceneGeneration;
+  pendingConfiguration = false;
   sceneReady = false;
   loadError = '';
   try {
@@ -744,26 +808,31 @@ function configureMission() {
 }
 
 async function loadArm() {
-  if (sim || loading) return;
+  if (sim || loading || browsing) return;
   loading = true;
   loadError = '';
   render();
+  const kind = workbench();
+  const loadedRobot = robot;
+  const generation = sceneGeneration;
+  const superseded = () => generation !== sceneGeneration || browsing;
   try {
     // Load only the simulator this lesson uses. Check again when the
     // request finishes because a learner can switch during a download.
-    const kind = workbench();
-    const loadedRobot = robot;
     if (kind === 'skills') {
       const {createSkillsWorkbench} = await import('./sim/skills/workbench.js');
+      if (superseded()) return;
       sim = await createSkillsWorkbench(ui.viewport, onSkillsReadings, loadedRobot);
     } else if (kind === 'guided') {
       const {createGuidedWorkbench} = await import('./sim/guided.js');
+      if (superseded()) return;
       sim = createGuidedWorkbench(ui.viewport, onReadings);
     } else {
       const {createSimulation} = await import('./sim/index.js');
+      if (superseded()) return;
       sim = await createSimulation(ui.viewport, undefined, onReadings);
     }
-    if (kind !== workbench() || (kind === 'skills' && loadedRobot !== robot)) {
+    if (superseded()) {
       sim.dispose();
       sim = null;
       return;
@@ -773,6 +842,7 @@ async function loadArm() {
   } catch (err) {
     sim?.dispose();
     sim = null;
+    if (superseded()) return;
     sceneError(err);
     console.error('RobotScool could not open the workbench.', err);
   } finally {
@@ -788,5 +858,7 @@ window.addEventListener('storage', event => {
   render();
 });
 
-loadArm();
-if (launchUrl.hash === '#map') ui.showMap();
+if (browsing) {
+  render();
+  ui.showMap();
+} else loadArm();

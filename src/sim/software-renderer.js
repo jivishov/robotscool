@@ -1,4 +1,4 @@
-import { BufferGeometry, BufferAttribute, Matrix3, Matrix4, Vector3 } from 'three';
+import { BufferGeometry, BufferAttribute, Frustum, Matrix3, Matrix4, Vector3 } from 'three';
 
 // These are decimated copies of the compiled CAD meshes, in MuJoCo's local geom frames.
 // They affect display detail only. Both renderers use the same full model and physics data.
@@ -42,6 +42,9 @@ export class SoftwareRenderer {
     this.ctx = canvas.getContext('2d', { alpha: false });
     if (!this.ctx) throw new Error('Canvas 2D is unavailable.');
     this.cameraMatrix = new Matrix4();
+    this.frustum = new Frustum();
+    this.eye = new Vector3();
+    this.halfway = new Vector3();
     this.savedCamera = new Matrix4();
     this.combined = new Matrix4();
     this.normalMatrix = new Matrix3();
@@ -81,6 +84,27 @@ export class SoftwareRenderer {
     const indices = geo.index?.array;
     const count = indices?.length ?? xyz.length / 3;
     spec = { xyz, indices, count, uv: geo.attributes.uv?.array };
+    if (geo.userData.compiledCAD || geo.userData.smoothRock) {
+      const normal = geo.attributes.normal;
+      spec.smooth = normal.array;
+      // The single arm stores normals as signed normalized shorts. Decode
+      // them just once, without changing the geometry shared with WebGL.
+      if (normal.normalized) {
+        spec.smooth = new Float32Array(normal.count * 3);
+        for (let i = 0; i < normal.count; ++i) {
+          spec.smooth[i * 3] = normal.getX(i);
+          spec.smooth[i * 3 + 1] = normal.getY(i);
+          spec.smooth[i * 3 + 2] = normal.getZ(i);
+        }
+      }
+      // Both OpenArm GLBs include baked linear, greyscale ambient occlusion.
+      // Convert its intensity to display space outside the render loop.
+      const color = geo.attributes.color;
+      if (color && geo.userData.compiledCAD) {
+        spec.occlusion = new Float32Array(color.count);
+        for (let i = 0; i < color.count; ++i) spec.occlusion[i] = Math.sqrt(color.getX(i));
+      }
+    }
     if (mesh.isMesh) {
       const normals = new Float32Array(count);
       for (let i = 0; i < count; i += 3) {
@@ -150,8 +174,8 @@ export class SoftwareRenderer {
           z = xyz[i + 2];
         const plane = this.shadowPlane;
         const h = world[2] * x + world[6] * y + world[10] * z + world[14] - plane;
-        const u = world[0] * x + world[4] * y + world[8] * z + world[12] + h * 0.5;
-        const v = world[1] * x + world[5] * y + world[9] * z + world[13] + h * 0.4;
+        const u = world[0] * x + world[4] * y + world[8] * z + world[12] + h * this.castX;
+        const v = world[1] * x + world[5] * y + world[9] * z + world[13] + h * this.castY;
         const w = inverseW[i / 3] = 1 / (camera[3]*u+camera[7]*v+camera[11]*plane+camera[15]);
         screen[i] = ((camera[0] * u + camera[4] * v + camera[8] * plane + camera[12])*w + 1) * midX;
         screen[i + 1] =
@@ -196,6 +220,8 @@ export class SoftwareRenderer {
   }
 
   draw(mesh, shadowPass = false) {
+    // An elbow outside the frame can still cast a shadow onto the bench.
+    if (!shadowPass && mesh.geometry.userData.compiledCAD && !this.frustum.intersectsObject(mesh)) return;
     const spec = this.meshData(mesh),
       screen = this.project(mesh, shadowPass),
       mat = mesh.material;
@@ -217,10 +243,7 @@ export class SoftwareRenderer {
     const inverseW=this.inverseW.get(mesh);
     const printedOverlay = tex && mat.map.userData.printedOverlay;
     const repeats=tex && (mat.map.repeat.x!==1 || mat.map.repeat.y!==1);
-    const vertexNormals =
-      (mesh.geometry.userData.compiledCAD || mesh.geometry.userData.smoothRock) && !shadowPass
-        ? mesh.geometry.attributes.normal.array
-        : null;
+    const vertexNormals = !shadowPass && spec.smooth;
     let smooth;
     if (vertexNormals) {
       smooth = this.smoothLight.get(mesh);
@@ -228,6 +251,9 @@ export class SoftwareRenderer {
         smooth = new Float32Array(vertexNormals.length / 3);
         this.smoothLight.set(mesh, smooth);
       }
+      const half = this.halfway, eye = this.eye;
+      const gloss = (1 - mat.roughness) * (1 + mat.metalness);
+      const strength = gloss * 52 / Math.max(42, red, green, blue);
       for (let j = 0; j < vertexNormals.length; j += 3) {
         const x = vertexNormals[j],
           y = vertexNormals[j + 1],
@@ -235,7 +261,16 @@ export class SoftwareRenderer {
         const { x:nx, y:ny, z:nz } = this.normal.set(x,y,z).applyNormalMatrix(normals);
         const key = Math.max(0, nx * sun.x + ny * sun.y + nz * sun.z),
           back = Math.max(0, nx * rim.x + ny * rim.y + nz * rim.z);
-        smooth[j / 3] = 0.56 + 0.48 * key + 0.15 * back + 0.14 * Math.max(0, nz);
+        const diffuse = .57 + .47 * key + .15 * back + .14 * Math.max(0, nz);
+        if (spec.occlusion) {
+          // The broad reflection moves with the camera. A grazing rim keeps
+          // the black motor shells distinct from the column in profile.
+          const grazing = 1 - Math.min(1, Math.abs(nx*eye.x + ny*eye.y + nz*eye.z));
+          const specular = Math.max(0, nx*half.x + ny*half.y + nz*half.z);
+          const s2 = specular * specular, s4 = s2 * s2, s8 = s4 * s4;
+          const reflection = strength * (s8*s8 + .69*grazing*grazing*(.25 + back));
+          smooth[j / 3] = (diffuse + reflection) * (.16 + .84 * spec.occlusion[j / 3]);
+        } else smooth[j / 3] = diffuse;
       }
     }
     for (let i = 0; i < spec.count; i += 3) {
@@ -286,7 +321,7 @@ export class SoftwareRenderer {
         s0 = aligned(a) ? smooth[v0] : shade;
         sb = (aligned(b) ? smooth[v1] : shade) - s0;
         sc = (aligned(c) ? smooth[v2] : shade) - s0;
-        shine += 8;
+        shine = spec.occlusion ? 4 : shine + 8;
       }
       const fill = opaque(
         byte(red * shade + shine),
@@ -314,7 +349,8 @@ export class SoftwareRenderer {
           if (bWeight < 0 || cWeight < 0 || bWeight + cWeight > 1) continue;
           const depth = az + bz * bWeight + cz * cWeight;
           if (shadowPass) {
-            if (!this.shadow[pixel] && Math.abs(depth - this.depth[pixel]) < 0.00065) {
+            if (!this.shadow[pixel] && (Math.abs(depth - this.depth[pixel]) < 0.00065 ||
+                (this.floorBackdrop && this.depth[pixel] === Infinity))) {
               this.shadow[pixel] = 1;
               const col = this.pixels[pixel];
               this.pixels[pixel] = opaque(
@@ -380,8 +416,14 @@ export class SoftwareRenderer {
     scene.updateMatrixWorld(true);
     camera.updateMatrixWorld();
     this.cameraMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    this.frustum.setFromProjectionMatrix(this.cameraMatrix);
+    this.eye.setFromMatrixColumn(camera.matrixWorld, 2).normalize();
+    this.halfway.copy(this.eye).add(sun).normalize();
     const changed = !this.cached || !this.cameraMatrix.equals(this.savedCamera);
     this.shadowPlane = scene.userData.shadowPlane ?? 0;
+    this.castX = scene.userData.castX ?? .5;
+    this.castY = scene.userData.castY ?? .4;
+    this.floorBackdrop = scene.userData.floorBackdrop;
     const layers = { bench: [], guide: [], arm: [] };
     function collect(node, inherited) {
       if (!node.visible) return;
@@ -402,7 +444,9 @@ export class SoftwareRenderer {
       for (const mesh of layers.bench) this.draw(mesh);
       if(scene.background?.image) {
         this.shadow.fill(0);
-        for(const mesh of layers.bench) if(mesh.userData.soilShadow)this.draw(mesh,true);
+        for(const mesh of layers.bench) {
+          if (mesh.userData.soilShadow || (this.floorBackdrop && mesh.castShadow)) this.draw(mesh,true);
+        }
       }
       this.staticPixels.set(this.pixels);
       this.staticDepth.set(this.depth);
@@ -413,8 +457,8 @@ export class SoftwareRenderer {
       this.depth.set(this.staticDepth);
     }
     this.shadow.fill(0);
-    for (const mesh of layers.arm) if (mesh.castShadow) this.draw(mesh, true);
     for (const mesh of layers.guide) this.draw(mesh);
+    for (const mesh of layers.arm) if (mesh.castShadow) this.draw(mesh, true);
     for (const mesh of layers.arm) this.draw(mesh);
     this.ctx.putImageData(this.frame, 0, 0);
   }

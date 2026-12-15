@@ -1,0 +1,104 @@
+/* In Python mode Run evaluates the whole mission. Keep hints by the goals
+   and reserve the primary action for the program, or the next mission. */
+.mission .hint-counter { white-space:nowrap; letter-spacing:-.02em }
+.mission .hint-button { gap:6px }
+.mission .hint-button [data-hint-label] { white-space:nowrap }
+.mission .hint-button > svg:last-child { display:none }
+.mission .hint-text { padding:7px 11px; font-size:14px; border-radius:0 6px 6px 0 }
+.mission .hint-text, .mission [data-feedback] { grid-column:1/-1; overflow-wrap:anywhere }
+.mission [data-feedback] { font-size:14px; font-weight:500; align-items:center; line-height:1.4; padding:8px 10px }
+.feedback-link {
+  margin-left:auto; padding:4px 1px; color:inherit; font-size:13px; font-weight:750;
+  text-decoration:underline; text-underline-offset:3px; white-space:nowrap; flex:none;
+}
+[data-code-mode]:not([data-series=skills]) .mission:not(.mission-complete) {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; column-gap:8px;
+}
+[data-code-mode]:not([data-series=skills]) .mission:not(.mission-complete) :is(.mission-banner,.mission-brief,.goals ol) { grid-column:1/-1 }
+[data-code-mode]:not([data-series=skills]) .mission:not(.mission-complete) :is(.goals,.mission-actions) { display:contents }
+[data-code-mode]:not([data-series=skills]) .mission:not(.mission-complete) .goals h3 {
+  grid-area:3 / 1; position:static; clip-path:none; width:auto; height:auto; white-space:normal;
+}
+[data-code-mode]:not([data-series=skills]) .mission:not(.mission-complete) .hint-button {
+  grid-area:3 / 2; padding:5px 9px; font-size:13px; gap:6px; min-height:32px;
+}
+[data-code-mode]:not([data-series=skills]) .mission:not(.mission-complete) .goals ol { margin:0 }
+[data-code-mode] .mission .hint-button { background:#f1f6f2; color:#293e54; border-color:#b3c8c8 }
+[data-code-mode] .mission .hint-button:hover { background:#e3f1ef }
+[data-code-mode] .mission .hint-counter { font-size:12px; letter-spacing:-.05em; margin-left:4px }
+[data-code-mode] .mission :is(.hint-counter,.hint-button>svg:first-child) { color:#30596c }
+.mission-complete .mission-brief { display:none }
+.mission-complete .mission-actions { display:flex; align-items:center; gap:10px; margin:0 }
+.mission-complete .mission-actions [data-feedback] {
+  background:transparent; padding:0; color:#24503d; flex:1; min-width:0;
+}
+.mission-complete .mission-actions [data-feedback-icon] { color:#246643 }
+.mission-complete .mission-actions .primary-button {
+  flex:none; width:auto; white-space:nowrap; font-size:14px; gap:8px; padding:9px 13px;
+}
+.mission-complete .primary-button > span svg { display:none }
+.mission-complete .primary-button:hover { background:#c9e877 }
+#app :is(.editor-actions,.panel-footer) .reset-trigger { margin:0 }
+#app .editor-actions { align-items:center; margin-top:10px; gap:6px 12px }
+#app .editor-actions .run-button:not(.suture-stop) {
+  background:#ffa25e; color:#26293c; border:1.5px solid #58341f; box-shadow:0 2px 0 #674331;
+  font-weight:700; padding:9px 15px; min-height:39px; line-height:1.2;
+}
+#app .editor-actions .run-button:hover:not(.suture-stop,:disabled) { background:#ffb57d }
+#app .editor-actions .suture-stop { background:#823c2e; color:#fffaf3 }
+#app .editor-actions .stitch-pace select { min-height:32px; border-color:#a3a89f }
+@media (min-width:961px) {
+  [data-openarm] .workspace, [data-series=suturing] .workspace { grid-template-columns:minmax(0,1fr) clamp(436px,38%,660px) }
+}
+@media (min-width:961px) and (min-height:540px) and (aspect-ratio < 12/5) {
+  /* Use the remaining rail for code. An opened reference may scroll, while
+     a closed one and the run controls stay near the learner's work. */
+  [data-code-mode] .lesson-tools { height:calc(100svh - var(--mast)); display:flex; align-items:stretch }
+  [data-code-mode] .tool-column,
+  [data-code-mode] .tool-column > .control-desk,
+  [data-code-mode] .tool-column > .control-desk .editor-area {
+    flex:1 0 auto; display:flex; flex-direction:column;
+  }
+  #app[data-code-mode] .tool-column > .control-desk .editor-wrap {
+    height:0; flex:1 0 auto; min-height:clamp(102px,17svh,168px);
+  }
+  [data-code-mode] .tool-column > .mirror { padding-block:10px }
+}
+@media (min-width:961px) and (max-height:805px) {
+  [data-code-mode] .mission { gap:7px }
+  [data-code-mode] .control-desk { padding-block:9px 11px }
+}
+@media (min-width:961px) and (max-height:700px) {
+  #app .tool-column > .mirror.is-code { padding-block:6px }
+}
+@media (min-width:961px) and (max-height:650px) {
+  [data-code-mode] .mission { gap:5px; padding-bottom:7px }
+  [data-code-mode] .mission-brief, [data-code-mode] .goals li { font-size:14px; line-height:1.36 }
+  [data-code-mode] .control-desk { padding-block:6px 9px }
+  #app .editor-actions { margin-top:6px }
+}
+@media (max-width:960px) {
+  #app .editor-actions .suture-stop { position:fixed; bottom:16px; right:16px; z-index:10 }
+  #app .stage { scroll-margin-top:var(--mast) }
+}
+@media (max-width:680px) {
+  .mission-complete .mission-actions { align-items:stretch; flex-direction:column }
+  .mission-complete .mission-actions .primary-button { justify-content:space-between }
+  [data-code-mode] .mission:not(.mission-complete) .hint-button { min-height:38px }
+  [data-code-mode] .mission { gap:9px }
+  .mission .hint-button { font-size:14px }
+  #app .editor-actions { gap:6px 10px }
+  #app .editor-actions .run-button:not(.suture-stop) { min-height:42px; padding-inline:12px }
+  #app .editor-actions .stitch-pace select { min-height:36px }
+  [data-code-mode] .control-desk .editor-wrap { height:clamp(194px,28svh,325px) }
+}
+@media (max-width:395px) {
+  .editor-actions .stitch-pace span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+  #app .editor-actions .run-button:not(.suture-stop) { font-size:14px; padding-inline:9px }
+  .mission .hint-button .hint-counter { font-size:11px }
+}
+@media (max-width:355px) {
+  #app .editor-actions { gap:6px }
+  .editor-actions .reset-trigger { font-size:12px }
+  .mission .hint-button { gap:4px; padding-inline:5px }
+}

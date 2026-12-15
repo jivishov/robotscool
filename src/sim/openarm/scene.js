@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { SoftwareRenderer } from '../software-renderer.js';
 import { framePerspective } from '../framing.js';
+import { presetCamera } from '../camera-input.js';
 import { workcellClamp } from '../robots/fixture.js';
 import { workcellSO101 } from '../robots/partner.js';
 import { loadSO101 } from '../robots/so101.js';
@@ -149,9 +150,11 @@ export async function createView(surface, onResize = () => {}, robot = 'dual-ope
   const fixtures = new Map();
   let fine, sensor, reef, fixture, backdrop, width, height, view='home';
   let lastFrame, disposed=false;
+  const orbit = presetCamera(canvas, frameCamera, () => setView('home'));
 
   function setup(mission) {
     if (disposed) return;
+    orbit.reset();
     view = 'home';
     fine = mission.world==='suturing';
     sensor = mission.id==='sensor';
@@ -208,10 +211,14 @@ export async function createView(surface, onResize = () => {}, robot = 'dual-ope
     const aspect=width/height;
     if (gl) renderer.setPixelRatio(Math.min(devicePixelRatio || 1,2,Math.sqrt(2600000/(width*height))));
     renderer.setSize(width,height,false);
-    const top = view === 'top', closeUp = view === 'close';
     fitBackdrop(scene,renderer,backdrop,aspect,view);
     const full = !solo && view === 'robot';
-    scene.userData.shadowPlane = full ? plane.position.y : 0;
+    // The display on the reef deck sits 17 mm above the table. In Full
+    // robot view cast onto the ground below the feet instead.
+    scene.userData.shadowPlane = full ? plane.position.y : reef ? 17 : 0;
+    scene.userData.floorBackdrop = full;
+    scene.userData.castX = -key.position.x / key.position.y;
+    scene.userData.castY = key.position.z / key.position.y;
     if (!solo && gl) {
       // The taller view includes the full length of the floor shadows.
       const span = full ? 1040 : 510;
@@ -219,16 +226,24 @@ export async function createView(surface, onResize = () => {}, robot = 'dual-ope
       key.shadow.camera.updateProjectionMatrix();
     }
     canvas.dataset.view=view;
+    frameCamera();
+  }
+
+  function frameCamera() {
+    if (disposed || !width || !height || !fixture) return;
+    const aspect = width / height, full = !solo && view === 'robot';
+    const top = view === 'top', closeUp = view === 'close';
     if (full) {
       // Use a local rotation in both renderers. The fallback camera is
       // parented to a Z-up stage, so world-space lookAt would roll it.
       const range = 2180;
-      camera.rotation.set(-.28,Math.PI-.39,0,'YXZ');
-      camera.position.set(0,0,range).applyQuaternion(camera.quaternion).add(v(0,-128,178));
-      framePerspective(camera,aspect,Math.max(1190,1300/aspect),range);
+      const [yaw, pitch] = orbit.angles(Math.PI-.39,.28,.07);
+      camera.rotation.set(-pitch,yaw,0,'YXZ');
+      camera.position.set(0,0,range).applyQuaternion(camera.quaternion).add(v(0,-165,178));
+      framePerspective(camera,aspect,Math.max(1280,1300/aspect)/orbit.zoom,range);
     } else {
       const follower = robot==='so101';
-      const pitch = T.MathUtils.degToRad(top ? 90 : follower ? 49 : solo ? 57 : 66);
+      const [yaw,pitch] = orbit.angles(0, T.MathUtils.degToRad(top ? 90 : follower ? 49 : solo ? 57 : 66), .68, .95);
       const aimY = top ? 26 : closeUp ? (fine ? 10 : 49) : follower ? 79 : 105;
       // A single SO-101 includes its bench-mounted base in the overview.
       const overview = follower ? [830,610] : fine ? [645,423] : [670,467];
@@ -236,13 +251,14 @@ export async function createView(surface, onResize = () => {}, robot = 'dual-ope
       const plan = fine ? [446,310] : [640,404];
       const [span,rise] = top ? plan : closeUp ? detail : overview;
       const fieldHeight = Math.max(rise,span/aspect);
-      camera.position.set(0,aimY+distance*Math.sin(pitch),distance*Math.cos(pitch));
-      camera.rotation.set(-pitch,0,0);
+      camera.rotation.set(-pitch,yaw,0,'YXZ');
+      camera.position.set(0,0,distance).applyQuaternion(camera.quaternion);
+      camera.position.y += aimY;
       // On tall displays add headroom above the work instead of bringing
       // the crossbar under the camera into the bottom of the shot.
       const clearance = solo ? (closeUp ? 192 : 230) : (closeUp ? 156 : 215);
       if (!follower && !top) camera.translateY(Math.max(0,fieldHeight/2-clearance));
-      framePerspective(camera,aspect,fieldHeight,distance);
+      framePerspective(camera,aspect,fieldHeight/orbit.zoom,distance);
     }
     camera.updateMatrixWorld();
     if (lastFrame) renderer.render(scene,camera);
@@ -270,6 +286,7 @@ export async function createView(surface, onResize = () => {}, robot = 'dual-ope
   function dispose() {
     if (disposed) return;
     disposed=true;
+    orbit.dispose();
     observer.disconnect();
     canvas.removeEventListener('webglcontextrestored', restore);
     const resources = new Set([...reflections.values(),...backgrounds,key.shadow]);
@@ -284,7 +301,12 @@ export async function createView(surface, onResize = () => {}, robot = 'dual-ope
     renderer.dispose();
     canvas.remove();
   }
-  return {setup,draw,project,dispose,setView(name) {
-    if (view !== name) { view=name; size(); }
-  }};
+  function setView(name) {
+    const unchanged = view === name && !canvas.hasAttribute('data-adjusted');
+    orbit.reset();
+    if (unchanged) return;
+    view=name;
+    size();
+  }
+  return {setup,draw,project,dispose,setView};
 }

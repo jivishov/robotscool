@@ -13,6 +13,11 @@ import { suturingLandscape } from './suturing-art.js'
 import { mountSuturing, sutureDialog, sutureStage } from './suturing.js'
 import { reefDock, mountSurvey } from './reef.js'
 import { robotDialog, mountRobotChoice } from './robots.js'
+import { cameraTools, mountCamera } from './camera.js'
+import { pythonEditor, mountEditor } from './editor.js'
+import { highlight } from './python.js'
+import './lesson.css'
+import './workbench-sizes.css'
 import mark from './assets/robot-mark.svg'
 
 const html = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[ch]))
@@ -43,12 +48,7 @@ const missionDial = `<svg class="mission-dial" viewBox="0 0 64 64" role="img" ar
 
 function codeMarkup(source, activeJoint) {
   return String(source ?? '').split('\n').map((line, index) => {
-    const tokens = line.split(/(#[^\n]*|\b(?:for|in|range|with|if|else)\b|\b(?:arm|left|right)\b|\b-?\d+(?:\.\d+)?\b|\b[a-z_]+(?=\())/g)
-    const marked = tokens.map((token, i) => {
-      if (i % 2 === 0) return html(token)
-      const type = token.startsWith('#') ? 'comment' : ['arm','left','right'].includes(token) ? 'object' : /^-?\d/.test(token) ? 'number' : 'call'
-      return '<span class="syntax-' + type + '">' + html(token) + '</span>'
-    }).join('')
+    const marked = highlight(line)
     const jointName = line.match(/^\s*arm\.([a-z_]+)\(/)?.[1]
     const active = !!activeJoint && jointName === activeJoint
     return '<div class="code-row" data-current="' + active + '"><span class="code-number" aria-hidden="true">' + two(index + 1) + '</span><code>' + (marked || ' ') + '</code></div>'
@@ -141,17 +141,9 @@ export function mountUI(root, handlers = {}) {
           </div>
           <div class="stage-bottom">
             <div class="skill-readout" data-skill-readout></div>
+            <button type="button" class="jump-controls" data-action="to-controls" aria-controls="control-desk"><span data-control-link>Controls</span>${icon('chevron', 15)}</button>
             <div class="orbit-note">${icon('orbit', 16)}<span>Drag to orbit <b>·</b> Scroll to zoom</span></div>
-            <div class="camera-tools" aria-label="Camera controls">
-              <button type="button" data-action="camera-rover" aria-label="Rover view" title="Rover view" hidden>${icon('rover', 17)}</button>
-              <button type="button" data-action="camera-arm" aria-label="Arm view" title="Arm view" hidden>${icon('arm', 17)}</button>
-              <button type="button" data-action="camera-robot" aria-label="Full robot" title="Full robot" hidden>${icon('pair', 18)}<span>Full robot</span></button>
-              <button type="button" data-action="camera-pad" aria-label="Pad detail" title="Pad detail" hidden>${icon('cube', 16)}</button>
-              <button type="button" data-action="camera-side" aria-label="Side view" title="Side view" hidden>${icon('bench', 16)}</button>
-              <button type="button" data-action="camera-home" aria-label="Reset camera" title="Reset camera">${icon('focus', 16)}</button>
-              <button type="button" data-action="camera-top" aria-label="Top view" title="Top view">${icon('top', 16)}</button>
-              <button type="button" data-action="expand" aria-label="Expand simulator" title="Expand simulator">${icon('expand', 16)}</button>
-            </div>
+            ${cameraTools}
           </div>
           <div class="stage-message" data-stage-message role="status"><span class="loader"></span><p data-load-text>Starting the simulator…</p><button type="button" class="light-button" data-action="retry" hidden>Retry simulator</button></div>
           </div>
@@ -182,7 +174,9 @@ export function mountUI(root, handlers = {}) {
           <div class="mission-actions">
             <button type="button" class="hint-button" data-action="hint">${icon('bulb', 18)}<span data-hint-label>Get a hint</span><span class="hint-counter" data-hint-counter></span>${icon('chevron', 13)}</button>
             <p class="hint-text" data-hint-text hidden></p>
-            <div data-feedback role="status" aria-live="polite" hidden><span data-feedback-icon></span><span data-feedback-text></span></div>
+            <div data-feedback role="status" aria-live="polite" hidden><span data-feedback-icon></span><span id="editor-error" data-feedback-text></span>
+              <button type="button" data-action="jump-line" class="feedback-link" hidden>Go to line</button>
+              <button type="button" data-action="restore-work" class="feedback-link" hidden>Restore work</button></div>
             <button type="button" class="primary-button" data-action="check"><span>${icon('check', 19)}Check mission</span>${icon('arrow', 17)}</button>
             <button type="button" class="primary-button" data-action="next" hidden><span>${icon('check', 19)}<span data-next-label>Next mission</span></span>${icon('arrow', 17)}</button>
           </div>
@@ -190,12 +184,13 @@ export function mountUI(root, handlers = {}) {
         <div class="tool-column">
         <section id="control-desk" class="control-desk card" tabindex="-1" aria-labelledby="control-heading">
           <div class="panel-head">
-            <h2 class="panel-title" id="control-heading">${icon('sliders', 20)}<span data-control-heading>Joint controls</span></h2>
+            <h2 class="panel-title" id="control-heading"><span class="panel-symbol" data-control-symbol></span><span data-control-heading>Joint controls</span></h2>
             <div class="segmented" aria-label="Control mode">
               <button type="button" data-mode="blocks" aria-pressed="false" hidden>Blocks</button>
               <button type="button" data-mode="sliders" aria-pressed="true">Sliders</button>
               <button type="button" data-mode="code" aria-pressed="false">Python</button>
             </div>
+            <button type="button" class="editor-expand" data-action="expand-editor" aria-label="Expand editor" title="Expand editor" aria-expanded="false" aria-controls="editor-dialog" hidden>${icon('expand', 17)}</button>
           </div>
           <div data-slider-area>
             <div class="joints" data-joint-list></div>
@@ -207,7 +202,7 @@ export function mountUI(root, handlers = {}) {
           </div>
           <div class="editor-area" data-editor-area hidden>
             ${blockControls}
-            <div class="editor-wrap"><div class="line-rail" data-line-rail aria-hidden="true"></div><textarea aria-label="Python editor" data-editor maxlength="8192" wrap="off" autocomplete="off" autocapitalize="off" spellcheck="false" rows="5"></textarea></div>
+            ${pythonEditor}
             <div class="panel-footer editor-actions"><button type="button" class="run-button" data-action="run">${icon('run', 15)}<span data-run-label>Run Python</span></button><button type="button" class="run-button suture-stop" data-action="suture-stop" hidden>${icon('stop', 15)}Stop program</button><button type="button" class="text-button reset-trigger" data-action="reset">${icon('reset', 14)}Reset mission</button>
               <label class="stitch-pace" data-stitch-pace hidden><span>Speed</span><select aria-label="Playback speed" title="Speed of arm playback" data-playback-speed><option value="0.5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
             </div>
@@ -222,6 +217,9 @@ export function mountUI(root, handlers = {}) {
             <div class="command-reference" data-reference></div>
           </details>
         </section>
+        <dialog class="editor-dialog" id="editor-dialog" aria-labelledby="editor-mission">
+          <div class="editor-context"><h2 id="editor-mission" data-editor-mission></h2><span data-editor-shortcut></span></div>
+        </dialog>
         </div>
         </div>
       </div>
@@ -253,17 +251,19 @@ export function mountUI(root, handlers = {}) {
     <dialog class="guide-dialog" aria-labelledby="guide-title"><div class="guide-head"><h2 id="guide-title">${icon('guide', 22)}Field guide</h2><button type="button" data-action="close-guide" class="icon-button" aria-label="Close field guide">${icon('close', 18)}</button></div>
       <div class="guide-content"><h3>Working at the bench</h3><p data-guide-intro>Start with the mission goals. Move the arm, watch how it responds, then choose <strong>Check mission</strong>. Open a hint when you want a clue.</p>
         <p data-robot-info></p>
+        <h3>Inspect the robot</h3>
+        <p>Drag to orbit. Scroll or pinch to zoom. Select Overview to return to the starting view. With the simulator focused, use the arrow keys to orbit, + and − to zoom, and Home to reset the camera.</p>
         <p data-reef-notebook hidden><a href="./reef-notebook.html" target="_blank" rel="noopener">Open the Reef Rescue field notebook ↗</a><br>Record both surveys, then print or save your results as a PDF.</p>
         <h3>Python commands</h3><div data-guide-reference></div>
-        <h3>Keyboard controls</h3><dl class="shortcuts"><div><dt><kbd>Tab</kbd></dt><dd>Move between controls</dd></div><div><dt data-guide-key><kbd>←</kbd> <kbd>→</kbd></dt><dd data-guide-key-action>Adjust a focused slider by one degree</dd></div><div><dt><kbd>Ctrl / ⌘</kbd> + <kbd>Enter</kbd></dt><dd>Run the code in the editor</dd></div><div><dt><kbd>Esc</kbd></dt><dd>Close this guide or the expanded simulator</dd></div></dl>
+        <h3>Keyboard controls</h3><dl class="shortcuts"><div><dt><kbd>Tab</kbd></dt><dd>Move between controls</dd></div><div><dt data-guide-key><kbd>←</kbd> <kbd>→</kbd></dt><dd data-guide-key-action>Adjust a focused slider by one degree</dd></div><div><dt><kbd>Ctrl / ⌘</kbd> + <kbd>Enter</kbd></dt><dd>Run the code in the editor</dd></div><div><dt><kbd>Esc</kbd></dt><dd>Close the guide or return from an expanded view</dd></div></dl>
         <p data-rover-shortcuts hidden>For long drives choose a 30 cm step, then switch to 10 cm to approach the marker. With a rover button focused, use ↑ or ↓ to drive one step, ← or → to steer 15°, and P to stop and park.</p>
         <details class="mission-science" data-mission-science hidden><summary>About the Mars story</summary><p>Kite, Pip and Ember Station are part of this fictional expedition. Your Houston team rehearses the rover's sample run with a simulated arm under Mars gravity.</p><p>Curiosity surface images courtesy NASA/JPL-Caltech. Panoramas by MarsScapes.</p></details>
         <p class="save-status">${icon('save', 14)}<span data-save-label>Progress saved on this device</span></p>
       </div></dialog>`
   const $ = (s) => root.querySelector(s)
   const $$ = (s) => [...root.querySelectorAll(s)]
-  let state = {}, missionKey = '', missionIndex = -1, mapOpen = false, allJoints = false, currentCodeKey = '', referenceKey = ''
-  let goalKey = '', sliderKey = '', mapKey = '', lineKey = '', viewportExpanded = false
+  let state = {}, missionKey = '', missionIndex = -1, mapOpen = !!handlers.startsOnMap, allJoints = false, currentCodeKey = '', referenceKey = ''
+  let goalKey = '', sliderKey = '', mapKey = '', viewportExpanded = false
   const viewport = $('[data-viewport]'), editor = $('[data-editor]')
   const guide = $('.guide-dialog'), expandButton = $('[data-action=expand]')
   const readouts = $('[data-readouts]'), commandGuide = $('[data-command-guide]')
@@ -273,21 +273,28 @@ export function mountUI(root, handlers = {}) {
   const suturingBench = mountSuturing(root, handlers)
   const skillsBench = mountSkills(root, handlers, codeMarkup)
   const updateRobot = mountRobotChoice(root, handlers.onRobot)
+  let pendingActionFocus = false
+  const python = mountEditor(root, () => {
+    pendingActionFocus = document.activeElement?.matches('textarea[data-editor], [data-action=run]:focus-visible')
+    handlers.onRun?.()
+  })
+  mountCamera(root, viewport)
   const dock = $('[data-rover-dock]'), pad = $('.drive-pad')
   const stepSelect = $('[data-rover-step]')
   const roverButtons = drivePad.map(control => pad.querySelector('[data-rover="' + control.id + '"]'))
   const rangeText = $('[data-rover-range]'), headingText = $('[data-rover-heading]')
   const targetText = $('[data-rover-target]'), phaseText = $('[data-rover-phase]'), cueText = $('[data-rover-cue]')
   const pointer = $('[data-rover-pointer]')
-  let seriesOptionsKey = '', storyKey = '', resumeIndex = 0
+  let seriesOptionsKey = '', storyKey = '', resumeIndex = 0, started = false
   let guideContext = '', customGuideChoice = false, guideLayout = ''
   commandGuide.querySelector('summary').addEventListener('click', () => { customGuideChoice = true })
 
+  const stackedBench = matchMedia('(max-width:960px), (max-width:1130px) and (max-aspect-ratio:9/10)')
   // Show the full reference when it fits with the active exercise. An explicit
   // open/close choice persists for the rest of the learner's time in this mode.
   function fitCommandGuide() {
     if (commandGuide.hidden || customGuideChoice || mapOpen) return
-    commandGuide.open = window.matchMedia('(min-width:961px) and (min-height:640px)').matches
+    commandGuide.open = !stackedBench.matches && innerHeight >= 640
     if (!commandGuide.open) return
     const rail = $('.lesson-tools')
     const guideBottom = commandGuide.getBoundingClientRect().bottom + rail.scrollTop
@@ -296,11 +303,12 @@ export function mountUI(root, handlers = {}) {
   window.addEventListener('resize', fitCommandGuide)
   const tallDesktop = window.matchMedia('(min-width: 961px) and (min-height: 1000px)')
   function positionReadouts() {
-    const dock = tallDesktop.matches ? $('.tool-column') : $('.bench-main')
+    const dock = tallDesktop.matches && !stackedBench.matches ? $('.tool-column') : $('.bench-main')
     if (readouts.parentElement !== dock) dock.append(readouts)
   }
   positionReadouts()
   tallDesktop.addEventListener('change', positionReadouts)
+  stackedBench.addEventListener('change', positionReadouts)
 
   function completed() {return new Set(state.completed || [])}
   function activeMission() {return state.missions?.[state.missionIndex] || {}}
@@ -394,8 +402,9 @@ export function mountUI(root, handlers = {}) {
     const skills = selected.id === 'skills'
     const detail = $('[data-action=camera-pad]')
     detail.hidden = !suturing && !openarm && !skills
-    detail.title = openarm || skills ? 'Close-up' : 'Pad detail'
-    detail.setAttribute('aria-label', detail.title)
+    const detailLabel = openarm || skills ? 'Close-up' : 'Pad detail'
+    detail.setAttribute('aria-label', detailLabel)
+    assignText(detail.querySelector('span'), detailLabel)
     $('[data-action=camera-side]').hidden = (!suturing || openarm) && !skills
     $('.segmented').hidden = suturing || openarm
     $('[data-mode=sliders]').textContent = medical ? 'Manual' : 'Sliders'
@@ -433,7 +442,8 @@ export function mountUI(root, handlers = {}) {
     const finished = missions.length > 0 && done.size === missions.length
     const frontier = missions.findIndex((_, index) => !done.has(index))
     resumeIndex = !done.has(missionIndex) ? missionIndex : frontier >= 0 ? frontier : missions.length - 1
-    const key = [item.id, done.size, resumeIndex, finished].join('/')
+    started = !finished && handlers.hasWork?.(resumeIndex)
+    const key = [item.id, done.size, resumeIndex, finished, started].join('/')
     if (storyKey === key) return
     storyKey = key
     const title = finished ? (item.endingTitle || item.title + ' complete') : item.title
@@ -445,9 +455,10 @@ export function mountUI(root, handlers = {}) {
     assignText($('[data-series-ending]'), finished ? item.ending || 'Your crew completed every mission. Revisit any stop on the map.' : '')
     assignText($('[data-story-origin]'), storyOrigins[item.id] ?? 'Robotics workbench')
     $('[data-map-art]').innerHTML = seriesArt[item.id]?.(finished) ?? missionPatch(missions[finished ? missions.length - 1 : 0]?.id)
-    assignText($('[data-resume-text]'), finished ? 'Revisit final mission' : (done.size ? 'Resume mission ' : 'Start mission ') + two(resumeIndex + 1))
+    assignText($('[data-resume-text]'), finished ? 'Revisit final mission' : (started ? 'Resume mission ' : 'Start mission ') + two(resumeIndex + 1))
   }
   function toggleMap(open) {
+    const changed = mapOpen !== open
     mapOpen = open
     const skip = $('.skip')
     skip.href = open ? '#map' : '#control-desk'
@@ -459,13 +470,16 @@ export function mountUI(root, handlers = {}) {
       else button.removeAttribute('aria-current')
     }
     assignText($('[data-page-title]'), open ? 'Mission map' : 'Robot workbench')
-    if (!open) skillsBench.resize()
-    if (open) updateMap()
-    else if (location.hash === '#map') {
+    // Leave direct map links intact while browsing. An ordinary app link
+    // should continue to resume the active workbench on reload.
+    if (!open && location.hash === '#map') {
       const address = new URL(location.href)
       address.hash = ''
       history.replaceState(history.state, '', address)
     }
+    if (changed) handlers.onMapChange?.(open)
+    if (!open) skillsBench.resize()
+    else updateMap()
     window.dispatchEvent(new Event('resize'))
   }
   function updateMap() {
@@ -483,7 +497,7 @@ export function mountUI(root, handlers = {}) {
       const locked = !done.has(i) && i !== state.missionIndex && (unlocked ? !unlocked.has(i) : i > frontier && frontier !== -1)
       const status = done.has(i) ? 'complete' : i === state.missionIndex ? 'current' : locked ? 'locked' : 'available'
       const statusLabel = {complete:'Complete', current:'Current mission', locked:'Locked', available:'Open mission'}[status]
-      const actionLabel = locked ? 'After mission ' + two(i) : done.has(i) ? 'Revisit mission' : i === state.missionIndex ? 'Open mission' : 'Start mission'
+      const actionLabel = locked ? 'After mission ' + two(i) : done.has(i) ? 'Revisit mission' : i === resumeIndex && started ? 'Resume mission' : 'Start mission'
       const stateIcon = locked ? 'lock' : done.has(i) ? 'check' : 'arrow'
       const mapTitle = m.shortTitle || m.title
       const skills = state.seriesId === 'skills'
@@ -549,38 +563,19 @@ export function mountUI(root, handlers = {}) {
       return '<div class="ref-row"><code>' + html(code) + '</code><span>' + html(toolText(desc)) + '</span></div>'
     }).join('')
   }
-  function updateLines() {
-    const openarm = !!activeMission().scene?.openarm
-    const count = Math.min(openarm ? 160 : 65, Math.max(5, editor.value.split('\n').length))
-    const active = state.busy ? state.activeLine : state.feedback?.line
-    const key = count + '/' + active
-    if (lineKey !== key) {
-      $('[data-line-rail]').innerHTML = Array.from({length:count}, (_, i) => '<span' + (i + 1 === active ? ' class="active-line"' : '') + '>' + two(i + 1) + '</span>').join('')
-      lineKey = key
-      if (openarm && active && editor.clientHeight) {
-        const style = getComputedStyle(editor)
-        const height = parseFloat(style.lineHeight)
-        const top = (active - 1) * height + parseFloat(style.paddingTop)
-        if (top < editor.scrollTop || top + height > editor.scrollTop + editor.clientHeight) {
-          editor.scrollTop = top - (editor.clientHeight - height) / 2
-        }
-      }
-    }
-    $('[data-line-rail]').scrollTop = editor.scrollTop
-  }
   function syncExpanded(value) {
     viewportExpanded = value
+    for (const el of $$('.masthead, .skip, .lesson-tools, .readouts')) el.inert = value
     $('.stage').classList.toggle('is-expanded', value)
     document.body.classList.toggle('sim-expanded', value)
     expandButton.innerHTML = icon(value ? 'minimize' : 'expand', 16)
-    expandButton.title = value ? 'Exit expanded view' : 'Expand simulator'
-    expandButton.setAttribute('aria-label', expandButton.title)
+    expandButton.setAttribute('aria-label', value ? 'Exit expanded view' : 'Expand simulator')
     expandButton.setAttribute('aria-pressed', String(value))
     window.dispatchEvent(new Event('resize'))
   }
 
   let measured = {}, readoutKey = ''
-  let readoutCells = [], pendingCheckFocus = false, dialMode = '', dialTarget = null
+  let readoutCells = [], dialMode = '', dialTarget = null
   const dial = $('[data-dial]'), dialNeedle = $('[data-dial-needle]'), dialFinger = $('[data-dial-finger]')
   function renderDial(mission) {
     const isGripper = mission.joints?.length === 1 && mission.joints[0] === 'gripper'
@@ -649,23 +644,25 @@ export function mountUI(root, handlers = {}) {
   }
 
   function render(next) {
+    const starting = next.busy && !state.busy
+    const showResult = next.feedback && next.feedback !== state.feedback
     state = next
     const mission = activeMission()
     updateSeriesChooser()
     updateRobot(state, mission)
     const newMissionKey = (state.seriesId || 'field') + '/' + mission.id
     if (missionKey !== newMissionKey) {
+      python.close()
       missionKey = newMissionKey
       allJoints = false
       if (state.seriesId === 'medical') medicalBench.choose(mission.id === 'med-right' ? 'right' : 'left')
       stepSelect.value = '10'
       setDriveLabels()
-      pendingCheckFocus = false
+      pendingActionFocus = false
       $('[data-command-guide]').open = false
       missionIndex = state.missionIndex
       $('[data-mission-patch]').innerHTML = missionPatch(mission.id)
       renderDial(mission)
-      if (mapOpen) toggleMap(false)
     }
     const total = state.missions?.length || 0, done = completed().size
     const isMars = state.seriesId === 'mars', isMedical = state.seriesId === 'medical', isSkills = state.seriesId === 'skills'
@@ -681,6 +678,13 @@ export function mountUI(root, handlers = {}) {
     }
     const ready = state.ready !== false && !state.loadError, loading = !ready
     const codeMode = isWorkcell || (state.mode || mission.mode) === 'code'
+    root.toggleAttribute('data-code-mode', state.mode === 'code')
+    const symbol = $('[data-control-symbol]')
+    const symbolName = state.mode === 'blocks' ? 'cube' : codeMode ? 'code' : 'sliders'
+    if (symbol.dataset.symbol !== symbolName) {
+      symbol.innerHTML = icon(symbolName, 20)
+      symbol.dataset.symbol = symbolName
+    }
     survey(state,mission)
     suturingBench.update(state, mission)
     medicalBench.show(isMedical, !codeMode)
@@ -706,7 +710,6 @@ export function mountUI(root, handlers = {}) {
     $('[data-action=hint]').disabled = hintTotal > 0 && hintCount >= hintTotal
     assignText($('[data-hint-label]'), hintCount ? (hintCount >= hintTotal ? 'Hints explored' : 'Next hint') : 'Get a hint')
     assignText($('[data-hint-counter]'), hintTotal ? hintCount + ' / ' + hintTotal : '')
-    $('[data-hint-text]').hidden = !state.hint
     assignText($('[data-hint-text]'), toolText(state.hint))
     const feedback = state.feedback || {}
     const f = $('[data-feedback]')
@@ -716,7 +719,10 @@ export function mountUI(root, handlers = {}) {
       $('[data-feedback-icon]').innerHTML = icon(kindIcon[f.dataset.kind] || 'info', 18)
     }
     assignText($('[data-feedback-text]'), toolText(feedback.text))
-    $('[data-action=check]').hidden = won || isSkills
+    $('[data-action=check]').hidden = won || codeMode
+    $('[data-action=hint]').hidden = won
+    $('[data-action=restore-work]').hidden = !feedback.restore
+    $('[data-hint-text]').hidden = won || !state.hint
     $('[data-action=check]').disabled = !ready || state.busy || state.roverBusy
     $('[data-action=next]').hidden = !won
     assignText($('[data-next-label]'), missionIndex + 1 < total ? 'Next mission' : isMars || isMedical || isWorkcell ? 'Read the ending' : 'View mission map')
@@ -732,18 +738,14 @@ export function mountUI(root, handlers = {}) {
     }
     $('[data-slider-area]').hidden = codeMode
     $('[data-editor-area]').hidden = !codeMode
-    skillsBench.update(state, mission)
+    skillsBench.update(state, mission, mapOpen)
     assignText($('[data-control-heading]'), state.mode === 'blocks' ? 'Your program' : codeMode ? 'Python editor' : isMedical ? 'Arm controls' : 'Joint controls')
+    assignText($('[data-control-link]'), state.mode === 'blocks' ? 'Edit blocks' : codeMode ? 'Edit Python' : 'Controls')
+    $('[data-action=to-controls]').disabled = !!state.busy
     $('[data-joint-list]').hidden = isMedical
     if (isMedical) $('[data-action=all-joints]').hidden = true
     else if (!codeMode) renderSliders(mission)
-    if (editor.value !== (state.code ?? '')) {
-      editor.value = state.code ?? ''
-      editor.scrollTop = editor.scrollLeft = 0
-    }
-    editor.readOnly = !!state.busy
-    editor.setAttribute('aria-invalid', String(feedback.kind === 'error' && Number.isFinite(feedback.line)))
-    updateLines()
+    python.update(state)
     const wasStopping = document.activeElement === $('[data-action=suture-stop]')
     const wasRunning = document.activeElement === $('[data-action=run]')
     $('[data-action=run]').disabled = !ready || state.busy || state.roverBusy
@@ -785,18 +787,31 @@ export function mountUI(root, handlers = {}) {
     if (state.saveWarning) assignText($('[data-save-label]'), state.saveWarning)
     renderReadings()
     if (mapOpen) updateMap()
-    if (pendingCheckFocus && !state.busy) {
-      const focus = document.activeElement
-      if (won && (focus === document.body || focus === $('[data-action=check]'))) {
-        $('[data-action=next]').focus({preventScroll:true})
+    if (!mapOpen && isWorkcell && stackedBench.matches) {
+      // Bring playback and its outcome into view when the program sits below
+      // the scene. Keep Stop accessible even with a narrow or zoomed viewport.
+      const stage = $('.stage')
+      if (starting && stage.getBoundingClientRect().top < 0) {
+        stage.scrollIntoView({block:'start', behavior:'instant'})
       }
-      pendingCheckFocus = false
+      if (showResult && !viewportExpanded && !root.querySelector('dialog[open]')) {
+        const target = won ? $('[data-action=next]') : f
+        target.scrollIntoView({block:'nearest', behavior:'instant'})
+      }
+    }
+    if (pendingActionFocus && !state.busy) {
+      const focus = document.activeElement
+      if (won && !mapOpen && !viewportExpanded &&
+        (focus === document.body || focus?.matches('textarea[data-editor], [data-action=check], [data-action=run]'))) {
+        $('[data-action=next]').focus()
+      }
+      pendingActionFocus = false
     }
   }
 
   function openStation(index) {
-    toggleMap(false)
     if (index !== state.missionIndex || completed().has(index)) handlers.onMission?.(index)
+    toggleMap(false)
     focusMission()
   }
   function focusMapStory() {
@@ -827,22 +842,26 @@ export function mountUI(root, handlers = {}) {
     }
     if (btn.dataset.seriesChoice) {
       if (seriesDialog.open) seriesDialog.close()
-      if (btn.dataset.seriesChoice !== state.seriesId) handlers.onSeries?.(btn.dataset.seriesChoice)
       toggleMap(true)
+      if (btn.dataset.seriesChoice !== state.seriesId) handlers.onSeries?.(btn.dataset.seriesChoice)
       focusMapStory()
       return
     }
     if (btn.dataset.mode) {handlers.onMode?.(btn.dataset.mode); skillsBench.resize(); return}
     switch (btn.dataset.action) {
-      case 'workspace': toggleMap(false); break
-      case 'map': toggleMap(true); break
+      case 'workspace': toggleMap(false); focusMission(); break
+      case 'map': toggleMap(true); focusMapStory(); break
+      case 'to-controls':
+        $('#control-desk').focus({preventScroll:true})
+        $('#control-desk').scrollIntoView({block:'start'})
+        break
       case 'series': seriesDialog.showModal(); break
       case 'close-series': seriesDialog.close(); break
       case 'resume-series': openStation(resumeIndex); break
       case 'guide': guide.showModal(); break
       case 'close-guide': guide.close(); break
       case 'all-joints': allJoints = !allJoints; renderSliders(activeMission()); break
-      case 'check': pendingCheckFocus = btn === document.activeElement; handlers.onCheck?.(); break
+      case 'check': pendingActionFocus = btn === document.activeElement; handlers.onCheck?.(); break
       case 'next':
         if (missionIndex + 1 >= state.missions.length) {
           toggleMap(true)
@@ -853,9 +872,19 @@ export function mountUI(root, handlers = {}) {
         }
         break
       case 'hint': handlers.onHint?.(); break
-      case 'run': handlers.onRun?.(); break
+      case 'run': python.runCode(); break
+      case 'use-blocks':
+        python.close()
+        handlers.onUseBlocks?.()
+        editor.focus()
+        break
+      case 'restore-work':
+        handlers.onRestoreWork?.()
+        if (state.mode === 'code') editor.focus()
+        else $('#control-desk').focus()
+        break
       case 'suture-stop': handlers.onSuturing?.('stop'); break
-      case 'reset': handlers.onReset?.(); break
+      case 'reset': python.close(); handlers.onReset?.(); break
       case 'retry': handlers.onRetryLoad?.(); break
       case 'camera-home': handlers.onCamera?.('home'); break
       case 'camera-rover': handlers.onCamera?.('rover'); break
@@ -871,24 +900,7 @@ export function mountUI(root, handlers = {}) {
   root.addEventListener('input', (e) => {
     const input = e.target
     if (input.dataset.joint) handlers.onJoint?.(input.dataset.joint, Number(input.value))
-    if (input === editor) {handlers.onCode?.(editor.value); updateLines()}
-  })
-  editor.addEventListener('scroll', () => { $('[data-line-rail]').scrollTop = editor.scrollTop })
-  editor.addEventListener('keydown', (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-      e.preventDefault()
-      if (!$('[data-action=run]').disabled) handlers.onRun?.()
-      return
-    }
-    if (e.key === 'Enter' && !editor.readOnly) {
-      const line = editor.value.slice(0, editor.selectionStart).split('\n').at(-1)
-      const indent = line.match(/^ */)[0] + (line.trimEnd().endsWith(':') ? '    ' : '')
-      if (indent) {
-        e.preventDefault()
-        editor.setRangeText('\n' + indent, editor.selectionStart, editor.selectionEnd, 'end')
-        editor.dispatchEvent(new Event('input', {bubbles:true}))
-      }
-    }
+    if (input === editor) handlers.onCode?.(editor.value)
   })
   for (const dialog of [guide, seriesDialog, $('.robot-dialog')]) {
     dialog.addEventListener('click', (e) => {

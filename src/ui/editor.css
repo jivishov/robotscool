@@ -1,0 +1,106 @@
+/* A single native input is shared by the compact and expanded editors. */
+.panel-symbol { display:flex; flex:none }
+.control-desk .panel-head { gap:8px }
+.control-desk .panel-head .panel-title { margin-right:auto }
+.editor-expand {
+  display:grid; place-items:center; color:#314867; border:1px solid #b9c1ba;
+  border-radius:7px; height:34px; width:34px; background:#fffdf5; flex:none;
+}
+.editor-expand:hover { background:#e2eff1; border-color:#849fa9 }
+.editor-wrap {
+  --leading:22px; --inset-y:8px; --inset-x:10px; --type-size:14px; --number-width:36px;
+  position:relative; overflow:clip; border:1px solid #b4c0bb; border-radius:8px;
+  background:#fffef9; color:#253853;
+}
+.editor-wrap:focus-within { outline:2px solid #226e88; outline-offset:1px }
+.editor-wrap:has([aria-invalid=true]) { border-color:#cd7443 }
+.editor-wrap .line-rail {
+  width:var(--number-width); font:400 12px/var(--leading) var(--mono); color:#566575;
+  padding:var(--inset-y) 0 0; background:#f0f1e9; border-color:#d9dfd8; user-select:none;
+}
+.editor-wrap[data-wide-gutter] { --number-width:44px }
+.code-surface { position:relative; flex:1; min-width:0 }
+.editor-wrap textarea, .editor-wrap [data-highlight] {
+  margin:0; padding:var(--inset-y) var(--inset-x); position:absolute; inset:0; height:100%; width:100%;
+  white-space:pre-wrap; text-align:left; tab-size:4; letter-spacing:normal; text-transform:none;
+  font:400 var(--type-size)/var(--leading) var(--mono); font-variant-ligatures:none;
+  word-break:normal; overflow-wrap:anywhere; text-size-adjust:none; -webkit-text-size-adjust:none;
+}
+.editor-wrap textarea {
+  color:transparent; caret-color:#162f47; background:transparent;
+  overflow:auto; scrollbar-width:thin; scrollbar-color:#abbabf #f7f7ef;
+}
+.editor-wrap textarea::selection { color:transparent; background:#4a97c853 }
+.editor-wrap textarea::placeholder { color:#61747d; opacity:1 }
+.editor-wrap [data-highlight] {
+  height:auto; bottom:auto; padding-inline:0; color:#27354e; pointer-events:none; user-select:none;
+}
+.paint-row { display:block; position:relative; min-height:var(--leading); padding-inline:var(--inset-x) }
+.paint-number {
+  position:absolute; right:100%; top:0; height:100%; width:var(--number-width);
+  color:#566575; font:400 12px/var(--leading) var(--mono); text-align:right; padding-right:8px;
+}
+.paint-number::after {
+  display:block; content:'↳'; height:calc(100% - var(--leading)); overflow:hidden; color:#6a8183;
+}
+.editor-wrap .syntax-call { color:#0a5d82 }
+.editor-wrap .syntax-number { color:#a0430f }
+.editor-wrap .syntax-object { color:#563894 }
+.editor-wrap .syntax-keyword { color:#88377f }
+.editor-wrap .syntax-comment { color:#596f66 }
+.editor-wrap .syntax-string { color:#176947 }
+.mirror-code .syntax-keyword, .skill-lines .syntax-keyword { color:#e7beff }
+.mirror-code .syntax-string, .skill-lines .syntax-string { color:#8fe4e2 }
+.editor-wrap .marked { background:#d7f2e9; box-shadow:inset 3px 0 #337766 }
+.editor-wrap .active-line { background:#b5e5d2; color:#144d3e }
+.editor-wrap:has([aria-invalid=true]) .active-line { background:#ffdfc6; color:#853718 }
+.editor-wrap:has([aria-invalid=true]) .marked { background:#ffebd9; box-shadow:inset 3px 0 #c35c27 }
+@media (forced-colors:active), print {
+  .editor-wrap .paint-source { visibility:hidden }
+  .editor-wrap textarea { color:CanvasText; caret-color:auto }
+  .editor-wrap textarea::selection { color:HighlightText; background:Highlight }
+}
+.editor-dialog {
+  padding:0; width:min(94vw,940px); height:min(90dvh,1000px);
+  max-height:none; max-width:none; border:1px solid #687c8b; border-radius:14px;
+  background:var(--paper); color:var(--ink); box-shadow:0 20px 100px #091c3866;
+}
+.editor-dialog[open] { display:flex; flex-direction:column }
+.editor-dialog::backdrop { background:#0b2037bf }
+body:has(.editor-dialog[open]) { overflow:hidden }
+.editor-context {
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  padding:14px 22px; color:#fff8e7; background:#16394f;
+}
+.editor-context h2 { font:730 22px/1.25 var(--display); letter-spacing:-.025em }
+.editor-context span { font:500 13px/1.3 var(--mono); color:#c5e4ea }
+#app .editor-dialog .control-desk { padding:16px 22px; border:0 }
+.editor-dialog .segmented { display:none }
+.editor-dialog .control-desk, .editor-dialog .editor-area { display:flex; flex:1; flex-direction:column; min-height:0 }
+#app .editor-dialog .editor-wrap { flex:1; height:auto; min-height:110px; --leading:25px; --type-size:16px; --inset-y:12px; --number-width:48px }
+#app .editor-dialog .editor-actions { margin-top:14px }
+#app .editor-dialog .mirror { padding:10px 22px; max-height:30dvh; overflow:auto; flex:none }
+#app .editor-dialog .command-reference { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr)); gap:8px 24px }
+@media (max-width:680px) {
+  .editor-dialog { width:100%; height:100dvh; border:0; border-radius:0 }
+  .editor-context { padding:12px 14px }
+  .editor-context span { display:none }
+  #app .editor-dialog .control-desk, #app .editor-dialog .mirror { padding:12px 14px }
+  #app .editor-dialog .editor-wrap { --number-width:36px }
+  .editor-wrap { --type-size:16px; --leading:24px; --number-width:32px }
+  .editor-wrap { --inset-x:7px }
+  .editor-expand { width:38px; height:38px }
+}
+@media (max-width:420px) {
+  [data-code-mode] .control-desk .panel-title { font-size:18px; gap:5px }
+  [data-code-mode] .control-desk .segmented button { padding:7px }
+}
+@media (max-width:365px) {
+  [data-code-mode] .control-desk:has(.segmented:not([hidden])) .panel-symbol { display:none }
+  [data-code-mode] .control-desk .panel-head { gap:5px }
+}
+@media (max-height:470px) {
+  .editor-context { display:none }
+  .editor-dialog .control-desk { min-height:250px }
+  #app .editor-dialog .mirror { max-height:none }
+}

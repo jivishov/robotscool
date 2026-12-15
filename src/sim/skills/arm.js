@@ -1,7 +1,7 @@
 import { createSO101 } from '../robots/so101.js';
 import { PAN_PIVOT_X, SO101_PACKED_BASE_Z } from '../joints.js';
 import { NEUTRAL_ROLL } from '../suturing/arm-model.js';
-import { Float32BufferAttribute, MathUtils, Quaternion, Vector3 } from 'three';
+import { MathUtils, Quaternion, Vector3 } from 'three';
 import { axes, offsets, jawLength } from '../openarm/kinematics.js';
 import { group, box, black, steel, rubber, cylinder, hose } from '../openarm/model.js';
 
@@ -71,15 +71,7 @@ export function makeSkillsArm(parent, library, orange, teal, software, prepare =
     part.traverse(child => {
       if (!child.isMesh) return;
       if (prepare) child.geometry.scale(1000,1000,1000);
-      // glTF stores quantised normals. The shared software renderer reads
-      // raw arrays rather than using WebGL's normalised attribute fetch.
-      if(software) {
-        const old=child.geometry.attributes.normal;
-        const normals=new Float32BufferAttribute(old.count*3,3);
-        for(let i=0;i<old.count;i++) normals.setXYZ(i,old.getX(i),old.getY(i),old.getZ(i));
-        child.geometry.setAttribute('normal',normals);
-        child.geometry.userData.compiledCAD=true;
-      }
+      if (software) child.geometry.userData.compiledCAD=true;
       child.castShadow=child.receiveShadow=true;
     });
     parent.add(part);

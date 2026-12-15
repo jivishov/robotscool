@@ -57,6 +57,15 @@
 .sb-shelf button.sb-dragging { z-index:4; opacity:.85; cursor:grabbing; box-shadow:0 4px 10px #252d2940; }
 .sb-board .blocklyText { font-family:"DM Sans",sans-serif; }
 .sb-board .sb-chosen > .blocklyPath { stroke:#243253; stroke-width:2.2px; }
+.sb-board .sb-running > .blocklyPath { stroke:#f59236; stroke-width:4px; }
+.sb-first-step {
+  position:absolute; display:flex; align-items:center; gap:5px; padding:7px 10px;
+  font:650 13px/1.3 'DM Sans',sans-serif; white-space:nowrap;
+  border:1.5px dashed #69998c; background:#edf7ef; color:#216457; border-radius:7px;
+}
+.sb-first-step:hover, .sb-first-step:focus-visible { background:#d3eee1; border-color:#22765e }
+.skills-blocks:has(.sb-dragging) .sb-first-step { opacity:.4; pointer-events:none }
+body:has(.sb-expanded) { overflow:hidden }
 .sb-tools {
   grid-column:1 / -1;
   border-top:1px solid #cecdbf;
@@ -115,4 +124,9 @@
   .sb-shelf button, .sb-expanded .sb-shelf button { padding-inline:5px; gap:3px; font-size:13px; }
   .sb-tools { padding-inline:3px; gap:2px; }
   .sb-tools input { width:45px; padding-inline:0; }
+}
+@media (pointer:coarse) {
+  .sb-shelf button, .sb-first-step { min-height:38px }
+  .sb-tools button { width:34px; height:36px }
+  .sb-tools select, .sb-tools input { height:36px }
 }

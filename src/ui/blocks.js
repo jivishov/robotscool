@@ -121,6 +121,27 @@ export function mountBlocks(host, onEdit) {
     maxInstances:{[id('start')]:1, [id('repeat')]:1}
   })
   let mission, start, selected, lastEdit = '', expanded = false, disabled = false, disposed = false
+  const slot = document.createElement('button')
+  slot.type = 'button'
+  slot.className = 'sb-first-step'
+  slot.hidden = true
+  slot.innerHTML = icon('plus', 14) + 'Add Home here'
+  slot.addEventListener('click', () => {
+    if (slot.hidden || disabled || start.getNextBlock()) return
+    add('home', start.nextConnection)
+    select.focus({preventScroll:true})
+  })
+  board.append(slot)
+  // Track the real Start block. Panning, expanding and browser zoom can
+  // all move its connection relative to the surrounding HTML.
+  function placeSlot() {
+    slot.hidden = mission?.id !== 'skills-home' || !root.classList.contains('sb-empty') || !board.clientWidth
+    if (slot.hidden) return
+    const bounds = board.getBoundingClientRect()
+    const startBox = start.getSvgRoot().getBoundingClientRect()
+    slot.style.left = (startBox.left - bounds.left) + 'px'
+    slot.style.top = (startBox.bottom - bounds.top + 5) + 'px'
+  }
   const observer = new ResizeObserver(resize)
   observer.observe(board)
 
@@ -132,6 +153,7 @@ export function mountBlocks(host, onEdit) {
     const scale = Math.max(.61, Math.min(expanded ? 1 : .83, board.clientWidth / 213, board.clientHeight / height))
     if (workspace.scale !== scale) workspace.setScale(scale)
     workspace.scroll(0, 0)
+    placeSlot()
   }
 
   function build(steps, socket) {
@@ -203,6 +225,7 @@ export function mountBlocks(host, onEdit) {
         (item.dataset.blockAdd === 'repeat' && blocks.some(block => kindOf(block) === 'repeat'))
     }
     root.classList.toggle('sb-empty', blocks.length === 0)
+    placeSlot()
   }
 
   function update() {
@@ -235,6 +258,8 @@ export function mountBlocks(host, onEdit) {
   }
 
   workspace.addChangeListener(event => {
+    if (disposed) return
+    if (event.type === Blockly.Events.VIEWPORT_CHANGE) { placeSlot(); return }
     if (event.type === Blockly.Events.SELECTED) {
       const block = workspace.getBlockById(event.newElementId)
       if (!block || block === start) return
@@ -328,15 +353,33 @@ export function mountBlocks(host, onEdit) {
     if (socket) add(item.dataset.blockAdd, socket)
   }
 
+  const masked = []
   function expand(value) {
     expanded = value
     preview.hidden = !value
     root.classList.toggle('sb-expanded', value)
+    if (value) {
+      root.setAttribute('role', 'dialog')
+      root.setAttribute('aria-modal', 'true')
+      root.setAttribute('aria-label', 'Block editor')
+      for (let node = root; node && node.id !== 'app'; node = node.parentElement) {
+        for (const other of node.parentElement.children) {
+          if (node !== other && !other.inert) {
+            other.inert = true
+            masked.push(other)
+          }
+        }
+      }
+    } else {
+      for (const element of masked.splice(0)) element.inert = false
+      for (const attr of ['role', 'aria-modal', 'aria-label']) root.removeAttribute(attr)
+    }
     const control = button('expand')
     control.innerHTML = icon(value ? 'minimize' : 'expand',16)
     control.title = value ? 'Return to mission' : 'Expand blocks'
     control.setAttribute('aria-label', control.title)
     control.setAttribute('aria-expanded', String(value))
+    if (!disabled) control.focus({preventScroll:true})
     resize()
     workspace.scroll(0,0)
   }
@@ -371,12 +414,27 @@ export function mountBlocks(host, onEdit) {
 
   return {
     configure, resize,
+    highlight(line) {
+      // Walk in the same order as the Python generator, including loop bodies.
+      const program = []
+      function visit(block) {
+        for (; block; block = block.getNextBlock()) {
+          program.push(block)
+          if (block.getInput('BODY')) visit(block.getInputTargetBlock('BODY'))
+        }
+      }
+      visit(start.getNextBlock())
+      const active = program[line - 1]
+      for (const block of program) block.getSvgRoot().classList.toggle('sb-running', block === active)
+      if (active) workspace.scrollBoundsIntoView(active.getBoundingRectangleWithoutChildren())
+    },
     setDisabled(value) {
       disabled = value
       root.inert = value
       if (value && expanded) expand(false)
     },
     dispose() {
+      if (expanded) expand(false)
       disposed = true
       observer.disconnect()
       workspace.dispose()

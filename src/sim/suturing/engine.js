@@ -1,24 +1,9 @@
 import { compileSuturingProgram as compileProgram, ProgramError } from "../../learning/suturing-python.js";
 import { CHORD, SWEEP, RADIUS, neutralRotation, guidedRoute, placeShuttle, topBridge } from "./shuttle.js";
 import { solveArm, shuttleWristRoll, NEUTRAL_ROLL } from "./arm-model.js";
+import { PAD, SITES } from "./sites.js";
 
-// Robot coordinates in metres. The API exposes millimetres for move_to().
-export const PAD = Object.freeze({
-  halfWidth: 0.064,
-  halfDepth: 0.083,
-  height: 0.024,
-  hover: 0.063,
-});
-export const SITES = Object.freeze(
-  Object.fromEntries(
-    ["A", "B"].flatMap((bank, column) =>
-      [-0.019, 0, 0.019].map((y, i) => [
-        bank + (i + 1),
-        [(column ? 1 : -1) * 0.014, y, PAD.height],
-      ]),
-    ),
-  ),
-);
+export { PAD, SITES };
 export const POSES = Object.freeze(
   Object.fromEntries(
     ["left", "right"].map((side, i) => {

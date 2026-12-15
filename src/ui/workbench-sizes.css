@@ -1,0 +1,77 @@
+/* Portrait tablets use the full width of the bench. The lesson sets its
+   own height below it so there is no empty strip under the instruments. */
+@media (min-width:681px) and (max-width:960px),
+       (min-width:961px) and (max-width:1130px) and (max-aspect-ratio:9/10) {
+  #app .workspace {
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:minmax(355px,1fr) auto;
+    height:calc(100svh - var(--mast));
+  }
+  #app .workspace .bench-main {
+    position:relative; top:0; height:auto; min-height:0; align-self:stretch;
+  }
+  #app .workspace .lesson-tools {
+    display:grid; grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr);
+    align-items:start; height:auto; max-height:none; overflow:visible;
+    border-left:0; border-top:1px solid var(--line);
+  }
+  #app .workspace .tool-column { border-left:1px solid var(--line) }
+  #app .workspace .mission { padding-bottom:12px; gap:10px }
+  #app .workspace .control-desk { border-top:3px solid #b7c8a7; padding-block:12px }
+  #app .workspace .tool-column > .mirror { padding-block:10px }
+  #app .workspace .tool-column > .control-desk .editor-wrap {
+    height:clamp(180px,calc(31svh - 110px),310px); --type-size:16px; --leading:24px;
+  }
+  #app .workspace .stage { scroll-margin-top:var(--mast) }
+  #app .editor-actions .suture-stop { position:fixed; bottom:16px; right:16px; z-index:10 }
+  #app[data-series=skills] .workspace .mission:not(.mission-complete) .goals { padding:0 }
+  #app[data-series=skills] .workspace .mission:not(.mission-complete) .hint-button {
+    grid-area:4 / 1 / auto / -1; width:fit-content;
+  }
+  [data-series=skills] { --blocks-height:clamp(222px,25svh,345px) }
+  .skill-tip, .skill-example { padding-block:11px }
+}
+
+/* At common laptop scaling the two manual sliders stack before there is
+   room for larger margins. Keep the measured Python below both sliders. */
+@media (min-width:961px) and (min-height:805px) and (max-height:905px) {
+  #app:is([data-series=field],[data-series=mars]):not([data-code-mode]) .workspace :is(.control-desk,.mirror) {
+    padding-block:10px;
+  }
+  #app:is([data-series=field],[data-series=mars]):not([data-code-mode]) .workspace .mission {
+    padding-bottom:10px; gap:8px;
+  }
+}
+
+/* Keep controls comfortably tappable on touch laptops and tablets. */
+@media (min-width:681px) and (pointer:coarse) {
+  #app .stage .camera-tools button { height:40px; min-width:40px }
+  #app .model-tag, #app .mission .hint-button, .editor-expand,
+  .segmented button, #app .editor-actions .stitch-pace select { min-height:38px }
+  .editor-expand, .sb-tools button { min-width:38px; min-height:38px }
+  .sb-first-step { min-height:38px }
+  .editor-wrap { --type-size:16px; --leading:24px }
+}
+
+/* Larger monitors have room for a longer program and larger text. */
+@media (min-width:1680px) and (min-height:950px) {
+  #app .workspace { grid-template-columns:minmax(0,1fr) clamp(640px,36vw,800px) }
+  #app .workspace .editor-wrap { --type-size:16px; --leading:26px; --number-width:46px; --inset-y:12px }
+  .paint-number { font-size:14px }
+  .stage .camera-tools button { font-size:14px; height:38px; padding-inline:10px }
+  #app .model-tag { min-height:39px; font-size:15px }
+  #app .editor-actions .run-button:not(.suture-stop) { font-size:17px; min-height:44px; padding-inline:20px }
+  #app .tool-column > .control-desk { padding-block:18px }
+  .skill-lines, .skill-tip p { font-size:16px }
+  .skill-lines .syntax-comment { font-size:15px }
+  .skill-dock h3, .skill-example h3 { font-size:18px }
+  [data-series=skills] { --blocks-height:clamp(325px,calc(65svh - 315px),640px) }
+  .sb-shelf { padding:14px; min-width:150px }
+  .sb-shelf button, .sb-first-step { font-size:16px; min-height:40px }
+  .sb-tools button { width:36px; height:36px }
+  .editor-expand { width:40px; height:40px }
+  .mission-brief { font-size:17px }
+  .goals li { font-size:16px }
+  #app[data-series=field] .workspace .mission { padding-bottom:16px }
+  #app[data-series=field] .workspace .mirror { padding-block:16px }
+}

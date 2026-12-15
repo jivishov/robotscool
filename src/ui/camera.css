@@ -1,0 +1,71 @@
+.sim-viewport canvas[data-interactive] { touch-action:none; cursor:grab }
+.sim-viewport canvas[data-interactive]:active { cursor:grabbing }
+.sim-viewport canvas:focus-visible { outline:3px solid #ffcb75; outline-offset:-4px }
+.stage-bottom { container:camera / inline-size; z-index:2; align-items:center }
+.stage-top { z-index:2 }
+.stage-message { z-index:3 }
+.stage .camera-tools {
+  margin-left:auto; border-radius:10px; padding:4px; gap:3px; flex:none;
+  color:#f8faff; background:#112c3df2; border-color:#d5eef157;
+  box-shadow:0 2px 7px #10203222;
+}
+.stage .camera-tools button {
+  position:relative; display:flex; align-items:center; justify-content:center;
+  color:inherit; gap:6px; width:auto; min-width:34px; height:33px; padding:0 7px;
+  font:650 13px/1 'DM Sans',sans-serif; border-radius:6px; white-space:nowrap;
+}
+.stage .camera-tools button[aria-pressed=true] { color:#123744; background:#ccf4e9 }
+.stage .camera-tools button:hover:not([aria-pressed=true]) { background:#436576 }
+.stage .camera-tools button:focus-visible { outline-offset:0 }
+.stage .camera-tools [data-action=expand] { margin-left:5px }
+.jump-controls { display:none }
+.camera-tools [data-action=expand]::before {
+  content:''; position:absolute; top:5px; bottom:5px; left:-5px; width:1px; background:#c9ddde59;
+}
+.camera-tools button:is(:hover,:focus-visible)::after {
+  content:attr(aria-label); position:absolute; bottom:calc(100% + 10px);
+  color:#fff; font:600 13px/1.35 'DM Sans',sans-serif; border-radius:6px; background:#102c40;
+  padding:5px 9px; pointer-events:none; box-shadow:0 2px 6px #13233240;
+}
+.camera-tools button:first-child::after { left:0 }
+.camera-tools button:last-child::after { right:0 }
+@media (hover:none) {
+  .camera-tools button:hover:not(:focus-visible)::after { display:none }
+}
+/* Keep the hit targets stationary while switching between views. */
+@container camera (min-width:488px) {
+  .camera-tools button:not([data-action=expand])::after { display:none }
+}
+@container camera (width < 600px) {
+  .stage .orbit-note { display:none }
+  .stage .camera-tools button { padding-inline:5px; font-size:12px; gap:4px }
+}
+@container camera (width < 488px) {
+  .stage .camera-tools button span { display:none }
+  .stage .camera-tools [data-action=camera-robot] span { display:inline }
+}
+@container camera (width > 395px) {
+  .stage .camera-tools [data-action=camera-robot]::after { display:none }
+}
+@container camera (max-width:395px) {
+  .stage .camera-tools [data-action=camera-robot] span { display:none }
+}
+@media (max-width:680px) {
+  .stage .stage-bottom { inset:auto 0 0; padding:3px 8px; height:46px; background:#132f41 }
+  .stage .sim-viewport { bottom:46px }
+  .stage:not(.is-expanded) .jump-controls {
+    display:flex; align-items:center; justify-content:center; gap:5px; pointer-events:auto;
+    color:#e0faf3; background:#215064; border:1px solid #56838e; border-radius:7px;
+    padding:3px 9px; min-height:36px; font:680 13px/1.15 'DM Sans',sans-serif; white-space:nowrap;
+  }
+  .jump-controls svg { transform:rotate(90deg) }
+  #app .stage .camera-tools { background:none; border:0; padding:0; box-shadow:none; gap:2px }
+  #app .stage .camera-tools button { min-width:38px; height:38px }
+  #app .stage .skill-readout:not(:empty) { padding:0; border:0; background:none }
+  .stage .camera-tools button:is(:hover,:focus-visible)::after { bottom:calc(100% + 5px) }
+  .stage:not(.is-expanded) canvas[data-interactive] { touch-action:pan-y }
+}
+@media (max-width:355px) {
+  #app .stage .camera-tools button { min-width:33px }
+  .stage:not(.is-expanded) .jump-controls { padding-inline:6px; font-size:12px }
+}

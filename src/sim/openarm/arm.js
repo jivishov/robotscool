@@ -79,6 +79,7 @@ export function makeArm(scene, library, side) {
   // ROS +X is forward. The two shoulders share a body-mounted origin.
   const root = group(scene,side*mount.halfWidth,mount.height,mount.depth);
   root.name = side===1 ? 'OpenArm right' : 'OpenArm left';
+  root.userData.layer = 'arm';
   root.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(v(0,0,-1),v(-1,0,0),v(0,1,0)));
   root.scale.set(1,side,1);
   function part(parent,name,...pos) {
@@ -86,6 +87,7 @@ export function makeArm(scene, library, side) {
     object.position.set(...pos);
     object.traverse(child=>{
       if (!child.isMesh) return;
+      child.geometry.userData.compiledCAD=true;
       child.receiveShadow=true;
       child.castShadow=name!=='base_link' && name!=='link1';
     });

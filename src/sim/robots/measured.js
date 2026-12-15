@@ -61,7 +61,8 @@ export class MeasuredTools {
         if (this.revision!==revision) return;
         this.pair ??= facingPair(this.root,body,{left:0x17a698,right:0xf2743d},bayou.depth,bayou.height);
         body.visible=true;
-        this.view.framing.needsFit=this.view.dirty=true;
+        this.view.framing.needsFit=true;
+        this.view.invalidate();
       });
     }
     const install=library=>{
@@ -69,7 +70,8 @@ export class MeasuredTools {
       const software=!renderer.isWebGLRenderer;
       this.right ??= makeFollower(this.root,library,0xf2743d,software);
       this.right.root.visible=true;
-      this.view.framing.needsFit=this.view.dirty=true;
+      this.view.framing.needsFit=true;
+      this.view.invalidate();
     };
     this.library ??= openArmLibrary().catch(error=>{
       this.library=null;

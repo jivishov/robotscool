@@ -8,27 +8,42 @@ export const skillsDock = `<div class="skill-dock" data-skill-dock hidden>
     <div class="skill-lines" data-generated-python aria-label="Python from your blocks"></div>
   </div>
   <div class="skill-tip">
-    <h3>${icon('bulb', 17)}<span data-skill-topic></span></h3>
-    <p data-skill-tutorial></p>
+    <h3>${icon('bulb', 17)}<span id="skill-topic" data-skill-topic></span>
+      <button type="button" data-tip-toggle aria-labelledby="skill-topic" aria-controls="skill-tutorial" aria-expanded="false">${icon('chevron', 15)}</button>
+    </h3>
+    <p id="skill-tutorial" data-skill-tutorial></p>
   </div>
 </div>`
 
 export const blockControls = `<div data-block-host hidden></div>
   <div data-block-notice role="status" hidden></div>
-  <p data-draft-note hidden>Your Python edits are saved separately from your blocks.</p>`
+  <p data-draft-note hidden>Separate Python draft.
+    <button type="button" class="feedback-link" data-action="use-blocks">Use block code</button>
+  </p>`
 
 export function mountSkills(root, handlers, codeMarkup) {
   const $ = selector => root.querySelector(selector)
   const host = $('[data-block-host]'), notice = $('[data-block-notice]')
   const dock = $('[data-skill-dock]'), example = $('[data-skill-example]')
   const code = $('[data-generated-python]'), tip = $('[data-skill-tutorial]')
+  const toggle = $('[data-tip-toggle]'), readout = $('[data-skill-readout]')
   const phone = matchMedia('(max-width: 680px)')
   let session, revision, loading = false, disabled = false, previousCode, current, failed = false
   function placeExample() {
-    // On a phone keep the translation next to the block editor.
-    if (phone.matches) host.after(example)
-    else dock.prepend(example)
+    // Keep the live translation next to the blocks on narrow screens.
+    if (phone.matches) {
+      host.after(example)
+      toggle.before(readout)
+    } else {
+      dock.prepend(example)
+      $('.stage-bottom').prepend(readout)
+    }
+    tip.hidden = phone.matches && toggle.getAttribute('aria-expanded') !== 'true'
   }
+  toggle.addEventListener('click', () => {
+    toggle.setAttribute('aria-expanded', String(tip.hidden))
+    tip.hidden = !tip.hidden
+  })
   phone.addEventListener('change', placeExample)
   placeExample()
   async function setup(state, mission) {
@@ -67,8 +82,7 @@ export function mountSkills(root, handlers, codeMarkup) {
     notice.hidden = !message || current.mode !== 'blocks'
     notice.textContent = message || ''
   }
-  function update(state, mission) {
-    const starting = state.busy && !current?.busy
+  function update(state, mission, browsing) {
     current = state
     const skills = state.seriesId === 'skills'
     const blocks = skills && state.mode === 'blocks'
@@ -79,6 +93,8 @@ export function mountSkills(root, handlers, codeMarkup) {
     $('.editor-wrap').hidden = blocks
     $('[data-mode=blocks]').hidden = !mission.blocks
     $('[data-draft-note]').hidden = !mission.blocks || blocks || !state.hasDraft || state.blockSource === state.code
+    $('[data-action=use-blocks]').hidden = !state.blockSource || !!state.blockError
+    $('[data-action=use-blocks]').disabled = !!state.busy
     $('[data-mode=sliders]').hidden = skills
     if (skills) $('.segmented').hidden = !mission.blocks
     if (revision !== state.blockRevision) {
@@ -91,15 +107,10 @@ export function mountSkills(root, handlers, codeMarkup) {
     }
     showNotice()
     if (!skills) return
-    // A narrow phone puts Run below the fold. Bring the arm back into
-    // view at the start of playback, before the first move.
-    if (starting && matchMedia('(max-width: 960px)').matches && $('.stage').getBoundingClientRect().top < 0) {
-      $('.stage').scrollIntoView({block:'start', behavior:'instant'})
-    }
     $('[data-skill-topic]').textContent = mission.concept
     tip.textContent = mission.tutorial
     const cargo = state.skills?.cargo
-    const label = $('[data-skill-readout]')
+    const label = readout
     const pose = state.skills?.pose
     if (cargo) {
       label.textContent = cargo.misplaced ? 'Crate off target' : cargo.held ? 'Holding crate'
@@ -115,15 +126,16 @@ export function mountSkills(root, handlers, codeMarkup) {
       } else label.textContent = joint[0].toUpperCase() + joint.slice(1) + '  ' + angle + '°'
     } else label.textContent = ''
     if (blocks) {
-      if (!session && !loading && !failed) setup(state, mission)
+      if (!browsing && !session && !loading && !failed) setup(state, mission)
       if (session && !loading && disabled !== state.busy) {
         disabled = state.busy
         session.setDisabled(disabled)
       }
-      const source = state.blockSource || (state.missionIndex === 0 ? '# Tap Home to see its Python' : '# Add a block to see its Python')
+      const source = state.blockSource || (state.missionIndex === 0 ? '# Tap Home to see code' : '# Add a block to see code')
       const key = source + '/' + state.activeLine
       if (key !== previousCode) {
         previousCode = key
+        session?.highlight(state.activeLine)
         code.innerHTML = codeMarkup(source)
         const line = code.children[state.activeLine - 1]
         if (line) {

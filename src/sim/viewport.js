@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { bindCamera, markAdjusted } from './camera-input.js';
 import { CameraFraming } from './framing.js';
 import { SO101_BASE_Z } from './joints.js';
 import { objectNames } from './engine.js';
@@ -87,16 +88,36 @@ export class WorkbenchView {
     this.marsCamera.up.set(0,0,1);
     this.camera.up.set(0, 0, 1);
     this.controls = new OrbitControls(this.camera, canvas);
+    // CSS restores vertical page scrolling on narrow, unexpanded stages.
+    canvas.style.removeProperty('touch-action');
     this.controls.enablePan = false;
     this.controls.minDistance = 0.9;
     this.controls.maxDistance = 3;
     this.controls.maxPolarAngle = Math.PI * 0.485;
-    this.controls.addEventListener('change', () => {
-      this.dirty = true;
-    });
     this.framing = new CameraFraming(this.camera, this.controls);
     this.chase=new RoverCamera(this.marsCamera,this.controls);
-    this.controls.addEventListener('start',()=>{if(this.mars)this.chase.orbit();});
+    const manualCamera = () => {
+      markAdjusted(canvas);
+      if (this.mars) this.chase.orbit();
+      else this.framing.preset = null;
+    };
+    let interacting = false;
+    this.controls.addEventListener('start', () => { interacting = true; });
+    this.controls.addEventListener('end', () => { interacting = false; });
+    this.controls.addEventListener('change', () => {
+      if (interacting) manualCamera();
+      this.invalidate();
+    });
+    this.cameraKeys = bindCamera(canvas, {
+      keyboardOnly: true,
+      rotate: (x, y) => {
+        manualCamera();
+        if (x) this.controls.rotateLeft(-x);
+        if (y) this.controls.rotateUp(y);
+      },
+      zoom: amount => { manualCamera(); this.controls.dollyIn(Math.exp(-amount * .16)); },
+      reset: () => this.setView('home'),
+    });
     this.setView('home');
     const sky = new THREE.HemisphereLight('#fff8e8', '#91a8a6', 1.3);
     sky.position.set(0, 0, 1);
@@ -184,6 +205,11 @@ export class WorkbenchView {
     this.render(true);
   }
 
+  invalidate() {
+    this.dirty = true;
+    this.onInvalidate?.();
+  }
+
   resize() {
     const w = this.host.clientWidth,
       h = this.host.clientHeight;
@@ -191,7 +217,7 @@ export class WorkbenchView {
     this.framing.resize(w / h);
     this.chase.resize(w/h);
     this.renderer.setSize(w, h, false);
-    this.dirty = true;
+    this.invalidate();
   }
 
   setGuide(config) {
@@ -210,10 +236,10 @@ export class WorkbenchView {
     if(medical)this.clinic.configure(config.chapter);
     for(const {object} of this.links)object.visible=!medical;
     if(mars && !this.rover) {
-      this.rover=makeMarsRover(()=>{this.dirty=true;});
+      this.rover=makeMarsRover(()=>this.invalidate());
       this.rover.ready.catch(error=>{console.error('Rover CAD could not load',error);});
       this.surface=makeMarsSurface();this.horizon=new MarsHorizon();
-      this.horizon.onLoad=()=>{this.dirty=true;this.renderer.invalidateBench?.();};
+      this.horizon.onLoad=()=>{this.renderer.invalidateBench?.();this.invalidate();};
       this.horizon.photoConfig={horizontalDegrees:132,horizon:.20};
       this.horizon.load(import.meta.env.BASE_URL+'mars/curiosity-ridgeline.webp');
       this.surface.loadSoil(import.meta.env.BASE_URL+'mars/curiosity-regolith.webp',this.horizon.onLoad);
@@ -249,16 +275,22 @@ export class WorkbenchView {
     }
     this.config=config;
     this.ready=this.tools.configure(config.robot ?? (medical?'dual-so101':'so101'));
-    this.dirty = true;
+    this.invalidate();
   }
 
   setView(name) {
-    if(this.mars){this.chase.reset(name);this.dirty=true;return;}
+    this.cameraKeys.clear();
+    if (this.mars) {
+      this.chase.reset(name);
+      this.renderer.domElement.dataset.view = this.chase.mode;
+      this.invalidate();
+      return;
+    }
     const preset = name === 'robot' && this.config?.robot === 'dual-openarm' ? 'robot'
       : name === 'top' ? 'top' : 'home';
     this.renderer.domElement.dataset.view = preset;
     this.framing.setPreset(preset, this.medical);
-    this.dirty = true;
+    this.invalidate();
   }
 
   render(moving) {
@@ -321,6 +353,7 @@ export class WorkbenchView {
     this.bench.dispose();
     this.clinic?.room.dispose();
     this.observer.disconnect();
+    this.cameraKeys.dispose();
     this.controls.dispose();
     const resources = new Set();
     this.scene.traverse((object) => {

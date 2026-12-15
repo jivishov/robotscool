@@ -1,4 +1,4 @@
-import { SITES } from "../sim/suturing/engine.js";
+import { SITES } from "../sim/suturing/sites.js";
 
 // Row 1 is at the back of the synthetic workcell. Coordinates are schematic.
 export const padMap = {
@@ -126,7 +126,7 @@ const missionDefinitions = [
       "Each move takes two names in quotes. The first names an arm and the second names a position.",
       'Copy the move onto a new line and change the first "left" to "right" on that line.',
     ],
-    starter: '# Watch the needle travel with Left.\nmove("left", "ready")\n\n# Bring the receiving arm to ready.\n',
+    starter: '# Watch the needle.\nmove("left", "ready")\n\n# Move Right to ready.\n',
     check(state) {
       return [state.arms.left.site === "ready", state.arms.right.site === "ready"];
     },

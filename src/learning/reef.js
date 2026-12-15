@@ -8,7 +8,7 @@ const lessons=[
     concept:'Compare readings',
     brief:'A storm knocked out Beacon Reef’s radio. The buoy needs a cell with at least 12 volts. Run the starter, compare the readings and fit the charged cell.',
     goals:['Read both cells.', 'Hold the rail with Left and lift a good cell with Right.', 'Place the cell in the socket.'],
-    starter:'read("blue")\nread("gold")\n'+brace('rail')+'\n# Which cell has at least 12 V?\n# Pick it up, then carry it to the socket.',
+    starter:'read("blue")\nread("gold")\n'+brace('rail')+'\n# Which cell has ≥12 V?\n# Lift it to the socket.',
     hints:[
       'Run the first four lines. The sensor panel under the ocean shows the voltage of each cell.',
       'Use move("right", "gold") or move("right", "blue") to choose a cell. Then use lift("right").',

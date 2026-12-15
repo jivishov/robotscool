@@ -22,7 +22,8 @@ def exercise(page, output):
     assert len(held) == 1
     held.pop().abort()
     expect(action(page, 'retry')).to_be_visible()
-    expect(action(page, 'check')).to_be_disabled()
+    expect(page.locator('[data-action=check]')).to_be_hidden()
+    expect(action(page, 'run')).to_be_disabled()
     expect(page.locator('[data-sim-status]')).to_have_text('Offline')
     page.unroute(pattern)
     # A successful arm retry is insufficient while the practice pad itself is missing.

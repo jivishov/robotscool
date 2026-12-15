@@ -1,5 +1,7 @@
 // A compact, shared stroke grid for the workbench controls.
 const paths = {
+  magnify: '<circle cx="10" cy="10" r="6.7"/><path d="m15 15 5.6 5.6M7 10h6m-3-3v6"/>',
+  side: '<path d="M3 19h18M6 15l5-9 9 9H6Z"/><circle cx="11" cy="6" r="2"/>',
   bench: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/>',
   map: '<circle cx="5" cy="6" r="2.4"/><circle cx="19" cy="18" r="2.4"/><path d="M8 6h6a4 4 0 0 1 0 8h-3a2 2 0 0 0 0 4h5"/>',
   guide: '<path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1Zm9 1v14"/>',

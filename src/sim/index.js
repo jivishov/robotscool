@@ -14,13 +14,21 @@ export async function createSimulation(container, onProgress, onReadings) {
     throw error;
   }
   let work = 0,
-    frameId,
+    frameId = null,
     lastMs = performance.now(),
     pending = null;
   const dynamicsCanvas = view.renderer.domElement;
   let workcell = null;
   let roverMoving = false;
   let lastReadingMs = -Infinity;
+  // A stationary bench does not need a perpetual animation loop. Scene
+  // changes, asynchronous assets and new movement all wake the same frame.
+  function wake() {
+    if (frameId !== null || workcell) return;
+    lastMs = performance.now();
+    frameId = requestAnimationFrame(animate);
+  }
+  view.onInvalidate = wake;
   function cancelCommand() {
     if (pending) {
       const p = pending;
@@ -29,8 +37,11 @@ export async function createSimulation(container, onProgress, onReadings) {
     }
   }
   function animate(now) {
-    // Limit catch-up after a hidden tab or slow frame. Every command still receives all 400 physics steps.
-    const count = Math.min(work, Math.max(8, Math.min(85, Math.round((now - lastMs) * 0.85))));
+    // Keep all contact checks. On a slow display the paired lab can process
+    // up to half a 350-tick movement phase between paints. The heavier
+    // rover world retains its shorter budget to keep input responsive.
+    const budget = view.medical ? 175 : 85;
+    const count = Math.min(work, Math.max(8, Math.min(budget, Math.round((now - lastMs) * 0.85))));
     lastMs = now;
     if (count > 0) {
       engine.advance(count);
@@ -52,9 +63,8 @@ export async function createSimulation(container, onProgress, onReadings) {
       pending = null;
       p.resolve(engine.state());
     }
-    frameId = requestAnimationFrame(animate);
+    frameId = work > 0 ? requestAnimationFrame(animate) : null;
   }
-  frameId = requestAnimationFrame(animate);
   function requireDynamics() {
     if (workcell) throw new Error('Use the commands for this workcell.');
   }
@@ -67,11 +77,13 @@ export async function createSimulation(container, onProgress, onReadings) {
     engine.setJoint(name, value);
     cancelCommand();
     work = 400;
+    wake();
   }
   function settle() {
     requireDynamics();
     cancelCommand();
     work = 400;
+    wake();
     return new Promise((resolve, reject) => {
       pending = { resolve, reject };
     });
@@ -110,6 +122,7 @@ export async function createSimulation(container, onProgress, onReadings) {
       const steps = engine.startMedicalBeat(actions);
       cancelCommand();
       work = steps;
+      wake();
       return new Promise((resolve, reject) => {
         pending = { resolve, reject };
       });
@@ -120,6 +133,7 @@ export async function createSimulation(container, onProgress, onReadings) {
       cancelCommand();
       roverMoving = true;
       work = steps;
+      wake();
       return new Promise((resolve, reject) => {
         pending = { resolve, reject };
       });
@@ -154,6 +168,7 @@ export async function createSimulation(container, onProgress, onReadings) {
       return reset();
     },
     dispose() {
+      view.onInvalidate = null;
       cancelAnimationFrame(frameId);
       cancelCommand();
       workcell?.dispose();

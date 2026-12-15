@@ -2,6 +2,7 @@ import * as T from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { SoftwareRenderer } from "../software-renderer.js";
 import { focusZUp, framePerspective } from "../framing.js";
+import { bindCamera } from "../camera-input.js";
 import { loadSO101, createSO101 } from "../robots/so101.js";
 import { makeFollower, openArmLibrary, pivot, scale as openArmScale } from "../robots/follower.js";
 import { facingPair, loadBimanual } from "../openarm/bimanual.js";
@@ -258,17 +259,15 @@ export function createScene(container, robot = "dual-so101") {
   const useOpenArm = robot.endsWith("openarm");
   const canvas = document.createElement("canvas");
   canvas.dataset.robot = robot;
-  canvas.setAttribute("tabindex", "0");
   canvas.setAttribute("role", "img");
   canvas.setAttribute(
     "aria-label",
-    ROBOTS[robot].name + (single ? " and powered clamp" : "") + " practice pad. Arrow keys orbit, plus and minus zoom, Home restores the overview.",
+    ROBOTS[robot].name + (single ? " and powered clamp" : "") + " practice pad.",
   );
   Object.assign(canvas.style, {
     display: "block",
     width: "100%",
     height: "100%",
-    touchAction: "none",
     outlineOffset: "-4px",
   });
   container.append(canvas);
@@ -467,6 +466,7 @@ export function createScene(container, robot = "dual-so101") {
     else schedule();
   }
   function setView(name) {
+    input.clear();
     const aliases = {
       home: "orbit",
       reset: "orbit",
@@ -500,7 +500,7 @@ export function createScene(container, robot = "dual-so101") {
     );
     syncCamera();
   }
-  const unbind = controls(canvas, rotate, zoom, () => setView("orbit"));
+  const input = bindCamera(canvas, { rotate, zoom, reset: () => setView("orbit") });
   const ready = Promise.all([
     paired ? loadBimanual() : useOpenArm ? openArmLibrary() : loadSO101(),
     ...["practice-pad.glb", "practice-shuttle.glb"].map(async (file) => {
@@ -580,7 +580,7 @@ export function createScene(container, robot = "dual-so101") {
       viewNote.remove();
       markers.dispose();
       observer.disconnect();
-      unbind();
+      input.dispose();
       cancelAnimationFrame(frame);
       const geometries = new Set(),
         materials = new Set(),
@@ -602,68 +602,5 @@ export function createScene(container, robot = "dual-so101") {
       if (gl) renderer.forceContextLoss();
       canvas.remove();
     },
-  };
-}
-function controls(canvas, rotate, zoom, reset) {
-  let drag = null;
-  const down = (e) => {
-    if (e.button !== 0) return;
-    drag = [e.clientX, e.clientY];
-    canvas.setPointerCapture(e.pointerId);
-  };
-  const move = (e) => {
-    if (!drag) return;
-    rotate(-(e.clientX - drag[0]) * 0.008, (e.clientY - drag[1]) * 0.006);
-    drag = [e.clientX, e.clientY];
-  };
-  const end = () => {
-    drag = null;
-  };
-  const wheel = (e) => {
-    e.preventDefault();
-    zoom(clamp(-e.deltaY * 0.014, -1, 1));
-  };
-  const key = (e) => {
-    switch (e.key) {
-      case "ArrowLeft":
-        rotate(-0.13);
-        break;
-      case "ArrowRight":
-        rotate(0.13);
-        break;
-      case "ArrowUp":
-        rotate(0, 0.09);
-        break;
-      case "ArrowDown":
-        rotate(0, -0.09);
-        break;
-      case "+":
-      case "=":
-        zoom(1);
-        break;
-      case "-":
-        zoom(-1);
-        break;
-      case "Home":
-        reset();
-        break;
-      default:
-        return;
-    }
-    e.preventDefault();
-  };
-  const bindings = {
-    pointerdown: down,
-    pointermove: move,
-    pointerup: end,
-    pointercancel: end,
-    wheel,
-    keydown: key,
-  };
-  for (const [type, fn] of Object.entries(bindings))
-    canvas.addEventListener(type, fn, { passive: false });
-  return () => {
-    for (const [type, fn] of Object.entries(bindings))
-      canvas.removeEventListener(type, fn);
   };
 }

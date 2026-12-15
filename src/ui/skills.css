@@ -21,11 +21,12 @@
 .skill-tip { flex:1; align-content:center }
 .skill-tip p { font:500 15px/1.43 'DM Sans',sans-serif; max-width:74ch }
 .skill-tip h3 svg { color:#116482 }
+[data-tip-toggle] { display:none }
 .skill-example { background:#162e41; color:#e7f7f9; flex:0 0 47% }
 .skill-example h3 { color:#abdfef }
 .skill-lines { font:500 15px/1.5 var(--mono); overflow:auto; min-height:44px; max-height:105px }
-.skill-lines .code-row { display:flex; gap:12px; padding:1px 4px; white-space:pre; width:max-content; min-width:100% }
-.skill-lines .code-row code { font:inherit }
+.skill-lines .code-row { display:flex; gap:10px; padding:1px 4px; white-space:pre-wrap }
+.skill-lines .code-row code { font:inherit; white-space:pre-wrap; overflow-wrap:anywhere; min-width:0 }
 .skill-lines .code-number { width:auto; color:#92adbf }
 .skill-lines .syntax-call { color:#bde697 }
 .skill-lines .syntax-comment { color:#bccdd7; font-size:13px }
@@ -42,6 +43,7 @@
 [data-series=skills] .mission:not(.mission-complete) .hint-button svg:last-child { display:none }
 [data-series=skills] .mission:not(.mission-complete) .hint-counter { display:none }
 [data-series=skills] [data-draft-note] { color:#36576c; font-size:14px; margin:0 0 6px }
+[data-draft-note] .feedback-link { padding-block:1px; margin-left:4px }
 [data-series=skills] [data-block-notice] { font-size:14px; color:#7b3e12; margin:6px 0 }
 [data-series=skills] .run-button:not(.suture-stop) { padding-inline:18px; background:#ffa25e; color:#292a39; border:1.5px solid #513527; box-shadow:0 2px 0 #674331 }
 [data-series=skills] .run-button:hover:not(.suture-stop) { background:#ffb580 }
@@ -71,14 +73,26 @@
   .skill-tip p { font-size:14px }
 }
 @media (max-width:680px) {
-  [data-series=skills] .bench-main { height:clamp(370px,50svh,485px) }
+  [data-series=skills] .bench-main { height:auto }
+  [data-series=skills] .stage:not(.is-expanded) .scene-window { height:clamp(270px,38svh,420px); flex:none }
   [data-series=skills] .lesson-tools { display:block }
   [data-series=skills] .skill-example { margin-top:8px; border-radius:6px; padding:10px }
   [data-series=skills] .skill-example h3 { font-size:14px; margin-bottom:4px }
   .skill-lines { min-height:24px; font-size:14px }
-  .skill-tip { padding:10px 14px }
-  .skill-tip h3 { font-size:15px; margin-bottom:4px }
-  [data-series=skills] .mission:not(.mission-complete) .goals { padding-right:101px }
+  .skill-tip { padding:0 14px }
+  .skill-tip h3 { position:relative; font-size:15px; margin:0; min-height:42px }
+  .skill-tip p { padding:0 0 10px }
+  .skill-tip [data-tip-toggle] { display:flex; align-items:center; gap:0; min-height:42px }
+  .skill-tip [data-tip-toggle]::before { content:''; position:absolute; inset:0 }
+  .skill-tip [data-tip-toggle]:focus-visible::before { outline:2px solid #116482; outline-offset:-3px }
+  .skill-tip [data-tip-toggle] svg { transform:rotate(90deg) }
+  .skill-tip [aria-expanded=true] svg { transform:rotate(-90deg) }
+  #app .skill-tip .skill-readout:not(:empty) {
+    margin-left:auto; background:none; border:0; padding:0; color:#234b60;
+    font:600 12px/1.3 var(--mono); white-space:nowrap;
+  }
+  .skill-tip .skill-readout:empty + button { margin-left:auto }
+  [data-series=skills] .mission:not(.mission-complete) .goals { padding-right:106px }
   [data-series=skills] .mission:not(.mission-complete) .hint-button { padding-inline:6px }
   [data-series=skills] .skill-readout:not(:empty) { padding:6px; font-size:11px }
   [data-series=skills] .camera-tools button { width:30px; height:30px }

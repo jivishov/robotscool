@@ -2,12 +2,30 @@
 
 The learner suites open the production workbench, move native sliders and enter programs through the Python editor. Each starts in an empty Chromium profile. The tests record which requests load WebAssembly, whether any program submission makes a network request, failed HTTP responses and uncaught browser errors.
 
+## Workbench refinement
+
+This revision passes 19 Node test files and 186 individual checks. These include code escaping, line navigation, indentation, camera limits and canceled input. The reference for comparison is source revision 93c24e2. The archived results further down describe earlier builds.
+
+Use a production build served over HTTP. Set the base URL to the directory containing index.html. For a subdirectory deployment use the full prefix, such as http://127.0.0.1:3000/v2/. The browser suites use Python Playwright and Chromium.
+
+    npm test
+    node --test --test-isolation=none --test-reporter=tap tests/*.test.mjs
+    python3 tests/browser_workbench.py --url http://127.0.0.1:3000/ --no-webgl
+    python3 tests/browser_workbench.py --url http://127.0.0.1:3000/
+    python3 tests/browser_responsive.py --url http://127.0.0.1:3000/ --no-webgl --screenshots /tmp/robotscool-sizes
+
+The workbench test checks all six maps for loading of 3D assets, physics and Blockly. It exercises keyboard and pointer control, camera restoration, separate block and Python drafts, undo, reset recovery, error selection and mission progress. It compares the complete software raster or the central unobstructed region in WebGL. Resizing must preserve the editor and keep the primary control visible.
+
+The responsive test opens all 53 missions with a locally unlocked profile. It records viewport fit, code wrapping, text and highlight alignment, toolbar obstruction, camera state, portrait spacing and the main action. The ten CSS viewport sizes cover portrait and landscape tablets, scaled laptop windows, Full HD and QHD desktops. The output folder contains measurements.json and screenshots for any failing cases.
+
+The WebGL tests run on SwiftShader in a CPU-only environment. A long bimanual Bayou replay can exceed the browser suite’s 90-second deadline on a heavily loaded machine. Test elapsed time separately from mission correctness. Contact tests still execute on every simulation tick, including when multiple ticks are processed between displayed frames. These tests use the browser models. They cannot establish physical robot accuracy, real tablet performance or Safari compatibility.
+
 ## Bimanual OpenArm
 
 - Compare [the exported assembly](design/openarm/README.md) with the expanded `v2/default_bimanual` URDF. The 35 joint transforms and 25 visual transforms were checked against the source. All face vertices match the upstream meshes at float32 precision. Khronos glTF Validator reported zero errors and warnings.
 - `tests/bimanual.test.mjs` loads the shipped GLB in Three.js. It checks the shoulder spacing, camera positions, selective left-arm mirrors and joint limits. It measures the task point through the rendered wrist frame in the guided stations and on the two original benches.
 - During the migration, the original seven practice-pad solutions and a Bayou relay were sampled at 15 ms and 20 ms respectively. All 5,774 pad frames and 981 relay frames matched the requested tool centers to within 0.01 mm. The hinge angles and sampled rates stayed within the URDF limits during each run. These checks apply to the reference frames in the simulator. They do not measure hardware accuracy or certify physical contacts.
-- `tests/browser_robots.py` checks **Full robot** and **Reset camera** on all 27 bimanual missions and verifies that the extra control stays hidden on the other rigs. Inspect the same setup in WebGL 2 and software rendering. Confirm one shared base below the work, two articulated arms, a clear task area and a consistent worktop when changing camera views.
+- `tests/browser_robots.py` checks **Full robot** and **Overview** on all 27 bimanual missions and verifies that the extra control stays hidden on the other rigs. Inspect the same setup in WebGL 2 and software rendering. Confirm one shared base below the work, two articulated arms, a clear task area and a consistent worktop when changing camera views.
 
 ## Robot mounting and work surfaces
 

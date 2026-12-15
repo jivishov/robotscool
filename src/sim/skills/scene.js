@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { SoftwareRenderer } from '../software-renderer.js';
 import { focusZUp, framePerspective } from '../framing.js';
+import { presetCamera } from '../camera-input.js';
 import { add } from '../openarm/model.js';
 import { loadSO101 } from '../robots/so101.js';
 import { makeSkillsArm, makeSkillsSO101 } from './arm.js';
@@ -68,6 +69,7 @@ export async function createSkillsView(surface, robot='openarm') {
   const updateCargo=makeCargo(scene,arm);
   surface.append(canvas);
   let width, height, lastPose, lastCargo, disposed=false;
+  const orbit = presetCamera(canvas, render, () => setView('home'));
 
   function render() {
     if (disposed || !width || !height) return;
@@ -76,7 +78,7 @@ export async function createSkillsView(surface, robot='openarm') {
     const landmarks=arm.landmarks.map(part=>part.getWorldPosition(new T.Vector3()));
     if(view===views.detail) target.copy(landmarks[2]).lerp(landmarks[3],.67);
     if(view===views.top) target.set(145,0,90);
-    const yaw=T.MathUtils.degToRad(view.yaw), pitch=T.MathUtils.degToRad(view.pitch);
+    const [yaw,pitch] = orbit.angles(T.MathUtils.degToRad(view.yaw), T.MathUtils.degToRad(view.pitch), .12, 1.18);
     const distance=1600;
     focusZUp(camera,target,yaw,pitch,distance);
     let field=Math.max(view.height,view.width/camera.aspect)*(so ? .76 : 1);
@@ -88,7 +90,12 @@ export async function createSkillsView(surface, robot='openarm') {
         field=Math.max(field,2*distance*span/-point.z);
       }
     }
-    framePerspective(camera,camera.aspect,field,distance);
+    // Leave room for the camera strip below the factory's −20° mark.
+    if (view === views.home && width > 480) {
+      const margin = T.MathUtils.clamp(62 / height - .075, .015, .1);
+      camera.translateY(-field * margin / orbit.zoom);
+    }
+    framePerspective(camera,camera.aspect,field/orbit.zoom,distance);
     renderer.render(scene,camera);
   }
   function resize() {
@@ -114,7 +121,9 @@ export async function createSkillsView(surface, robot='openarm') {
     render();
   }
   function setView(name) {
-    if(canvas.dataset.view===name) return;
+    const unchanged = canvas.dataset.view === name && !canvas.hasAttribute('data-adjusted');
+    orbit.reset();
+    if (unchanged) return;
     canvas.dataset.view=Object.hasOwn(views,name)?name:'home';
     render();
   }
@@ -126,6 +135,7 @@ export async function createSkillsView(surface, robot='openarm') {
   function dispose() {
     if(disposed) return;
     disposed=true;
+    orbit.dispose();
     observer.disconnect();
     canvas.removeEventListener('webglcontextrestored',render);
     const resources=new Set();
