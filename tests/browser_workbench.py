@@ -78,6 +78,7 @@ def check_direct_map(page):
             expect(probe.locator('#app')).to_have_attribute('data-series', course)
             expect(probe.locator('[data-map]')).to_be_visible()
             assert probe.url.endswith('series=' + course + '#map')
+            assert probe.locator('.skip').evaluate('link => link.href') == probe.url
         settle_layout(probe)
         expect(probe.locator('[data-viewport] canvas')).to_have_count(0)
         eager = [p for p in requests if p.endswith(('.wasm','.glb','.gltf','.bin','.stl')) or
@@ -96,12 +97,14 @@ def exercise(page, output):
     expect(page.locator('[data-mission-index]')).to_have_count(10)
     expect(page.locator('[data-resume-text]')).to_have_text('Start mission 01')
     expect(page.locator('[data-viewport] canvas')).to_have_count(0)
+    assert page.locator('.skip').evaluate('link => link.href') == landing + '#map'
     settle_layout(page)
     page.screenshot(path=output / 'landing.png')
     check_direct_map(page)
     page.locator('[data-mission-index="0"]').press('Enter')
     expect(page.locator('[data-workspace]')).to_be_visible()
-    assert page.url.endswith('#workbench')
+    assert page.url == landing + '#workbench'
+    assert page.locator('.skip').evaluate('link => link.href') == landing + '#control-desk'
     page.set_viewport_size({'width':1168,'height':735})
     expect(action(page, 'run')).to_be_enabled(timeout=90_000)
     first = page.locator('.sb-first-step')

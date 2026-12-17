@@ -363,12 +363,12 @@ function onSeries(id) {
   const course = series.find(item => item.id === id);
   if (!course || id === seriesId) return;
   progress = store.read();
-  openMission(course, progress.courses[id].current);
   if (linkedSeries) {
     const url = new URL(window.location.href);
     url.searchParams.set('series', id);
     history.replaceState(history.state, '', url);
   }
+  openMission(course, progress.courses[id].current);
 }
 
 function savedWork() {

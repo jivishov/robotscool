@@ -1,6 +1,6 @@
 # RobotScool v2
 
-[Open RobotScool v2](https://jivishov.github.io/robotscool/v2/) · [Python Skills mission map](https://jivishov.github.io/robotscool/v2/?series=skills#map) · [Reef Rescue](https://jivishov.github.io/robotscool/v2/?series=reef#map) · [Original RobotScool](https://jivishov.github.io/robotscool/)
+[Open RobotScool v2](https://jivishov.github.io/robotscool/) · [Python Skills mission map](https://jivishov.github.io/robotscool/?series=skills#map) · [Reef Rescue](https://jivishov.github.io/robotscool/?series=reef#map) · [Original RobotScool](https://jivishov.github.io/robotscool/v1.html)
 
 RobotScool is a browser-local robotics workshop with 53 missions in six series. It opens on the **Mission map**. For your first lesson, select **Home pose** in **Python Skills**. Tap the Home block under **Add a block**, find `home()` in the Python panel and select **Run blocks** to straighten the OpenArm. Select **Python** to edit the same program as text.
 

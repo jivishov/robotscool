@@ -387,6 +387,7 @@ export function mountUI(root, handlers = {}) {
       [id,title,summary,missions?.length || 0,completed?.length || 0])])
     if (key === seriesOptionsKey) return
     seriesOptionsKey = key
+    updateSkipLink()
     const selected = activeSeries()
     root.dataset.series = selected.id
     root.toggleAttribute('data-openarm', openarm)
@@ -457,12 +458,17 @@ export function mountUI(root, handlers = {}) {
     $('[data-map-art]').innerHTML = seriesArt[item.id]?.(finished) ?? missionPatch(missions[finished ? missions.length - 1 : 0]?.id)
     assignText($('[data-resume-text]'), finished ? 'Revisit final mission' : (started ? 'Resume mission ' : 'Start mission ') + two(resumeIndex + 1))
   }
+  function updateSkipLink() {
+    // The homepage loads assets under /v2/. Skip within the current document
+    // even when its base URL points to that other directory.
+    const skip = $('.skip')
+    skip.href = new URL(mapOpen ? '#map' : '#control-desk', location.href).href
+    assignText(skip, mapOpen ? 'Skip to mission map' : 'Skip to robot controls')
+  }
   function toggleMap(open) {
     const changed = mapOpen !== open
     mapOpen = open
-    const skip = $('.skip')
-    skip.href = open ? '#map' : '#control-desk'
-    assignText(skip, open ? 'Skip to mission map' : 'Skip to robot controls')
+    updateSkipLink()
     $('[data-workspace]').hidden = open
     $('[data-map]').hidden = !open
     for (const button of $$('.nav-tab')) {
