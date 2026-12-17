@@ -53,7 +53,8 @@ export function createSO101(parent, {data, geometries}, base, color = '#e9652e')
     joint.add(link);
     if (node.name !== 'base') joints.push(link);
     for (const part of node.geoms) {
-      const mesh = new T.Mesh(geometries[part.mesh], part.mesh.startsWith('sts3215') ? motor : plastic);
+      const mesh = new T.Mesh(geometries[part.mesh],
+        part.mesh.startsWith('sts3215') || part.material === 'so101_motor' ? motor : plastic);
       mesh.castShadow = mesh.receiveShadow = true;
       filePose(mesh, part);
       link.add(mesh);

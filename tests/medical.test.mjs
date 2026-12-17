@@ -85,6 +85,23 @@ test('both native SO-101 bases meet the work mat at their compiled STL underside
   }
 });
 
+test('both wrist cameras sit above the grippers and see the pinch point at home', () => {
+  const { model, data } = world;
+  const cameras = objectNames(model, 'cam'), bodies = objectNames(model, 'body');
+  for (const side of ['left', 'right']) {
+    const id = cameras.indexOf(side + '/wrist_cam');
+    assert.equal(bodies[model.cam_bodyid[id]], side + '/wrist_camera');
+    const palm = bodies.indexOf(side + '/gripper');
+    const lens = data.cam_xpos.subarray(id*3, id*3+3);
+    assert.ok(lens[2] > data.xpos[palm*3+2] + .04, side);
+    const tip = world.arms[side].tip;
+    const delta = Array.from(lens, (v,i) => data.site_xpos[tip*3+i] - v);
+    // The optical axis is the negative third column of cam_xmat.
+    const depth = delta.reduce((acc,v,i) => acc - v*data.cam_xmat[9*id+3*i+2], 0);
+    assert.ok(depth / Math.hypot(...delta) > Math.cos(model.cam_fovy[id]*Math.PI/360));
+  }
+});
+
 test('eight ordered teaching-lab chapters expose checkable goals, graduated hints and runnable Python starters', () => {
   assert.deepEqual(MEDICAL_SERIES.missions.map(m => m.id), alternatives.map(m => m.id));
   for (const mission of MEDICAL_MISSIONS) {

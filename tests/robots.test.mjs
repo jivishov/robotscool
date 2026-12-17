@@ -72,6 +72,32 @@ function so101Library() {
   return unpackLibrary(json,raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.length));
 }
 
+test('Both compact SO-101 camera parts follow the palm without adding joints',()=>{
+  const library=so101Library();
+  for (const base of [...Object.values(MOUNTS),partnerMount]) {
+    const arm=createSO101(new Group(),library,base);
+    assert.equal(arm.joints.length,6);
+    const part=name=>arm.palm.children.find(o=>o.geometry===library.geometries[name]);
+    const bracket=part('wrist_camera_mount_so101_v1');
+    const camera=part('wrist_camera_so101_v1');
+    assert.ok(bracket && camera);
+    assert.notEqual(bracket.material,camera.material);
+    const pose=[0,-66,63,32,90,0].map(v=>v*rad);
+    arm.set(pose);
+    const palm=arm.palm.getWorldPosition(new Vector3());
+    const lens=camera.localToWorld(new Vector3(0,0,.0265));
+    assert.ok(lens.z>palm.z+.04);
+    const bounds=new Box3().setFromObject(bracket,true);
+    assert.ok(bounds.min.z>palm.z && bounds.max.z<palm.z+.1);
+    pose[5]=rad*54;
+    arm.set(pose);
+    assert.ok(camera.localToWorld(new Vector3(0,0,.0265)).distanceTo(lens)<1e-8);
+    pose[4]=rad*45;
+    arm.set(pose);
+    assert.ok(camera.localToWorld(new Vector3(0,0,.0265)).distanceTo(lens)>.04);
+  }
+});
+
 test('The SO-101 seats on its own printed base in the factory, at the pad and on guided tasks',()=>{
   const library=so101Library();
   for (const base of [...Object.values(MOUNTS),partnerMount]) {
