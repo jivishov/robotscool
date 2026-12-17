@@ -1,4 +1,4 @@
-import{t as e}from"./index-DsMn_23D.js";import{f as F,j as Y,k as R,l as q,n as G,o as z,q as D,t as y,c as I,u as C}from"./model-DPXAiu96.js";import{e as _,b as V}from"./suturing-python-BNiZJci_.js";import{l as u}from"./locale-TY9DYJ_C.js";const O=`move("left", "handle")
+import{t as e}from"./index-d2MfvIts.js";import{f as F,j as Y,k as R,l as q,n as G,o as z,q as D,t as y,c as I,u as C}from"./model-DvDFJZcb.js";import{e as _,b as V}from"./suturing-python-D79MR-mB.js";import{l as u}from"./locale-TY9DYJ_C.js";const O=`move("left", "handle")
 grip("left")`,$=`move("left", "tab")
 grip("left")`,H=$+`
 move("right", "B1")
