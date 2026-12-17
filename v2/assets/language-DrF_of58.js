@@ -1,0 +1,9 @@
+import{t as l}from"./index-DsMn_23D.js";import{l as i,b as c,a as u}from"./locale-TY9DYJ_C.js";(function(){const a=document.createElement("link").relList;if(a&&a.supports&&a.supports("modulepreload"))return;for(const e of document.querySelectorAll('link[rel="modulepreload"]'))s(e);new MutationObserver(e=>{for(const t of e)if(t.type==="childList")for(const r of t.addedNodes)r.tagName==="LINK"&&r.rel==="modulepreload"&&s(r)}).observe(document,{childList:!0,subtree:!0});function n(e){const t={};return e.integrity&&(t.integrity=e.integrity),e.referrerPolicy&&(t.referrerPolicy=e.referrerPolicy),e.crossOrigin==="use-credentials"?t.credentials="include":e.crossOrigin==="anonymous"?t.credentials="omit":t.credentials="same-origin",t}function s(e){if(e.ep)return;e.ep=!0;const t=n(e);fetch(e.href,t)}})();const f=`<label class="language-picker">
+  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+    <circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.4" ry="9.5"/><path d="M2.5 12h19"/>
+  </svg>
+  <span aria-hidden="true">${i.toUpperCase()}</span>
+  <select data-language aria-label="${l("Language")}" title="${l("Change language")}">
+    ${Object.entries(c).map(([o,a])=>`<option value="${o}" lang="${o}" ${i===o?"selected":""}>${a}</option>`).join("")}
+  </select>
+</label>`;function p(o,a){const n=o.querySelector("[data-language]");return n.addEventListener("change",()=>{if(n.value===i)return;const{seriesId:s,mapOpen:e,saveWarning:t}=a();if(t&&!window.confirm(l("Changing the language reloads the page. Unsaved work in this tab will be lost. Continue?"))){n.value=i;return}const r=new URL(u(location.href,n.value));r.searchParams.set("series",s),e?r.hash="map":r.hash!=="#control-desk"&&(r.hash="workbench"),location.assign(r.href)}),n}export{f as l,p as m};

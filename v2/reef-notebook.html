@@ -4,13 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="./favicon.svg">
+  <meta name="description" content="Record sensor readings and compare two surveys at Beacon Reef. Print your observations or save them as a PDF.">
   <title>Reef Rescue · Field notebook · RobotScool</title>
   <style>
     *{box-sizing:border-box}
     body{margin:0;background:#e1edeb;color:#163348;font:16px/1.42 system-ui,sans-serif}
     nav,article{width:min(930px,100%);margin:auto}
     nav,.brand,header,footer,h2{display:flex;align-items:center;gap:10px}
-    nav{justify-content:space-between;padding:17px 0}
+    nav{justify-content:space-between;padding:17px 0;flex-wrap:wrap}
+    nav .language-picker{background:#103f50;box-sizing:border-box;height:43px;min-width:44px}
+    nav a{margin-right:auto;display:flex;align-items:center;gap:.35em}
+    @media screen and (max-width:530px){nav a{flex-basis:100%}nav .language-picker{height:38px}}
     a,button{font:inherit;color:#065666;font-weight:700}
     button{cursor:pointer;background:#103f50;color:white;border:1px solid #0c3548;border-radius:8px;padding:10px 16px}
     article{background:#fffdf7;box-shadow:0 4px 16px #143c451c;border-radius:12px;padding:34px 40px 22px;margin-bottom:25px}
@@ -67,45 +71,50 @@
       section{margin-top:4mm}
       table,p{margin-top:1.5mm}
       input{padding:0 1mm;height:7.3mm;min-height:0;font:10pt Arial}
-      th{padding:.6mm;font:bold 9pt/1.3 Arial}
+      th{padding:.6mm;font:bold 9pt/1.3 Arial;overflow-wrap:anywhere}
       .note{padding:1mm 0;min-height:7mm}
       footer{font-size:8.5pt;margin-top:4mm;padding-top:2mm}
     }
   </style>
+  <script type="module" crossorigin src="./assets/reef-notebook-CazCKVru.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/locale-TY9DYJ_C.js">
+  <link rel="modulepreload" crossorigin href="./assets/index-DsMn_23D.js">
+  <link rel="modulepreload" crossorigin href="./assets/language-DrF_of58.js">
+  <link rel="stylesheet" crossorigin href="./assets/language-C6vdOVZL.css">
 </head>
 <body>
   <nav aria-label="Notebook controls">
-    <a href="./?series=reef#map" target="_blank" rel="noopener">Open mission map ↗</a>
+    <a href="./?series=reef#map" target="_blank" rel="noopener"><span>Open mission map</span><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg></a>
     <button type="button" onclick="window.print()">Print or save PDF</button>
   </nav>
   <main>
     <article>
       <header>
-        <div><div class="brand"><img src="./favicon.svg" alt="">RobotScool &nbsp; / &nbsp; Beacon Reef</div>
+        <div><div class="brand"><img src="./favicon.svg" alt="">RobotScool &nbsp; / &nbsp; <span>Beacon Reef</span></div>
         <h1>Reef Rescue field notebook</h1></div>
         <img src="./openarm/reef.webp" alt="">
       </header>
       <p>Predict what the robot should do, run your code and record the evidence. Choose <strong>Try survey B</strong> and test the same code again. Type in the boxes and on the lines, or print a blank copy. Save a PDF before closing this tab to keep your notes.</p>
       <section>
-        <h2><b>01</b> Wake the buoy</h2>
+        <h2><b>01</b> <span>Wake the buoy</span></h2>
         <p>The buoy needs at least 12 V. Predict what happens at exactly 12 V. How could the robot pick a cell without knowing its color in advance?</p>
         <table data-fields="Blue (V)|Gold (V)|Chosen cell|Enough power?"></table>
         <div class="note" role="textbox" contenteditable="plaintext-only" aria-label="Prediction at 12 volts and selection rule"></div>
       </section>
       <section>
-        <h2><b>02</b> Trace the plume</h2>
+        <h2><b>02</b> <span>Trace the plume</span></h2>
         <p>Record turbidity in NTU. Keep the sample above 8 NTU. What can a cloudy sample tell us, and what would need another test?</p>
         <table data-fields="Pier|Inlet|Reef|Vial to keep"></table>
         <div class="note" role="textbox" contenteditable="plaintext-only" aria-label="Evidence and uncertainty"></div>
       </section>
       <section>
-        <h2><b>03</b> Ghost gear</h2>
+        <h2><b>03</b> <span>Ghost gear</span></h2>
         <p>Allow 20 mm above the ridge. Would a future ridge of 115 mm be safe with a 130 mm lift limit? Show your calculation.</p>
         <table data-fields="Ridge (mm)|Margin (mm)|Lift (mm)|Within limit?"></table>
         <div class="note" role="textbox" contenteditable="plaintext-only" aria-label="Lift calculation for the 115 millimeter ridge"></div>
       </section>
       <section>
-        <h2><b>04</b> Find the light</h2>
+        <h2><b>04</b> <span>Find the light</span></h2>
         <p>Record light in µmol/m²/s. The camera accepts 80 through 140. Which two comparisons include the endpoints?</p>
         <table data-fields="West|Arch|East|Chosen shelf"></table>
         <div class="note" role="textbox" contenteditable="plaintext-only" aria-label="Inclusive light range comparisons"></div>
@@ -114,31 +123,31 @@
     </article>
     <article>
       <header>
-        <div><div class="brand"><img src="./favicon.svg" alt="">RobotScool &nbsp; / &nbsp; Beacon Reef</div>
+        <div><div class="brand"><img src="./favicon.svg" alt="">RobotScool &nbsp; / &nbsp; <span>Beacon Reef</span></div>
         <h1>Repair and recovery</h1></div>
         <img src="./openarm/reef.webp" alt="" style="object-position:80% 65%">
       </header>
       <p>Take turns as programmer and observer. In <strong>Run log</strong>, find the line that changed each outcome. Use <strong>Top view</strong> to check where both tools need to be.</p>
       <section>
-        <h2><b>05</b> Restore flow</h2>
+        <h2><b>05</b> <span>Restore flow</span></h2>
         <p>Record the flow before and after the repair in L/min. How much did it change? Explain why a new screen alone is insufficient evidence of success.</p>
         <table data-fields="Before|After|Change|At least 5?"></table>
         <div class="note" role="textbox" contenteditable="plaintext-only" aria-label="Evidence for repair"></div>
       </section>
       <section>
-        <h2><b>06</b> Sort the drift</h2>
+        <h2><b>06</b> <span>Sort the drift</span></h2>
         <p>Record each mass in grams. Find the item at the 50 g boundary. Write the comparison that puts that item in the reinforced basket.</p>
         <table data-fields="Cap|Loop|Float|Heavy item"></table>
         <div class="note" role="textbox" contenteditable="plaintext-only" aria-label="Comparison for the reinforced basket"></div>
       </section>
       <section>
-        <h2><b>07</b> Listen to the reef</h2>
+        <h2><b>07</b> <span>Listen to the reef</span></h2>
         <p>Choose a slope no steeper than 5°. Try moving one end while the recorder hangs between the tools. What does the simulator prevent?</p>
         <table data-fields="West (°)|East (°)|Chosen site|Level on lift?"></table>
         <div class="note" role="textbox" contenteditable="plaintext-only" aria-label="Consequence of moving a single end"></div>
       </section>
       <section>
-        <h2><b>08</b> Bring it home</h2>
+        <h2><b>08</b> <span>Bring it home</span></h2>
         <p>Choose a pod below 40% relative humidity and protect the case on the crossing. What final measurement confirms the recordings arrived?</p>
         <table data-fields="Dry pod|Humidity (%)|Lift (mm)|Transfer (%)"></table>
         <div class="note" role="textbox" contenteditable="plaintext-only" aria-label="Final check on the recordings"></div>
@@ -146,33 +155,5 @@
       <footer><span>Compare Single OpenArm with Bimanual OpenArm. Which tool kept the load steady each time?</span><span class="sheet">02 / 02</span></footer>
     </article>
   </main>
-  <script>
-    for (const table of document.querySelectorAll('table')) {
-      const title = table.parentNode.querySelector('h2').lastChild.textContent.trim()
-      const fields = table.dataset.fields.split('|')
-      table.setAttribute('aria-label', title + ' observations')
-      const row = table.createTHead().insertRow()
-      for (const name of ['Test', ...fields]) {
-        const cell = document.createElement('th')
-        cell.scope = 'col'
-        cell.textContent = name
-        row.append(cell)
-      }
-      const body = table.createTBody()
-      for (const survey of ['A','B']) {
-        const row = body.insertRow()
-        const heading = document.createElement('th')
-        heading.scope = 'row'
-        heading.textContent = survey
-        row.append(heading)
-        for (const field of fields) {
-          const input = document.createElement('input')
-          input.setAttribute('aria-label', title + ' · survey ' + survey + ' · ' + field)
-          input.maxLength = 14
-          row.insertCell().append(input)
-        }
-      }
-    }
-  </script>
 </body>
 </html>

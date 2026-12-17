@@ -12,7 +12,8 @@ from scipy.spatial.transform import Rotation
 
 here = Path(__file__).resolve().parent
 model = here / "js/robot-mesh-data-so101.js"
-compact = here.parents[1] / "v2/sim/suturing"
+repo = here.parents[3]  # legacy/v1/skills_mf/simulator
+compact = repo / "v2/sim/suturing"
 arm = json.loads((compact / "arm.json").read_text())
 data = (compact / "arm.bin").read_bytes()
 header, raw = model.read_text().split("Object.freeze(")
