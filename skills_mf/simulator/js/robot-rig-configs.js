@@ -5,18 +5,20 @@ export const ROBOT_RIG_PREVIEW_CONFIGS = Object.freeze({
     source: {
       format: "urdf-baked-meshes",
       url: "https://raw.githubusercontent.com/TheRobotStudio/SO-ARM100/main/Simulation/SO101/so101_new_calib.urdf",
-      notes: "Official URDF joints and decimated STL meshes baked by tools/build-robot-rig-mesh-data.py. STL vertices and transforms are both in the Three.js Y-up frame."
+      notes: "Official URDF joints and decimated STL meshes with the wrist camera and bracket from v2/sim/so101_lab_arm.xml. STL vertices and transforms are both in the Three.js Y-up frame."
     },
     meshData: {
       module: "./robot-mesh-data-so101.js",
-      version: "20260702-so101-yup-mesh"
+      version: "20261217-so101-top-camera"
     },
     visualZeroJoints: {
       shoulder_pan: 0,
       shoulder_lift: 0,
       elbow_flex: 0,
       wrist_flex: 0,
-      wrist_roll: 0
+      // Mission Forge centers its 90° input at zero. The SO-101 is camera-up
+      // at 90° of physical wrist roll, as on the v2 workbench.
+      wrist_roll: -90
     },
     camera: {
       position: [430, 320, 520],

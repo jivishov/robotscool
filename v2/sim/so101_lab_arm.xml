@@ -169,10 +169,6 @@
                 <site group="2" name="pinch_center" pos="0.0 0.0 -0.087"
                       quat="1 0 0 0" size="0.003" rgba="0.1 0.9 0.3 0.0"/>
 
-                <!-- Wrist camera looking forward & slightly down across jaws; upright when wrist_roll=+pi/2 -->
-                <camera name="wrist_cam" pos="0.004 -0.048 -0.005"
-                        xyaxes="-1 0 0 0 -0.92 -0.39" fovy="68"/>
-
                 <!-- Arduino Modulino Distance (VL53L4CD ToF) mounted alongside wrist camera -->
                 <body name="modulino_distance_module" pos="0.004 -0.024 -0.034" quat="1 0 0 0">
                   <inertial pos="0 0 0" mass="0.0041" diaginertia="1e-6 1e-6 1e-6"/>
@@ -187,15 +183,17 @@
                         size="0.0025" rgba="1 0.15 0.15 0.6"/>
                 </body>
 
-                <!-- Official Wrist Camera Mount + Camera Visual Meshes -->
-                <body name="wrist_camera_mount" pos="-0.0150 0.0240 -0.0315"
-                      quat="0.4997981226682881 -0.5001999599912927 0.4998017973423795 -0.5001999599912927">
+                <!-- At the 90-degree home roll, gripper -Y is up. Seat the bracket
+                     on the 28 mm top face, clear of the distance sensor and moving jaw. -->
+                <body name="wrist_camera_mount" pos="0.020 -0.028 -0.0315" quat="0.5 -0.5 -0.5 0.5">
                   <inertial pos="0 0 0" mass="0.02" diaginertia="1e-5 1e-5 1e-5"/>
                   <geom type="mesh" class="visual" mesh="wrist_camera_mount_so101_v1" material="so101_yellow"/>
                   <body name="wrist_camera" pos="-0.04941 -0.03813 0.0175"
                         quat="0.37978693649389456 -0.5964584309361936 -0.37978833153177 -0.596456240026065">
                     <inertial pos="0 0 0" mass="0.015" diaginertia="1e-5 1e-5 1e-5"/>
                     <geom type="mesh" class="visual" mesh="wrist_camera_so101_v1" material="so101_motor"/>
+                    <!-- The lens faces housing +Z. MuJoCo looks along camera -Z. -->
+                    <camera name="wrist_cam" pos="0 0 0.0265" quat="0 1 0 0" fovy="68"/>
                   </body>
                 </body>
 
