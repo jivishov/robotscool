@@ -12,6 +12,7 @@ FACTORY = SCAN + '\n' + PICK.replace('open_gripper()', 'wait(1)\nopen_gripper()'
 
 
 def play_skills(page: Page, screenshots: Path):
+    action(page, 'resume-series').click()
     card = page.locator('[data-mission-title]')
     canvas = page.locator('canvas[data-workcell=skills]')
     python = page.locator('[data-editor]')

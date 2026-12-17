@@ -21,7 +21,7 @@ def open_field(page: Page, url: str) -> None:
     expect(page.locator('[data-mission-title]')).to_have_text('First contact')
     # A persistent ?series=field would mask saved navigation whenever the test reloads.
     page.evaluate('url => history.replaceState(history.state, "", url)',
-                  target._replace(query=urlencode(query)).geturl())
+                  target._replace(query=urlencode(query), fragment='workbench').geturl())
 
 
 def verify_layout(page: Page, size: tuple[int, int], screenshots: Path) -> None:

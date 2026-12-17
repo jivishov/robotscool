@@ -22,11 +22,12 @@ const series = [SKILLS_SERIES, {
   missions: course.missions.map(m => ({ ...m, steps: m.goals, mode: m.mode === 'python' ? 'code' : 'sliders' })),
 }));
 const store = createProgressStore(series);
-// A series link resumes that crew's own unlocked mission. Unqualified links
-// continue to open wherever the learner left off.
+// The site opens on the last series' map. Keep existing direct lesson links
+// and the keyboard shortcut to the controls on the workbench.
 const launchUrl = new URL(window.location.href);
-let browsing = launchUrl.hash === '#map';
 const linkedSeries = series.find(course => course.id === launchUrl.searchParams.get('series'));
+let browsing = launchUrl.hash === '#map' ||
+  (!linkedSeries && !['#workbench', '#control-desk'].includes(launchUrl.hash));
 if (linkedSeries) store.select(linkedSeries.id);
 let progress = store.read();
 let seriesId = progress.activeSeries;
@@ -126,6 +127,11 @@ const ui = mountUI(document.getElementById('app'), {
   startsOnMap: browsing,
   onMapChange(open) {
     browsing = open;
+    // A reload can restore an explicitly opened lesson without making it
+    // the landing page for the next visit to the site.
+    const url = new URL(window.location.href);
+    url.hash = open ? 'map' : 'workbench';
+    history.replaceState(history.state, '', url);
     if (!open) {
       if (pendingConfiguration) {
         configureMission();

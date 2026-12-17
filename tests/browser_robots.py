@@ -48,6 +48,7 @@ def check_model(page, model):
 
 
 def inspect_robots(page:Page, screenshots:Path):
+    action(page,'resume-series').click()
     expect(action(page,'run')).to_be_enabled(timeout=120000)
     page.locator('[data-block-add=home]').click()
     expect(page.locator('[data-generated-python]')).to_contain_text('home()')

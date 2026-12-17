@@ -60,13 +60,17 @@ def check_camera(page):
 
 
 def check_direct_map(page):
-    # Inspect a fresh deep link before a workbench has ever been opened.
+    # Neither a plain visit nor an explicit map link should start a simulator.
     path = page.url.split('?')[0].split('#')[0]
     probe = page.context.new_page()
     requests, errors = [], []
     probe.on('request', lambda req: requests.append(urlparse(req.url).path))
     probe.on('pageerror', lambda error: errors.append(str(error)))
     try:
+        probe.goto(path, wait_until='networkidle')
+        expect(probe.locator('[data-map]')).to_be_visible()
+        expect(probe.locator('[data-workspace]')).to_be_hidden()
+        expect(probe.locator('[data-viewport] canvas')).to_have_count(0)
         probe.goto(path + '?series=skills#map', wait_until='networkidle')
         expect(probe.locator('[data-resume-text]')).to_have_text('Start mission 01')
         for course in ['reef','field','medical','mars','suturing','skills']:
@@ -86,7 +90,18 @@ def check_direct_map(page):
 
 
 def exercise(page, output):
+    landing = page.url
+    expect(action(page, 'map')).to_have_attribute('aria-current', 'page')
+    expect(page.locator('[data-map-title]')).to_have_text('Python Skills')
+    expect(page.locator('[data-mission-index]')).to_have_count(10)
+    expect(page.locator('[data-resume-text]')).to_have_text('Start mission 01')
+    expect(page.locator('[data-viewport] canvas')).to_have_count(0)
+    settle_layout(page)
+    page.screenshot(path=output / 'landing.png')
     check_direct_map(page)
+    page.locator('[data-mission-index="0"]').press('Enter')
+    expect(page.locator('[data-workspace]')).to_be_visible()
+    assert page.url.endswith('#workbench')
     page.set_viewport_size({'width':1168,'height':735})
     expect(action(page, 'run')).to_be_enabled(timeout=90_000)
     first = page.locator('.sb-first-step')
@@ -151,6 +166,9 @@ def exercise(page, output):
     expect(editor).to_have_value(source)
     expect(action(page,'run')).to_be_enabled(timeout=90_000)
     action(page,'map').click()
+    expect(page.locator('[data-map]')).to_be_visible()
+    page.reload()
+    expect(page.locator('[data-map]')).to_be_visible()
     expect(page.locator('[data-resume-text]')).to_have_text('Resume mission 01')
     expect(page.locator('[data-mission-index="0"] .map-status')).to_have_text('Resume mission')
     resume_series(page)
@@ -164,9 +182,17 @@ def exercise(page, output):
     action(page,'map').click()
     expect(page.locator('[data-resume-text]')).to_have_text('Start mission 02')
     expect(page.locator('[data-mission-index="1"] .map-status')).to_have_text('Start mission')
+    page.goto(landing, wait_until='domcontentloaded')
+    expect(page.locator('[data-map]')).to_be_visible()
+    expect(page.locator('[data-progress-label]')).to_have_text('1 / 10')
+    expect(page.locator('[data-resume-text]')).to_have_text('Start mission 02')
     print('    Draft, blocks, reset recovery, expanded editor, errors, progress and keyboard passed.', flush=True)
 
     select_series(page,'reef')
+    page.goto(landing, wait_until='domcontentloaded')
+    expect(page.locator('[data-map-title]')).to_have_text('Reef Rescue')
+    expect(page.locator('[data-viewport] canvas')).to_have_count(0)
+    print('    Default map, mission entry, reload and returning progress passed.', flush=True)
     resume_series(page)
     expect(action(page,'run')).to_be_enabled(timeout=90_000)
     check_camera(page)

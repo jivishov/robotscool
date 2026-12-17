@@ -470,13 +470,6 @@ export function mountUI(root, handlers = {}) {
       else button.removeAttribute('aria-current')
     }
     assignText($('[data-page-title]'), open ? 'Mission map' : 'Robot workbench')
-    // Leave direct map links intact while browsing. An ordinary app link
-    // should continue to resume the active workbench on reload.
-    if (!open && location.hash === '#map') {
-      const address = new URL(location.href)
-      address.hash = ''
-      history.replaceState(history.state, '', address)
-    }
     if (changed) handlers.onMapChange?.(open)
     if (!open) skillsBench.resize()
     else updateMap()

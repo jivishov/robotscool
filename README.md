@@ -2,7 +2,7 @@
 
 [Open RobotScool v2](https://jivishov.github.io/robotscool/v2/) · [Python Skills mission map](https://jivishov.github.io/robotscool/v2/?series=skills#map) · [Reef Rescue](https://jivishov.github.io/robotscool/v2/?series=reef#map) · [Original RobotScool](https://jivishov.github.io/robotscool/)
 
-RobotScool is a browser-local robotics workshop with 53 missions in six series. New learners start with **Home pose** in **Python Skills**. Tap the Home block under **Add a block**, find `home()` in the Python panel and select **Run blocks** to straighten the OpenArm. Select **Python** to edit the same program as text.
+RobotScool is a browser-local robotics workshop with 53 missions in six series. It opens on the **Mission map**. For your first lesson, select **Home pose** in **Python Skills**. Tap the Home block under **Add a block**, find `home()` in the Python panel and select **Run blocks** to straighten the OpenArm. Select **Python** to edit the same program as text.
 
 Each series unlocks its own missions in order. Use the series menu to go straight to an expedition.
 
@@ -46,7 +46,7 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. The base URL resumes the last series used in this browser. Append `?series=skills`, `?series=field`, `?series=mars`, `?series=medical`, `?series=suturing` or `?series=reef` to open a series directly. Add `#map` to see its missions. Each link opens that series’ saved mission. All runtime assets, including fonts, arm meshes and physics, are served from this app's origin.
+Open the local URL printed by Vite. The base URL shows the mission map for the last series used in this browser. New learners see Python Skills. Add `#workbench` to resume the current lesson directly. A series link such as `?series=reef` opens its saved lesson, and `?series=reef#map` opens its map. Valid series are `skills`, `field`, `mars`, `medical`, `suturing` and `reef`. All runtime assets, including fonts, arm meshes and physics, are served from this app's origin.
 
 ```sh
 npm test
