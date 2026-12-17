@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { atTargetAngle, PAN_PIVOT_X, SO101_BASE_Z } from './joints.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -124,7 +125,7 @@ function printBearingScale(ctx, width, height, mars) {
   ctx.textAlign = 'left';
   ctx.font = mars ? 'bold 10px monospace' : 'bold 14px monospace';
   ctx.fillStyle = '#fff0d4';
-  ctx.fillText(mars ? 'EMBER STATION' : 'BASE TURN', 23, 12);
+  ctx.fillText(mars ? tr('EMBER STATION') : tr('BASE TURN'), 23, 12, 77);
   ctx.restore();
 }
 
@@ -207,7 +208,7 @@ function markingTexture(mars = false) {
     if ((x - left) % (step * 4) === 0)
       ctx.fillText(String(((x - left) / step) * 2), x + 5, height - 20);
   }
-  ctx.fillText('cm', width - left - 36, height - 20);
+  ctx.fillText(tr('cm'), width - left - 36, height - 20);
   printBearingScale(ctx, width, height, mars);
   const t = new THREE.CanvasTexture(canvas);
   t.colorSpace = THREE.SRGBColorSpace;
@@ -272,7 +273,7 @@ function stamp(text, color) {
   c.textBaseline = 'middle';
   c.textAlign = 'center';
   c.font = 'bold 44px monospace';
-  c.fillText(text, 96, 48);
+  c.fillText(text, 96, 48, 184);
   const tex = new THREE.CanvasTexture(el);
   tex.colorSpace = THREE.SRGBColorSpace;
   return new THREE.MeshBasicMaterial({
@@ -519,7 +520,7 @@ export function coreLabel(sample) {
   const label = part(
     sample,
     new THREE.PlaneGeometry(0.03, 0.019),
-    stamp('CORE', '#34412e'),
+    stamp(tr('CORE'), '#34412e'),
     0,
     -0.01615,
     0.001
@@ -543,7 +544,7 @@ export function dressMarsSample() {
   }
   part(group,new THREE.BoxGeometry(.012,.00075,.012),seal,-.006,-.0158,.0002);
   part(group,new THREE.BoxGeometry(.008,.00045,.009),material('#9d5e40'),-.006,-.01622,.0002);
-  const label=part(group,new THREE.PlaneGeometry(.012,.007),stamp('CORE','#303b39'),.007,-.01615,.001);
+  const label=part(group,new THREE.PlaneGeometry(.012,.007),stamp(tr('CORE'),'#303b39'),.007,-.01615,.001);
   label.rotation.x=Math.PI/2;label.castShadow=false;
   return group;
 }

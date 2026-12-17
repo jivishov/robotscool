@@ -1,3 +1,4 @@
+import { tr } from '../../i18n/index.js';
 import { Group, MathUtils, Vector3 } from 'three';
 import { ROBOTS } from '../../robots.js';
 import { ARM_MOUNT, place } from '../rover.js';
@@ -40,10 +41,10 @@ export class MeasuredTools {
     const paired=medical && robot.startsWith('dual-');
     const clamp=medical && !paired;
     const follow=robot.endsWith('openarm');
-    const label=ROBOTS[robot].label+(clamp?' and powered rail clamp':'');
+    const label = clamp ? tr('{robot} and powered rail clamp', {robot: ROBOTS[robot].label}) : ROBOTS[robot].label;
     const revision=this.revision=Symbol();
     canvas.dataset.robot=robot;
-    canvas.setAttribute('aria-label',mars?'LeKiwi rover on Mars with '+label:medical?'Bayou Shift practice bench with '+label:label+' on the simulation workbench');
+    canvas.setAttribute('aria-label',mars?tr('LeKiwi rover on Mars with {label}', {label}):medical?tr('Bayou Shift practice bench with {label}', {label}):tr('{label} on the simulation workbench', {label}));
     for (const {object} of links) if (!props.includes(object)) object.visible=!medical && !follow;
     if (medical) for (const {object,side} of clinic.links) {
       if (side) object.visible=!follow && (paired || side==='right');

@@ -1,3 +1,4 @@
+import { tr } from '../../i18n/index.js';
 import { compileOpenArmProgram, openArmCommand, openArmCue } from '../../learning/openarm.js';
 import { reefCue } from '../../learning/reef.js';
 import { startSurvey, reefProgram, reefCommand } from '../reef/model.js';
@@ -88,7 +89,7 @@ export function createOpenArmWorkbench(container, onReadings, robot, world) {
     let previous = performance.now(), elapsed = 0;
     while (elapsed < motion.duration) {
       const now = await new Promise(requestAnimationFrame);
-      if (generation !== started) throw new DOMException('Workcell reset.', 'AbortError');
+      if (generation !== started) throw new DOMException(tr('Workcell reset.'), 'AbortError');
       if (status !== 'running') return;
       elapsed += Math.max(0, now - previous) * speed;
       previous = now;
@@ -100,11 +101,11 @@ export function createOpenArmWorkbench(container, onReadings, robot, world) {
     view.draw(model);
   }
   async function run(source) {
-    if (status === 'running') throw new Error('Stop the running program first.');
+    if (status === 'running') throw new Error(tr('Stop the running program first.'));
     if (status !== 'idle') reset();
     const started = generation;
     await ready;
-    if (started !== generation || disposed) throw new DOMException('Workcell reset.', 'AbortError');
+    if (started !== generation || disposed) throw new DOMException(tr('Workcell reset.'), 'AbortError');
     status = 'running';
     try {
       const commands = reef ? reefProgram(source, decision => {
@@ -117,8 +118,8 @@ export function createOpenArmWorkbench(container, onReadings, robot, world) {
         notify();
         const result = reef ? reefCommand(model, command) : openArmCommand(model, command);
         response = result.value;
-        const message = reef ? result.message : result.contact ? current(model).action : command.kind === 'parallel'
-          ? 'Both arms moved together' : 'Move ' + command.args[0] + ' to ' + command.args[1];
+        const message = reef ? result.message : result.contact ? tr(current(model).action) : command.kind === 'parallel'
+          ? tr('Both arms moved together') : tr('Move {arm} to {target}', {arm: command.args[0], target: command.args[1]});
         await animate(result, started);
         if (status === 'stopped') return state();
         events.push({type: 'openarm', line, message});
@@ -141,7 +142,7 @@ export function createOpenArmWorkbench(container, onReadings, robot, world) {
       cameraMode = 'home';
       variant = scene.surveyVariant ?? 0;
       const mission = reef ? surveyFor(scene.openarm) : missions.find(item => item.id === scene.openarm);
-      if (!mission) throw new RangeError('Unknown OpenArm mission: ' + scene.openarm);
+      if (!mission) throw new RangeError(tr('Unknown OpenArm mission: {id}', {id: scene.openarm}));
       if (view) view.setup(mission);
       return reset(mission);
     },

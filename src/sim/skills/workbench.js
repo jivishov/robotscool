@@ -1,3 +1,4 @@
+import { tr } from '../../i18n/index.js';
 import { compileSkillsProgram } from '../../learning/skills.js';
 import { finishCommand, interpolatePose, playbackDuration, startSkills } from './program.js';
 import { createSkillsView } from './scene.js';
@@ -30,7 +31,7 @@ export async function createSkillsWorkbench(container, onChange, robot) {
     let elapsed = 0, previous = performance.now();
     while (elapsed < duration) {
       const now = await new Promise(requestAnimationFrame);
-      if (token !== generation) throw new DOMException('Program reset.', 'AbortError');
+      if (token !== generation) throw new DOMException(tr('Program reset.'), 'AbortError');
       if (state.status !== 'running') return;
       elapsed += Math.max(0, now - previous) * speed;
       previous = now;

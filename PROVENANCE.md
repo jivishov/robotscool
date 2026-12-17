@@ -4,7 +4,7 @@
 
 Beacon Reef, the storm recovery story, the eight exercises and the A/B datasets are original classroom scenarios. Sensor inputs are synthetic. The numbers describe the fictional station and its payloads. The lesson on turbidity treats an elevated reading as a reason to collect a sample. Identifying the source would require additional investigation.
 
-The fixed [reef environment](public/openarm/reef.webp) was generated with OpenAI image generation for this project. The deck, connectors, tools, samples, hydrophone, recovery case, net and scaled rock ridge are procedural Three.js geometry in [the reef scene](src/sim/reef/fixtures.js). The illustrated expedition map and dive badges are original SVG artwork. The [field notebook](public/reef-notebook.html) uses the existing robot mark and the reef background.
+The fixed [reef environment](public/openarm/reef.webp) was generated with OpenAI image generation for this project. The deck, connectors, tools, samples, hydrophone, recovery case, net and scaled rock ridge are procedural Three.js geometry in [the reef scene](src/sim/reef/fixtures.js). The illustrated expedition map and dive badges are original SVG artwork. The [field notebook](reef-notebook.html) uses the existing robot mark and the reef background.
 
 The robot selector reuses the existing [SO-101 model](#so-101-arm) and [OpenArm geometry](#bimanual-openarm) under their original licenses. The single-arm alternative on paired tasks uses a simulated powered rail clamp with a telescoping reach and a separate gripper. It is an original teaching fixture. The compact Single OpenArm adapter uses a uniform 0.74 geometry scale and solves for the wrist in the measured tool frame. The toy factory and all 27 Bimanual OpenArm options use full OpenArm link lengths. The [implementation](src/sim/robots/) adapts the same classroom program to both types of tool. The reference contact model for Field Crew, rover stops and Bayou Shift remains the existing SO-101 MuJoCo model.
 
@@ -14,8 +14,8 @@ The [original Skills launch path](https://github.com/jivishov/robotscool/blob/7e
 
 | v2 lesson | Earlier exercise |
 | --- | --- |
-| Inspect the line | [J6](https://jivishov.github.io/robotscool/skills_mf/skills.html#/unit/unit-j) and P3 inspection stops |
-| Pick and place | J1–J3 and [P1](https://jivishov.github.io/robotscool/skills_mf/skills.html#/unit/unit-p) warehouse pickup, delivery and return |
+| Inspect the line | [J6](https://jivishov.github.io/robotscool/legacy/v1/skills_mf/skills.html#/unit/unit-j) and P3 inspection stops |
+| Pick and place | J1–J3 and [P1](https://jivishov.github.io/robotscool/legacy/v1/skills_mf/skills.html#/unit/unit-p) warehouse pickup, delivery and return |
 | Two-crate relay | P2 and P8, simplified to a single storage station and one counted loop |
 | Mini factory | J8 sequence and P5 pause before releasing fragile cargo |
 
@@ -134,7 +134,7 @@ The preview carries copies of the licenses in `public/licenses/` and `public/ope
 | ZED Mini geometry and frames | Stereolabs, 2246824 | [Adaptation notice](public/openarm/NOTICE.md), [Apache 2.0](public/openarm/LICENSE-ZED.txt) |
 | MuJoCo browser runtime | Google DeepMind, @mujoco/mujoco 4.1.0 | [Apache 2.0](public/licenses/MuJoCo-Apache-2.0.txt), [MuJoCo release dependency notices](public/licenses/MuJoCo-third-party.md) |
 | Three.js renderer | three.js authors, 0.187.0 | [MIT](public/licenses/three-MIT.txt) |
-| DM Sans typeface | The DM Sans Project Authors | [SIL Open Font License 1.1](public/licenses/DM-Sans-OFL.txt) |
-| Bricolage Grotesque display typeface | The Bricolage Grotesque Project Authors, local Latin variable font from Fontsource 5.3.0 | [SIL Open Font License 1.1](public/licenses/Bricolage-Grotesque-OFL.txt) |
+| DM Sans typeface | The DM Sans Project Authors, including the Latin Extended variable subset from Fontsource 5.3.1 | [SIL Open Font License 1.1](public/licenses/DM-Sans-OFL.txt) |
+| Bricolage Grotesque display typeface | The Bricolage Grotesque Project Authors, local Latin variable font from Fontsource 5.3.0 and Latin Extended subset from Fontsource 5.3.2 | [SIL Open Font License 1.1](public/licenses/Bricolage-Grotesque-OFL.txt) |
 
 The illustrated mission patches, gripper mark and field markings were drawn for RobotScool. They identify the tasks and instruments on the map and bench. Both fonts ship with the workbench and load from its own origin.

@@ -1,3 +1,4 @@
+import { tr } from '../../i18n/index.js';
 import * as T from 'three';
 import { v, mesh, group, box, ring, cylinder, shadow, grain, decal, material, black, white, orange, steel, gold, rubber } from './model.js';
 import { sample, station } from './missions.js';
@@ -92,7 +93,7 @@ export function makeCanister(root) {
   box(cap,orange,17,14,20,0,sample.tabHeight,sample.tabRadius,3);
   for(let i=-2;i<=2;i++) box(cap,black,15,1,1,0,13,sample.tabRadius+i*3);
   for(const x of [-5,5]) cylinder(cap,rubber,1.6,1,x,7.2,84,6);
-  decal(cap,'SAMPLE',54,15,'#161a20','#efefec',0,7.2,45).rotation.x=-Math.PI/2;
+  decal(cap,tr('SAMPLE'),54,15,'#161a20','#efefec',0,7.2,45).rotation.x=-Math.PI/2;
 
   return ({step,poses,stone:position,lid=step===4?1:0})=>{
     cap.rotation.x=-(Math.PI/2)*(1-lid);

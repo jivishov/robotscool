@@ -1,3 +1,4 @@
+import { locale, tr } from '../../i18n/index.js';
 import * as T from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { SoftwareRenderer } from "../software-renderer.js";
@@ -199,7 +200,9 @@ function targetMarkers(stage, container) {
         label.style.display = p ? "block" : "none";
         if (!p) continue;
         group.position.set(...p);
-        label.textContent = side[0].toUpperCase() + " · " + name;
+        label.textContent = locale === 'az'
+          ? (side === 'left' ? tr('Left') : tr('Right')) + ' · ' + tr(name[0].toUpperCase() + name.slice(1))
+          : side[0].toUpperCase() + " · " + name;
         const floor =
           Math.abs(p[0]) <= PAD.halfWidth && Math.abs(p[1]) <= PAD.halfDepth
             ? PAD.height
@@ -262,7 +265,7 @@ export function createScene(container, robot = "dual-so101") {
   canvas.setAttribute("role", "img");
   canvas.setAttribute(
     "aria-label",
-    ROBOTS[robot].name + (single ? " and powered clamp" : "") + " practice pad.",
+    tr('{robot} practice pad.', {robot: single ? tr('{robot} and powered clamp', {robot: ROBOTS[robot].name}) : ROBOTS[robot].name}),
   );
   Object.assign(canvas.style, {
     display: "block",
@@ -332,7 +335,7 @@ export function createScene(container, robot = "dual-so101") {
   const updateChucks = createChucks(stage);
   const filament = createFilament(stage);
   const viewNote = document.createElement("span");
-  viewNote.textContent = "Section along the stitch · near side removed";
+  viewNote.textContent = tr('Section along the stitch · near side removed');
   Object.assign(viewNote.style, {
     display: "none",
     position: "absolute",
@@ -460,7 +463,7 @@ export function createScene(container, robot = "dual-so101") {
     updateChucks(state,poses);
     filament(state);
     const newSection = updateSection();
-    canvas.dataset.phase = state.phase || "At home";
+    canvas.dataset.phase = state.phase || tr('At home');
     canvas.dataset.holder = state.holder;
     if (viewName === "follow" || newSection) syncCamera();
     else schedule();
@@ -504,14 +507,14 @@ export function createScene(container, robot = "dual-so101") {
   const ready = Promise.all([
     paired ? loadBimanual() : useOpenArm ? openArmLibrary() : loadSO101(),
     ...["practice-pad.glb", "practice-shuttle.glb"].map(async (file) => {
-      const label = file === "practice-pad.glb" ? "Practice pad" :
-        "Curved shuttle";
+      const label = file === "practice-pad.glb" ? tr('Practice pad') :
+        tr('Curved shuttle');
       try {
         const res = await fetch(new URL(import.meta.env.BASE_URL + "sim/suturing/" + file, document.baseURI));
-        if (!res.ok) throw new Error("Missing asset");
+        if (!res.ok) throw new Error(tr('Missing asset'));
         return await readPracticeModel(await res.arrayBuffer());
       } catch {
-        throw new Error(label + " could not be loaded.");
+        throw new Error(tr('{label} could not be loaded.', {label}));
       }
     }),
   ])

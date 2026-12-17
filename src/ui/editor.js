@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js'
 import { icon } from './icons.js'
 import { highlight, lineRange, newline } from './python.js'
 import './editor.css'
@@ -6,7 +7,7 @@ export const pythonEditor = `<div class="editor-wrap">
   <div class="line-rail" aria-hidden="true"></div>
   <div class="code-surface">
     <pre aria-hidden="true" data-highlight></pre>
-    <textarea aria-label="Python editor" data-editor maxlength="8192" wrap="soft" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" rows="5" placeholder="Type your program here" aria-keyshortcuts="Control+Enter Meta+Enter" aria-errormessage="editor-error"></textarea>
+    <textarea aria-label="${tr('Python editor')}" data-editor maxlength="8192" wrap="soft" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" rows="5" placeholder="${tr('Type your program here')}" aria-keyshortcuts="Control+Enter Meta+Enter" aria-errormessage="editor-error"></textarea>
   </div>
 </div>`
 
@@ -18,8 +19,8 @@ export function mountEditor(root, onRun) {
   let source, previousLine, expanded = false
   const run = $('[data-action=run]')
   const shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'
-  run.title = 'Run program (' + shortcut + ' + Enter)'
-  $('[data-editor-shortcut]').textContent = shortcut + ' + Enter to run'
+  run.title = tr('Run program (') + shortcut + ' + Enter)'
+  $('[data-editor-shortcut]').textContent = shortcut + (' ' + tr('+ Enter to run'))
 
   // Numbers and highlights belong to each logical line. Visual wrapping
   // never inserts a newline into the program sent to the interpreter.
@@ -88,7 +89,7 @@ export function mountEditor(root, onRun) {
     const scroll = [editor.scrollLeft, editor.scrollTop]
     expanded = value
     expand.setAttribute('aria-expanded', String(value))
-    expand.setAttribute('aria-label', value ? 'Restore editor size' : 'Expand editor')
+    expand.setAttribute('aria-label', value ? tr('Restore editor size') : tr('Expand editor'))
     expand.title = expand.getAttribute('aria-label')
     expand.innerHTML = icon(value ? 'minimize' : 'expand', 17)
     if (value) {

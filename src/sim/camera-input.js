@@ -1,10 +1,11 @@
+import { tr } from '../i18n/index.js';
 // Orbit deltas are local to a preset. Never change a target or robot pose in
 // response to a camera gesture. Coalesce events on slower software renderers.
 export function bindCamera(canvas, { rotate, zoom, reset, keyboardOnly = false }) {
   canvas.tabIndex = 0;
   canvas.dataset.interactive = '';
   canvas.setAttribute('aria-description',
-    'Drag or use the arrow keys to orbit. Use plus and minus to zoom. Home restores the overview.');
+    tr('Drag or use the arrow keys to orbit. Use plus and minus to zoom. Home restores the overview.'));
   const fingers = new Map();
   let frame = 0, dx = 0, dy = 0, scale = 0;
   function flush() {

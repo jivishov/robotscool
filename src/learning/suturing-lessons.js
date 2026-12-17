@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { SITES } from "../sim/suturing/sites.js";
 
 // Row 1 is at the back of the synthetic workcell. Coordinates are schematic.
@@ -14,19 +15,19 @@ const shiftedCross = [["A2", "B3"], ["A3", "B2"]];
 
 export const patternCatalog = [
   {
-    id: "separate", title: "Separate bars", paths: separate,
-    description: "An interrupted pattern gives each row its own strand.",
-    tradeoff: "After each curved pass, a clip holds a short bridge over the same row. Count three finishes.",
+    id: "separate", title: tr('Separate bars'), paths: separate,
+    description: tr('An interrupted pattern gives each row its own strand.'),
+    tradeoff: tr('After each curved pass, a clip holds a short bridge over the same row. Count three finishes.'),
   },
   {
-    id: "continuous", title: "Continuous zigzag", paths: continuous,
-    description: "A running pattern carries one thread through all three rows.",
-    tradeoff: "Between passes, the thread travels along the surface to the next entry. Count two diagonal links and one finish.",
+    id: "continuous", title: tr('Continuous zigzag'), paths: continuous,
+    description: tr('A running pattern carries one thread through all three rows.'),
+    tradeoff: tr('Between passes, the thread travels along the surface to the next entry. Count two diagonal links and one finish.'),
   },
   {
-    id: "crossed", title: "Crossed pair", paths: crossed,
-    description: "Each needle pass enters on one row and exits on an adjacent row.",
-    tradeoff: "The two clipped bridges make an X on top of the pad. Follow each strand separately through the crossing.",
+    id: "crossed", title: tr('Crossed pair'), paths: crossed,
+    description: tr('Each needle pass enters on one row and exits on an adjacent row.'),
+    tradeoff: tr('The two clipped bridges make an X on top of the pad. Follow each strand separately through the crossing.'),
   },
 ];
 
@@ -118,13 +119,13 @@ function crossedStarter(entry, exit) {
 const missionDefinitions = [
   {
     id: "orient", domains: ["motion", "motion"],
-    title: "Meet the two arms", shortTitle: "Arm orientation", eyebrow: "Orientation",
-    brief: "Spot the curved practice needle in Left’s jaw. Run the starter to move Left, then add a move that brings Right to its own ready mark.",
-    objectives: ["Left tip at ready", "Right tip at ready"],
+    title: tr('Meet the two arms'), shortTitle: tr('Arm orientation'), eyebrow: tr('Orientation'),
+    brief: tr('Spot the curved practice needle in Left’s jaw. Run the starter to move Left, then add a move that brings Right to its own ready mark.'),
+    objectives: [tr('Left tip at ready'), tr('Right tip at ready')],
     hints: [
-      "Watch the needle. Which arm still shows Home after the starter runs?",
-      "Each move takes two names in quotes. The first names an arm and the second names a position.",
-      'Copy the move onto a new line and change the first "left" to "right" on that line.',
+      tr('Watch the needle. Which arm still shows Home after the starter runs?'),
+      tr('Each move takes two names in quotes. The first names an arm and the second names a position.'),
+      tr('Copy the move onto a new line and change the first "left" to "right" on that line.'),
     ],
     starter: '# Watch the needle.\nmove("left", "ready")\n\n# Move Right to ready.\n',
     check(state) {
@@ -133,13 +134,13 @@ const missionDefinitions = [
   },
   {
     id: "parallel", domains: ["motion", "motion"],
-    title: "Move in parallel", shortTitle: "Parallel motion", eyebrow: "Coordination",
-    brief: "The needle arm and the receiving arm have separate ready marks. Start them together so both are moving during the same part of the trip.",
-    objectives: ["Both tips at ready", "Travel to ready overlapped"],
+    title: tr('Move in parallel'), shortTitle: tr('Parallel motion'), eyebrow: tr('Coordination'),
+    brief: tr('The needle arm and the receiving arm have separate ready marks. Start them together so both are moving during the same part of the trip.'),
+    objectives: [tr('Both tips at ready'), tr('Travel to ready overlapped')],
     hints: [
-      "Watch the first run. What is Right doing while Left is moving?",
-      "A parallel block starts one move for each arm on the same simulation clock.",
-      "Put with parallel(): above the two move lines and indent both by four spaces.",
+      tr('Watch the first run. What is Right doing while Left is moving?'),
+      tr('A parallel block starts one move for each arm on the same simulation clock.'),
+      tr('Put with parallel(): above the two move lines and indent both by four spaces.'),
     ],
     starter: '# These moves run one after the other.\nmove("left", "ready")\nmove("right", "ready")\n',
     check(state) {
@@ -152,13 +153,13 @@ const missionDefinitions = [
   },
   {
     id: "exchange", domains: ["motion", "motion"],
-    title: "Exchange the needle", shortTitle: "Needle handoff", eyebrow: "Handoff",
-    brief: "Meet at the handoff marks. Have Right take the needle and send Left home. Watch which jaw closes before the other opens.",
-    objectives: ["Right received and holds the needle", "Empty left arm parked at home"],
+    title: tr('Exchange the needle'), shortTitle: tr('Needle handoff'), eyebrow: tr('Handoff'),
+    brief: tr('Meet at the handoff marks. Have Right take the needle and send Left home. Watch which jaw closes before the other opens.'),
+    objectives: [tr('Right received and holds the needle'), tr('Empty left arm parked at home')],
     hints: [
-      "Run the two moves. Watch the gap between the jaws at their handoff marks.",
-      "The transfer command names the current holder first, then the receiving arm.",
-      'After the approach, add transfer("left", "right") and move("left", "home").',
+      tr('Run the two moves. Watch the gap between the jaws at their handoff marks.'),
+      tr('The transfer command names the current holder first, then the receiving arm.'),
+      tr('After the approach, add transfer("left", "right") and move("left", "home").'),
     ],
     starter: 'with parallel():\n    move("left", "handoff")\n    move("right", "handoff")\n\n# Pass the needle, then park the empty arm.\n',
     check(state) {
@@ -168,14 +169,14 @@ const missionDefinitions = [
   },
   {
     id: "separate", domains: ["pattern", "pattern"],
-    title: "Make interrupted stitches", shortTitle: "Separate stitches", eyebrow: "Interrupted",
-    brief: "Run the first row. Left drives the curved needle under the seam. Right catches it and draws the thread through. Extend the loop to clip a separate stitch on every row.",
-    objectives: ["A drawn pass across each row", "Three separately clipped stitches"],
+    title: tr('Make interrupted stitches'), shortTitle: tr('Separate stitches'), eyebrow: tr('Interrupted'),
+    brief: tr('Run the first row. Left drives the curved needle under the seam. Right catches it and draws the thread through. Extend the loop to clip a separate stitch on every row.'),
+    objectives: [tr('A drawn pass across each row'), tr('Three separately clipped stitches')],
     targetPaths: separate,
     hints: [
-      "A and B mark opposite banks. Watch row 1 from the side. Where does the tip emerge before Right catches it?",
-      "drive picks the exit on the opposite bank in the same row. Keep finish inside the loop to clip each stitch.",
-      'Extend the first line to for entry in ["A1", "A2", "A3"]: and keep the remaining lines indented.',
+      tr('A and B mark opposite banks. Watch row 1 from the side. Where does the tip emerge before Right catches it?'),
+      tr('drive picks the exit on the opposite bank in the same row. Keep finish inside the loop to clip each stitch.'),
+      tr('Extend the first line to for entry in ["A1", "A2", "A3"]: and keep the remaining lines indented.'),
     ],
     starter: '# Watch one stitch. Extend the entry list to sew all three.\n' + firstRow + '\n',
     check(state) {
@@ -185,14 +186,14 @@ const missionDefinitions = [
   },
   {
     id: "continuous", domains: ["pattern", "pattern"],
-    title: "Sew a running line", shortTitle: "Running stitch", eyebrow: "Continuous",
-    brief: "Keep one strand for all three passes. Change when the clip closes so the thread links each exit to the next entry across the surface.",
-    objectives: ["All three row passes on one strand", "Two surface links and one finish"],
+    title: tr('Sew a running line'), shortTitle: tr('Running stitch'), eyebrow: tr('Continuous'),
+    brief: tr('Keep one strand for all three passes. Change when the clip closes so the thread links each exit to the next entry across the surface.'),
+    objectives: [tr('All three row passes on one strand'), tr('Two surface links and one finish')],
     targetPaths: continuous,
     hints: [
-      "Compare your pad with the target. Separate bars have gaps where a running line has diagonal links.",
-      "Keep the strand open when the loop moves from one row to the next. Close its clip after the loop.",
-      'Move finish("left") to the left margin. Leave draw("right") inside the loop.',
+      tr('Compare your pad with the target. Separate bars have gaps where a running line has diagonal links.'),
+      tr('Keep the strand open when the loop moves from one row to the next. Close its clip after the loop.'),
+      tr('Move finish("left") to the left margin. Leave draw("right") inside the loop.'),
     ],
     starter: '# The clip closes too soon. Change when finish runs.\n' + firstRow.replace('["A1"]', '["A1", "A2", "A3"]') + '\n',
     check(state) {
@@ -203,14 +204,14 @@ const missionDefinitions = [
   },
   {
     id: "debug", domains: ["pattern", "pattern"],
-    title: "Debug the crossed pair", shortTitle: "Debug a crossing", eyebrow: "Debugging",
-    brief: "Two stitches, four guides. The starter makes parallel bars. Change just the exit guides so the clipped stitches form the X in the target.",
-    objectives: ["Two clipped stitches use the four guides", "Both diagonals cross rows 1 and 2"],
+    title: tr('Debug the crossed pair'), shortTitle: tr('Debug a crossing'), eyebrow: tr('Debugging'),
+    brief: tr('Two stitches, four guides. The starter makes parallel bars. Change just the exit guides so the clipped stitches form the X in the target.'),
+    objectives: [tr('Two clipped stitches use the four guides'), tr('Both diagonals cross rows 1 and 2')],
     targetPaths: crossed,
     hints: [
-      "Run the starter. Follow the dashed needle routes in the diagrams from bank A to bank B.",
-      "The second argument of drive picks the exit. For a diagonal, choose an exit on the other row.",
-      'From A1, drive to "B2". From A2, drive to "B1". Keep the two finishes.',
+      tr('Run the starter. Follow the dashed needle routes in the diagrams from bank A to bank B.'),
+      tr('The second argument of drive picks the exit. For a diagonal, choose an exit on the other row.'),
+      tr('From A1, drive to "B2". From A2, drive to "B1". Keep the two finishes.'),
     ],
     starter: '# Bug: these exits make parallel bars.\n' + crossedStarter("A1", "B1") + '\n\n' + crossedStarter("A2", "B2") + '\n',
     check(state) {
@@ -222,16 +223,16 @@ const missionDefinitions = [
   },
   {
     id: "challenge", domains: ["pattern", "pattern", "motion", "motion"],
-    title: "Read a new pad layout", shortTitle: "Read a new pad", eyebrow: "Independent challenge",
-    brief: "Name the pattern on rows 2 and 3. Meet in parallel, pass the needle to Left and park Right. Then sew both routes with Left driving and Right catching.",
-    objectives: ["Target pattern identified", "Clipped stitches match the target", "Parallel approach and right-to-left exchange", "Right parked, then caught both passes"],
+    title: tr('Read a new pad layout'), shortTitle: tr('Read a new pad'), eyebrow: tr('Independent challenge'),
+    brief: tr('Name the pattern on rows 2 and 3. Meet in parallel, pass the needle to Left and park Right. Then sew both routes with Left driving and Right catching.'),
+    objectives: [tr('Target pattern identified'), tr('Clipped stitches match the target'), tr('Parallel approach and right-to-left exchange'), tr('Right parked, then caught both passes')],
     setup: { holder: "right" },
     targetPaths: shiftedCross,
-    quiz: { prompt: "Which pattern does the target show?", options: patternCatalog.map(({ id, title }) => ({ id, label: title })) },
+    quiz: { prompt: tr('Which pattern does the target show?'), options: patternCatalog.map(({ id, title }) => ({ id, label: title })) },
     hints: [
-      "Start with one target strand. Read its entry and exit before following the other.",
-      "Right holds the needle at first. Move both arms to handoff together, transfer to Left, then send Right home.",
-      "Drive from A2 to B3. Have Right catch and draw, then finish. Repeat with A3 and B2.",
+      tr('Start with one target strand. Read its entry and exit before following the other.'),
+      tr('Right holds the needle at first. Move both arms to handoff together, transfer to Left, then send Right home.'),
+      tr('Drive from A2 to B3. Have Right catch and draw, then finish. Repeat with A3 and B2.'),
     ],
     starter: "# Identify the pattern, then program the arms.\n",
     check(state, answer) {

@@ -3,6 +3,10 @@
 .sim-viewport canvas:focus-visible { outline:3px solid #ffcb75; outline-offset:-4px }
 .stage-bottom { container:camera / inline-size; z-index:2; align-items:center }
 .stage-top { z-index:2 }
+/* Allow longer instructions to wrap before they displace any camera buttons. */
+.stage .orbit-note { min-width:0; white-space:normal; text-wrap:balance }
+.stage .orbit-note svg { flex:none }
+.stage .orbit-note span { min-width:0; overflow-wrap:anywhere }
 .stage-message { z-index:3 }
 .stage .camera-tools {
   margin-left:auto; border-radius:10px; padding:4px; gap:3px; flex:none;
@@ -53,6 +57,11 @@
 @media (max-width:680px) {
   .stage .stage-bottom { inset:auto 0 0; padding:3px 8px; height:46px; background:#132f41 }
   .stage .sim-viewport { bottom:46px }
+  /* On phones the camera buttons share the row with the editor shortcut. */
+  .stage:not(.is-expanded) .orbit-note,
+  .stage:not(.is-expanded) .camera-tools button span { display:none }
+  .stage:not(.is-expanded) .camera-tools button:is(:hover,:focus-visible)::after { display:block }
+  .stage:not(.is-expanded) .camera-tools button:nth-last-child(-n + 3)::after { right:0 }
   .stage:not(.is-expanded) .jump-controls {
     display:flex; align-items:center; justify-content:center; gap:5px; pointer-events:auto;
     color:#e0faf3; background:#215064; border:1px solid #56838e; border-radius:7px;
@@ -63,6 +72,9 @@
   #app .stage .camera-tools button { min-width:38px; height:38px }
   #app .stage .skill-readout:not(:empty) { padding:0; border:0; background:none }
   .stage .camera-tools button:is(:hover,:focus-visible)::after { bottom:calc(100% + 5px) }
+  @media (hover:none) {
+    .stage:not(.is-expanded) .camera-tools button:hover:not(:focus-visible)::after { display:none }
+  }
   .stage:not(.is-expanded) canvas[data-interactive] { touch-action:pan-y }
 }
 @media (max-width:355px) {

@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -68,7 +69,7 @@ export class WorkbenchView {
     const canvas = this.renderer.domElement;
     canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:none';
     canvas.setAttribute('role', 'img');
-    canvas.setAttribute('aria-label', 'Live SO-101 robot arm on the simulation workbench');
+    canvas.setAttribute('aria-label', tr('Live SO-101 robot arm on the simulation workbench'));
     this.host.appendChild(canvas);
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color('#173033');
@@ -237,7 +238,7 @@ export class WorkbenchView {
     for(const {object} of this.links)object.visible=!medical;
     if(mars && !this.rover) {
       this.rover=makeMarsRover(()=>this.invalidate());
-      this.rover.ready.catch(error=>{console.error('Rover CAD could not load',error);});
+      this.rover.ready.catch(error=>{console.error(tr('Rover CAD could not load'),error);});
       this.surface=makeMarsSurface();this.horizon=new MarsHorizon();
       this.horizon.onLoad=()=>{this.renderer.invalidateBench?.();this.invalidate();};
       this.horizon.photoConfig={horizontalDegrees:132,horizon:.20};

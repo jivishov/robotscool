@@ -1,3 +1,4 @@
+import { tr } from '../../i18n/index.js';
 import * as T from 'three';
 
 // The compact MJCF mesh library is shared by the pad, factory and field tools.
@@ -5,7 +6,7 @@ import * as T from 'three';
 export async function loadSO101() {
   const base = import.meta.env.BASE_URL + 'sim/suturing/';
   const responses = await Promise.all(['arm.json', 'arm.bin'].map(file => fetch(base + file)));
-  if (!responses.every(r => r.ok)) throw new Error('SO-101 model could not be loaded.');
+  if (!responses.every(r => r.ok)) throw new Error(tr('SO-101 model could not be loaded.'));
   return unpackLibrary(await responses[0].json(), await responses[1].arrayBuffer());
 }
 

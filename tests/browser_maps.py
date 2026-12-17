@@ -15,6 +15,10 @@ from playwright.sync_api import expect, sync_playwright
 
 SERIES = {'skills': 'Python Skills', 'field': 'Field Crew', 'mars': 'Mars Relay',
           'medical': 'Bayou Shift', 'suturing': 'Suturing Lab','reef':'Reef Rescue'}
+AZ_SERIES = {
+    'skills': 'Python dərsləri', 'field': 'Sahə qrupu', 'mars': 'Mars estafeti',
+    'medical': 'Bayu növbəsi', 'suturing': 'Tikiş laboratoriyası', 'reef': 'Rifi xilas et',
+}
 LAPTOPS = [(1902,877), (1440,770), (1366,650), (1280,650), (1366,600)]
 MISSIONS = {
     'reef': 'reef-power reef-plume reef-net reef-light reef-filter reef-sort reef-sound reef-return'.split(),
@@ -60,7 +64,7 @@ MEASURE = r"""() => {
  const mapText=[...maps.querySelectorAll('h2,p,strong,small,.map-status')].filter(visible).filter(e=>e.textContent.trim());
  const overlayText=mapText.filter(e=>{const range=document.createRange();range.selectNodeContents(e);
   return [...range.getClientRects()].some(intersects)}).map(title);
- return {width:innerWidth,height:innerHeight,dpr:devicePixelRatio,scale:visualViewport.scale,
+ return {language:doc.lang,width:innerWidth,height:innerHeight,dpr:devicePixelRatio,scale:visualViewport.scale,
   overflowX:Math.max(0,doc.scrollWidth-innerWidth),overflowY:Math.max(0,doc.scrollHeight-innerHeight),nested,
   heading:head.innerText,headingBox:info(head),grid:box(grid),columns:getComputedStyle(grid).gridTemplateColumns,
   progress:progress.textContent,progressOverlap:visible(progress)&&(
@@ -167,7 +171,8 @@ def capture(page, course, variant, overlay, output, save_image, state):
         assert len(set(row['iconHashes'])) == mission_count
         assert len(cards) == mission_count and all(card['name'] for card in cards)
         if course == 'skills':
-            assert [card['mode'] for card in cards] == ['Blocks + Python'] * 6 + ['Python'] * 4
+            blocks = 'Bloklar' if row['language'] == 'az' else 'Blocks'
+            assert [card['mode'] for card in cards] == [blocks + ' + Python'] * 6 + ['Python'] * 4
         else:
             assert not any(card.get('mode') for card in cards)
         done = {'fresh': 0, 'frontier': mission_count - 1, 'finished': mission_count}[state]
@@ -210,7 +215,7 @@ def capture(page, course, variant, overlay, output, save_image, state):
             page.locator('[data-qa-owner-overlay]').evaluate('e => e.remove()')
 
 
-def inspect(context, url, variants, rows, output, state='fresh'):
+def inspect(context, url, variants, rows, output, state='fresh', lang='en'):
     if state != 'fresh':
         # Earlier credit makes the final tile accessible through the normal map.
         seed = {}
@@ -225,7 +230,7 @@ def inspect(context, url, variants, rows, output, state='fresh'):
         )
 
     page = context.new_page()
-    page.goto(url.rstrip('/') + '/?series=skills#map', wait_until='domcontentloaded')
+    page.goto(url.rstrip('/') + '/?series=skills&lang=' + lang + '#map', wait_until='domcontentloaded')
     map_ready(page)
     for variant, size, save_image in variants:
         if size:
@@ -304,9 +309,10 @@ def check_results(rows, baseline):
         ):
             problems.append(f'{tag}, overflow or obstruction')
         if not baseline and row['state'] == 'fresh':
-            if row['heading'] != SERIES[row['course']]:
+            az = row['language'] == 'az'
+            if row['heading'] != (AZ_SERIES if az else SERIES)[row['course']]:
                 problems.append(f'{tag}, missing course title')
-            if not any('Start mission' in button['name'] for button in row['primary']):
+            if not any(('Başla' if az else 'Start mission') in button['name'] for button in row['primary']):
                 problems.append(f'{tag}, missing start action')
     conditions = {(row['variant'], row['state']) for row in rows}
     for variant, state in conditions:
@@ -323,6 +329,7 @@ def main():
     parser.add_argument('--url', default='http://127.0.0.1:3000/')
     parser.add_argument('--browser', default=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium'))
     parser.add_argument('--out', type=Path, default=Path('/tmp/robotscool-map-checks'))
+    parser.add_argument('--lang', choices=('az', 'en'), default='en')
     parser.add_argument('--baseline', action='store_true',
                         help='Record pre-fix geometry without enforcing uniformity')
     args = parser.parse_args()
@@ -334,13 +341,13 @@ def main():
             laptops = [(f'laptop-{w}x{h}', (w, h), True) for w, h in LAPTOPS]
             narrow = [(f'reflow-{w}x{h}', (w, h), True) for w, h in REFLOW]
             with browser.new_context(reduced_motion='reduce') as context:
-                inspect(context, args.url, laptops + narrow, rows, args.out)
+                inspect(context, args.url, laptops + narrow, rows, args.out, lang=args.lang)
             for state in ['frontier', 'finished']:
                 with browser.new_context(reduced_motion='reduce') as context:
                     variants = [(tag, size, size == (1366, 600)) for tag, size, _ in laptops]
                     if state == 'finished':
                         variants.append(('reflow-390x844', (390, 844), True))
-                    inspect(context, args.url, variants, rows, args.out, state)
+                    inspect(context, args.url, variants, rows, args.out, state, lang=args.lang)
 
         # Native page zoom at a fixed window size. Pinch zoom remains at 1.
         for zoom in [1.5, 2.0]:
@@ -353,11 +360,12 @@ def main():
                     temporary, no_viewport=True, executable_path=args.browser, reduced_motion='reduce',
                     args=['--disable-webgl', '--window-size=1902,964'],
                 ) as context:
-                    inspect(context, args.url, [(f'zoom-{int(zoom * 100)}', None, True)], rows, args.out)
+                    inspect(context, args.url, [(f'zoom-{int(zoom * 100)}', None, True)], rows, args.out, lang=args.lang)
                     assert math.isclose(rows[-1]['dpr'], zoom, abs_tol=.01)
                     assert rows[-1]['scale'] == 1
 
     (args.out / 'maps.json').write_text(json.dumps(rows, indent=2) + '\n')
+    assert all(row['language'] == args.lang for row in rows)
     check_results(rows, args.baseline)
 
 

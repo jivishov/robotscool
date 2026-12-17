@@ -37,8 +37,15 @@ def switch_robot(page, model, remember=False):
     check_model(page,model)
 
 
+def expect_live(page):
+    # Pass --url '…/?lang=az' to replay the entire matrix in Azerbaijani.
+    az = page.locator('html').get_attribute('lang') == 'az'
+    expect(page.locator('[data-sim-status]')).to_have_text(
+        'Canlı simulyasiya' if az else 'Live simulation', timeout=90000)
+
+
 def check_model(page, model):
-    expect(page.locator('[data-sim-status]')).to_have_text('Live simulation', timeout=90000)
+    expect_live(page)
     canvas = page.locator('[data-viewport] canvas')
     expect(canvas).to_have_count(1)
     expect(canvas).to_have_attribute('data-robot', model)
@@ -85,7 +92,7 @@ def inspect_robots(page:Page, screenshots:Path):
             if not page.locator('[data-map]').is_visible():
                 action(page,'map').click()
             page.locator(f'[data-mission-index="{i}"]').press('Enter')
-            expect(page.locator('[data-sim-status]')).to_have_text('Live simulation',timeout=90000)
+            expect_live(page)
             advanced='-openarm-' in mission or series=='reef'
             paired=advanced or series in ['medical','suturing']
             current=page.locator('#app').get_attribute('data-robot')

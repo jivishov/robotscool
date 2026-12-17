@@ -1,3 +1,4 @@
+import { tr } from '../../i18n/index.js';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -46,7 +47,7 @@ export async function createSkillsView(surface, robot='openarm') {
   const canvas=document.createElement('canvas');
   canvas.setAttribute('role','img');
   canvas.dataset.robot=robot;
-  canvas.setAttribute('aria-label',(so ? 'SO-101' : 'OpenArm 2.0') + ' at the warehouse practice bench');
+  canvas.setAttribute('aria-label',tr('{robot} at the warehouse practice bench', {robot: so ? 'SO-101' : 'OpenArm 2.0'}));
   canvas.style.cssText='display:block;width:100%;height:100%;';
   canvas.dataset.workcell='skills';
   canvas.dataset.model='cad';

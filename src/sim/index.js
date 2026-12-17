@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { createGuidedWorkbench } from './guided.js';
 import { loadEngine } from './engine.js';
 import { createWorkbenchView } from './viewport.js';
@@ -33,7 +34,7 @@ export async function createSimulation(container, onProgress, onReadings) {
     if (pending) {
       const p = pending;
       pending = null;
-      p.reject(new DOMException('Movement reset.', 'AbortError'));
+      p.reject(new DOMException(tr('Movement reset.'), 'AbortError'));
     }
   }
   function animate(now) {
@@ -66,10 +67,10 @@ export async function createSimulation(container, onProgress, onReadings) {
     frameId = work > 0 ? requestAnimationFrame(animate) : null;
   }
   function requireDynamics() {
-    if (workcell) throw new Error('Use the commands for this workcell.');
+    if (workcell) throw new Error(tr('Use the commands for this workcell.'));
   }
   function requireWorkcell() {
-    if (!workcell) throw new Error('Open a two-arm workcell first.');
+    if (!workcell) throw new Error(tr('Open a two-arm workcell first.'));
     return workcell;
   }
   function setJoint(name, value) {

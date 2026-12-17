@@ -1,3 +1,4 @@
+import { tr } from '../../i18n/index.js';
 import { createEngine } from './engine.js';
 import { createScene } from './scene.js';
 
@@ -49,12 +50,12 @@ export function createSuturingWorkbench(container, onReadings, robot) {
     setSpeed: controller.setSpeed,
     async run(source) {
       if (controller.state.status === 'running') {
-        throw new Error('Stop the running program before starting another.');
+        throw new Error(tr('Stop the running program before starting another.'));
       }
       const started = generation;
       await controller.run(source);
       if (started !== generation || disposed) {
-        throw new DOMException('The practice pad was reset.', 'AbortError');
+        throw new DOMException(tr('The practice pad was reset.'), 'AbortError');
       }
       return state();
     },

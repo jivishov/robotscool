@@ -1,3 +1,4 @@
+import { locale, tr } from '../i18n/index.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { makeStationInstrument } from './science-sites.js';
@@ -84,7 +85,7 @@ function placard(label) {
   ctx.fillStyle='#e7d6b0';ctx.fillRect(0,0,c.width,c.height);
   ctx.fillStyle='#303b40';ctx.fillRect(9,9,494,124);
   ctx.fillStyle='#f7d67b';ctx.fillRect(20,23,16,90);ctx.fillStyle='#fff4d9';
-  ctx.font='bold 43px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label.toUpperCase(),265,75,430);
+  ctx.font='bold 43px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label.toLocaleUpperCase(locale),265,75,430);
   const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;
   return new THREE.MeshBasicMaterial({map});
 }
@@ -100,7 +101,7 @@ function station() {
   mesh(post,new THREE.CylinderGeometry(.008,.011,.185,10).rotateX(Math.PI/2),pale,0,0,.10);
   for(const z of [.06,.115,.143]) mesh(post,new THREE.CylinderGeometry(.010,.010,.014,12).rotateX(Math.PI/2),amber,0,0,z);
   const plate=mesh(post,new THREE.BoxGeometry(.145,.009,.048),steel,0,-.014,.151);
-  const face=mesh(post,new THREE.PlaneGeometry(.14,.044),placard('WHISPER DISH'),0,-.019,.151);
+  const face=mesh(post,new THREE.PlaneGeometry(.14,.044),placard(tr('WHISPER DISH')),0,-.019,.151);
   face.rotation.x=Math.PI/2;
   const sphere=mesh(post,new THREE.SphereGeometry(.011,12,8),amber,0,0,.207);
   let instrument;
@@ -108,7 +109,7 @@ function station() {
     group.position.set(target.x,target.y,0);
     rotor.rotation.z=THREE.MathUtils.degToRad(target.heading||0);
     post.position.set(chapter>=6?.408:.125,chapter>=6?.245:.205,0);
-    face.material.map.dispose();face.material.dispose();face.material=placard(target.name || 'Ember Station');
+    face.material.map.dispose();face.material.dispose();face.material=placard(target.name || tr('Ember Station'));
     plate.receiveShadow=sphere.receiveShadow=true;
     if(instrument){rotor.remove(instrument);instrument.traverse(n=>n.geometry?.dispose());}
     instrument=makeStationInstrument(chapter);instrument.position.set(.141,.285,0);rotor.add(instrument);
@@ -132,7 +133,7 @@ export function makeMarsSurface() {
   let existingKey='';
   function configure(route,chapter){
     const start=route?.start || {x:0,y:0,heading:0};
-    const target=route?.target || {x:.45,y:0,heading:0,name:'Whisper Dish'};
+    const target=route?.target || {x:.45,y:0,heading:0,name:tr('Whisper Dish')};
     mark.set(target,chapter);
     const key=[start.x,start.y,target.x,target.y,chapter].join(':');
     if(key===existingKey)return;existingKey=key;

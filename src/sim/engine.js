@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import loadMujoco from '@mujoco/mujoco';
 import wasmUrl from '@mujoco/mujoco/mujoco.wasm?url';
 import { objectNames } from './object-names.js';
@@ -13,7 +14,7 @@ const FILES = ['classroom.xml', 'so101_lab_arm.xml', 'mars-rover.xml', 'medical-
 
 async function fetchFile(name) {
   const response = await fetch(`${import.meta.env.BASE_URL}sim/${name}`);
-  if (!response.ok) throw new Error(`The workbench could not load ${name}.`);
+  if (!response.ok) throw new Error(tr('The workbench could not load {name}.', {name}));
   return new Uint8Array(await response.arrayBuffer());
 }
 
@@ -37,7 +38,7 @@ export async function loadEngine(onProgress) {
       mj.FS.writeFile(`/robot/assets/${name}`, await fetchFile(`assets/${name}`));
     })
   );
-  onProgress?.('Preparing the arm…');
+  onProgress?.(tr('Preparing the arm…'));
   function compile(filename, mobile) {
     const model = mj.MjModel.mj_loadXML('/robot/' + filename);
     return new ClassroomEngine(mj, model, new mj.MjData(model), mobile);
@@ -125,7 +126,7 @@ class ClassroomEngine {
       return;
     }
     if (!isDocked(this.drive.state()))
-      throw new Error('Drive to the science stop, line up and park before using the arm.');
+      throw new Error(tr('Drive to the science stop, line up and park before using the arm.'));
     // Only the arm and science setup restart. Preserve the integrated chassis pose,
     // velocity, wheel phases, brake reference and accumulated route distance.
     this.resetPayload(false);
@@ -170,7 +171,7 @@ class ClassroomEngine {
   }
 
   startRover(action, value) {
-    if (!this.drive) throw new Error('The rover is part of Mars Relay.');
+    if (!this.drive) throw new Error(tr('The rover is part of Mars Relay.'));
     const holding = this.cargoMode && this.readCargo().held;
     const steps = this.drive.start(action, value);
     const shoulder = this.jointIds.shoulder.actuator;
@@ -191,13 +192,13 @@ class ClassroomEngine {
 
   setJoint(name, value) {
     if (this.drive && !isDocked(this.drive.state()))
-      throw new Error('Line up at the science stop and park the rover before using the arm.');
+      throw new Error(tr('Line up at the science stop and park the rover before using the arm.'));
     const entry = this.jointIds[name];
     if (!entry || !Number.isFinite(value))
-      throw new Error('Choose a joint and a number of degrees.');
+      throw new Error(tr('Choose a joint and a number of degrees.'));
     const { min, max } = entry.definition;
     if (value < min || value > max)
-      throw new RangeError(`Keep ${name} between ${min}° and ${max}°.`);
+      throw new RangeError(tr('Keep {name} between {min}° and {max}°.', {name, min, max}));
     this.data.ctrl[entry.actuator] = value * DEG;
   }
 
@@ -309,7 +310,7 @@ class Worlds {
   }
   startMedicalBeat(actions) {
     if (!this.medical || this.current !== this.medical)
-      throw new Error('Choose the two-arm workbench.');
+      throw new Error(tr('Choose the two-arm workbench.'));
     return this.current.startBeat(actions);
   }
   get stoppedOnImpact() {

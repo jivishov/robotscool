@@ -8,8 +8,12 @@ from browser_maps import MISSIONS
 
 
 SIZES = [
-    (768, 1024), (820, 1180), (1024, 1366), (1024, 768), (1180, 820),
-    (1280, 720), (1366, 650), (1536, 864), (1920, 1080), (2560, 1440),
+    (744, 1133), (768, 1024), (820, 1180), (834, 1112), (1024, 1366),
+    (1024, 700), (1024, 768), (1112, 834), (1180, 820),
+    # Include laptop viewports with browser controls and display scaling.
+    (1280, 650), (1280, 720), (1366, 600), (1366, 650), (1440, 770),
+    (1536, 754), (1536, 864), (1728, 1000), (1920, 975), (1920, 1080),
+    (2560, 1350), (2560, 1440),
 ]
 
 MEASURE = """() => {
@@ -62,12 +66,13 @@ def exercise(page, output):
         }
     }""", MISSIONS)
     page.goto(page.url.split('?')[0].split('#')[0] + '?series=skills#map')
+    az = page.locator('html').get_attribute('lang') == 'az'
     results, issues = [], []
     for series, missions in MISSIONS.items():
         page.locator(f'[data-map-series] [data-series-choice="{series}"]').click()
         for i, mission in enumerate(missions):
             page.locator(f'[data-mission-index="{i}"]').press('Enter')
-            expect(page.locator('[data-sim-status]')).to_have_text('Live simulation', timeout=90000)
+            expect(page.locator('[data-sim-status]')).to_have_text('Canlı simulyasiya' if az else 'Live simulation', timeout=90000)
             page.evaluate('document.fonts.ready')
             if series == 'skills' and i < 6:
                 expect(page.locator('[data-block-host] .blocklySvg').first).to_be_visible()

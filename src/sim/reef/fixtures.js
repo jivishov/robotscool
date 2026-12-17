@@ -1,3 +1,4 @@
+import { locale, tr } from '../../i18n/index.js';
 import * as T from 'three';
 import {
   mesh, group, box, cylinder, ring, hose, decal, shadow, material, grain,
@@ -20,7 +21,7 @@ function bolt(parent,x,y,z,r=2.8) {
   cylinder(parent,dark,r*.46,1,x,y+.8,z,6);
 }
 function print(parent,label,x,y,z,w,h=14,color='#152f41') {
-  decal(parent,label.toUpperCase(),w,h,color,'#ffffe8',x,y,z).rotation.x=-Math.PI/2;
+  decal(parent,tr(label).toLocaleUpperCase(locale),w,h,color,'#ffffe8',x,y,z).rotation.x=-Math.PI/2;
 }
 function pin(parent,x,y,z,mat=safety,large=false) {
   const lug=group(parent,x,y,z);
@@ -63,7 +64,7 @@ function base(root,m,chapter,elevated) {
     for (let x=30;x<103;x+=6) box(deck,graphite,2.5,6,2,sign*x,9,130);
   }
   box(deck,dark,158,3,18,0,18,116,1.5);
-  print(deck,'Beacon   /   R0'+chapter,0,19.6,116,113,14);
+  print(deck,tr('Beacon')+'   /   R0'+chapter,0,19.6,116,113,14);
   for (const x of [-71,71]) bolt(deck,x,20,116);
   // Cable trunk and pressure-resistant beacon. Geometric connectors give
   // the left hand a visible load path into the rack.

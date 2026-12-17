@@ -1,10 +1,11 @@
+import { tr } from '../i18n/index.js';
 import { BufferGeometry, BufferAttribute, Frustum, Matrix3, Matrix4, Vector3 } from 'three';
 
 // These are decimated copies of the compiled CAD meshes, in MuJoCo's local geom frames.
 // They affect display detail only. Both renderers use the same full model and physics data.
 export async function loadReducedMeshes(count) {
   const response = await fetch(`${import.meta.env.BASE_URL}sim/lod.bin`);
-  if (!response.ok) throw new Error('The reduced-detail arm meshes could not be loaded.');
+  if (!response.ok) throw new Error(tr('The reduced-detail arm meshes could not be loaded.'));
   const bytes = await response.arrayBuffer();
   const header = new DataView(bytes);
   let offset = 0;
@@ -24,7 +25,7 @@ export async function loadReducedMeshes(count) {
     mesh.userData.compiledCAD = true;
     meshes.push(mesh);
   }
-  if (offset !== bytes.byteLength) throw new Error('The reduced mesh data did not match the arm.');
+  if (offset !== bytes.byteLength) throw new Error(tr('The reduced mesh data did not match the arm.'));
   return meshes;
 }
 
@@ -40,7 +41,7 @@ export class SoftwareRenderer {
     this.domElement = canvas;
     canvas.dataset.renderer = 'canvas2d';
     this.ctx = canvas.getContext('2d', { alpha: false });
-    if (!this.ctx) throw new Error('Canvas 2D is unavailable.');
+    if (!this.ctx) throw new Error(tr('Canvas 2D is unavailable.'));
     this.cameraMatrix = new Matrix4();
     this.frustum = new Frustum();
     this.eye = new Vector3();

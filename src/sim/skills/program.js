@@ -1,3 +1,4 @@
+import { tr } from '../../i18n/index.js';
 import { SKILLS_HOME, SKILLS_START } from '../../learning/skills.js';
 
 export function startSkills(scene) {
@@ -46,7 +47,7 @@ export function finishCommand(state, command) {
       Object.assign(pose, SKILLS_HOME);
       break;
     case 'wait': break;
-    default: throw new Error('Unknown OpenArm command.');
+    default: throw new Error(tr('Unknown OpenArm command.'));
   }
   const event = {...command, pose, cargo};
   return {...state, pose, cargo, trace: [...state.trace, event]};

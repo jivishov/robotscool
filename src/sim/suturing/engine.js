@@ -1,7 +1,10 @@
+import { locale, tr } from '../../i18n/index.js';
 import { compileSuturingProgram as compileProgram, ProgramError } from "../../learning/suturing-python.js";
 import { CHORD, SWEEP, RADIUS, neutralRotation, guidedRoute, placeShuttle, topBridge } from "./shuttle.js";
 import { solveArm, shuttleWristRoll, NEUTRAL_ROLL } from "./arm-model.js";
 import { PAD, SITES } from "./sites.js";
+
+const sideName = side => (side === 'left' ? tr('Left') : tr('Right')).toLocaleLowerCase(locale);
 
 export { PAD, SITES };
 export const POSES = Object.freeze(
@@ -38,7 +41,7 @@ function fail(text, line) {
   throw new ProgramError(text, line);
 }
 function armName(value, line) {
-  if (!SIDES.includes(value)) fail('Choose the "left" or "right" arm.', line);
+  if (!SIDES.includes(value)) fail(tr('Choose the "left" or "right" arm.'), line);
   return value;
 }
 
@@ -82,7 +85,7 @@ function initialState({ holder = "left" } = {}) {
     status: "idle",
     error: "",
     line: null,
-    phase: "At home",
+    phase: tr('At home'),
     tick: 0,
   };
 }
@@ -135,9 +138,9 @@ function links(points) {
 // The two lower boxes are the visible mounting tray. Bounds are intentionally
 // conservative at rounded corners. A 0.05 mm tolerance permits tip contact.
 const fixtures = [
-  { name: "Pad", w: PAD.halfWidth, d: PAD.halfDepth, h: PAD.height },
-  { name: "Tray", w: 0.077, d: 0.092, h: 0.0093 },
-  { name: "Tray", w: 0.085, d: 0.099, h: 0.0058 },
+  { name: tr('Pad'), w: PAD.halfWidth, d: PAD.halfDepth, h: PAD.height },
+  { name: tr('Tray'), w: 0.077, d: 0.092, h: 0.0093 },
+  { name: tr('Tray'), w: 0.085, d: 0.099, h: 0.0058 },
 ];
 
 function segmentEntersBox(a, b, min, max) {
@@ -170,14 +173,14 @@ function guardFixture(side, segments, line) {
   ];
   for (const [a, b, r] of shaped) {
     if (Math.min(a[2], b[2]) < r - 0.00005)
-      fail(`Table obstruction under the ${side} arm.`, line);
+      fail(tr('Table obstruction under the {side} arm.', {side: sideName(side)}), line);
     for (const { name, w, d, h } of fixtures) {
       if (Math.min(a[2], b[2]) >= h + r - 0.00005) continue;
       const min = [-w - r, -d - r, -r];
       const max = [w + r, d + r, h + r - 0.00005];
       if (segmentEntersBox(a, b, min, max)) {
         fail(
-          `${name} obstruction. Lift the ${side} tool to clear the fixture.`,
+          tr('{name} obstruction. Lift the {side} tool to clear the fixture.', {name, side: sideName(side)}),
           line,
         );
       }
@@ -188,7 +191,7 @@ function guardFixture(side, segments, line) {
 function guardBounds(side, [x, y, z], line) {
   if (Math.abs(x) > 0.19 || y < -0.13 || y > 0.12 || z > 0.22 || z < 0.002) {
     fail(
-      `Workspace limit on the ${side} arm. Return the target to the work area.`,
+      tr('Workspace limit on the {side} arm. Return the target to the work area.', {side: sideName(side)}),
       line,
     );
   }
@@ -206,14 +209,14 @@ function guardPose(positions, line, pitches = {}) {
       z < PAD.height - 0.00005
     ) {
       fail(
-        "Pad obstruction. The tool cannot pass below the pad surface.",
+        tr('Pad obstruction. The tool cannot pass below the pad surface.'),
         line,
       );
     }
     const pose = solveArm(side, point, pitches[side]);
     if (!Number.isFinite(pose.error) || pose.error > 0.002) {
       fail(
-        `Workspace limit on the ${side} arm. This pose exceeds the arm's reach or joint limits.`,
+        tr('Workspace limit on the {side} arm. This pose exceeds the arm\'s reach or joint limits.', {side: sideName(side)}),
         line,
       );
     }
@@ -224,7 +227,7 @@ function guardPose(positions, line, pitches = {}) {
     for (const [c, d, radiusB] of limbs.right) {
       if (segmentDistance(a, b, c, d) < radiusA + radiusB) {
         fail(
-          "Arm collision. The arms need more clearance along this path. Park one arm or separate their targets.",
+          tr('Arm collision. The arms need more clearance along this path. Park one arm or separate their targets.'),
           line,
         );
       }
@@ -426,7 +429,7 @@ export function createEngine({
           [p[0], clamp(p[1] + offset, -0.12, 0.11), p[2] + lift])));
       candidates.sort((a,b) => distance(start,a)+distance(a,target)-distance(start,b)-distance(b,target));
       const waypoint = candidates.find(p => clear(start, p) && clear(p, target));
-      if (!waypoint) fail("The receiving path is obstructed. Start the pass from the other bank, or exchange the shuttle and retry.", line);
+      if (!waypoint) fail(tr('The receiving path is obstructed. Start the pass from the other bank, or exchange the shuttle and retry.'), line);
       await travel({ [side]: waypoint }, run, line, false);
     }
     await travel({ [side]: target }, run, line, false);
@@ -443,7 +446,7 @@ export function createEngine({
         )
       ) {
         fail(
-          "move_to needs three numeric coordinates in millimetres.",
+          tr('move_to needs three numeric coordinates in millimetres.'),
           action.line,
         );
       }
@@ -453,12 +456,12 @@ export function createEngine({
     }
     if (target === "catch") {
       if (state.passage?.stage !== "emerged" || side !== state.passage.receiver)
-        fail("The receiving arm can align at catch after the shuttle tip emerges.", action.line);
+        fail(tr('The receiving arm can align at catch after the shuttle tip emerges.'), action.line);
       return [side, state.shuttle.tip];
     }
     if (typeof target !== "string" || !Object.hasOwn(POSES[side], target)) {
       fail(
-        "Choose home, ready, handoff, or a marked site from A1 to B3.",
+        tr('Choose home, ready, handoff, or a marked site from A1 to B3.'),
         action.line,
       );
     }
@@ -468,7 +471,7 @@ export function createEngine({
   function checkHolder(side, line) {
     if (state.holder !== side || state.arms[side].jaw !== "closed") {
       fail(
-        `The ${side} arm needs to hold the carrier. It is in the ${state.holder} gripper.`,
+        tr('The {side} arm needs to hold the carrier. It is in the {holder} gripper.', {side: sideName(side), holder: sideName(state.holder)}),
         line,
       );
     }
@@ -479,11 +482,11 @@ export function createEngine({
     const site = namedHover(side, line);
     const strand = openStrand();
     if (strand?.sites.at(-1) === site)
-      fail(`The current strand already ends at ${site}. Move to a different site.`, line);
+      fail(tr('The current strand already ends at {site}. Move to a different site.', {site}), line);
     // Older drafts addressed the original wider targets by coordinates.
     // A saved coordinate still registers its named port, with a visible approach.
     await travel({ [side]: POSES[side][site] }, run, line, false);
-    state.phase = `Touching ${site}`;
+    state.phase = tr('Touching {site}', {site});
     await travel({ [side]: SITES[site] }, run, line, false);
     ensureActive(run);
     const current = strand ?? newStrand();
@@ -497,17 +500,17 @@ export function createEngine({
     });
     publish();
     ensureActive(run);
-    state.phase = `Lifting from ${site}`;
+    state.phase = tr('Lifting from {site}', {site});
     await travel({ [side]: POSES[side][site] }, run, line, false);
   }
 
   async function transfer(from, to, run, line) {
-    if (from === to) fail("Transfer needs a different receiving arm.", line);
+    if (from === to) fail(tr('Transfer needs a different receiving arm.'), line);
     checkHolder(from, line);
     if (state.arms[to].jaw !== "open")
-      fail("The receiver needs an open gripper.", line);
+      fail(tr('The receiver needs an open gripper.'), line);
     if (SIDES.every(side => atLegacyHandoff(side, state.arms[side].position))) {
-      state.phase = "Spacing the jaws for the curved shuttle";
+      state.phase = tr('Spacing the jaws for the curved shuttle');
       await travel({ left: POSES.left.handoff, right: POSES.right.handoff }, run, line, false);
     }
     const aligned = SIDES.every(
@@ -519,7 +522,7 @@ export function createEngine({
       distance(state.arms.left.position, state.arms.right.position) > CHORD + 0.003
     ) {
       fail(
-        "Transfer blocked. Bring both tips to their handoff poses before exchanging the carrier.",
+        tr('Transfer blocked. Bring both tips to their handoff poses before exchanging the carrier.'),
         line,
       );
     }
@@ -537,7 +540,7 @@ export function createEngine({
       const oldHover = [Math.sign(x) * 0.034, Math.sign(y) * 0.052, PAD.hover];
       return distance(p, POSES[side][name]) < 0.002 || distance(p, oldHover) < 0.002;
     });
-    if (!site) fail("Move the carrier to a marked site before starting a passage.", line);
+    if (!site) fail(tr('Move the carrier to a marked site before starting a passage.'), line);
     return site;
   }
   function openStrand() {
@@ -554,11 +557,11 @@ export function createEngine({
     for (let i = 1; i < shuttle.points.length; i++) {
       const a = shuttle.points[i-1], b = shuttle.points[i];
       const z = Math.min(a[2], b[2]);
-      if (z < -0.00005) fail("Table obstruction. Lift the freely carried shuttle.", line);
+      if (z < -0.00005) fail(tr('Table obstruction. Lift the freely carried shuttle.'), line);
       for (const f of fixtures) {
         if (z >= f.h - 0.00005) continue;
         if (segmentEntersBox(a,b,[-f.w,-f.d,0], [f.w,f.d,f.h-0.00005]))
-          fail(`${f.name} obstruction. Lift the free shuttle. Only a guided pass can go below a port.`, line);
+          fail(tr('{name} obstruction. Lift the free shuttle. Only a guided pass can go below a port.', {name: f.name}), line);
       }
     }
   }
@@ -587,12 +590,12 @@ export function createEngine({
   async function exchangeGrip(from, to, end, run, line) {
     checkHolder(from, line);
     if (state.arms[to].jaw !== "open" || distance(state.arms[to].position, state.shuttle[end]) > 0.0012)
-      fail("The open receiving jaw must align with the exposed shuttle before catching it.", line);
-    state.phase = "Closing receiving gripper";
+      fail(tr('The open receiving jaw must align with the exposed shuttle before catching it.'), line);
+    state.phase = tr('Closing receiving gripper');
     await jaw(to, true, run);
     state.holder = to;
     positionShuttle(end);
-    state.phase = "Opening giving gripper";
+    state.phase = tr('Opening giving gripper');
     await jaw(from, false, run);
   }
 
@@ -622,7 +625,7 @@ export function createEngine({
       const crossing = lerp(previous, next, (PAD.height - previous[2]) / (next[2] - previous[2]));
       const site = crossedDown ? passage.fromSite : passage.toSite;
       if (distance(crossing, SITES[site]) > 0.0005)
-        fail("The shuttle missed the selected guide opening. Reset and realign.", line);
+        fail(tr('The shuttle missed the selected guide opening. Reset and realign.'), line);
       if (crossedDown) {
         passage.entry = crossing;
         passage.trace.push(crossing);
@@ -679,17 +682,17 @@ export function createEngine({
   }
   async function drive(side, destination, run, line) {
     checkHolder(side, line);
-    if (state.passage) fail("Catch and draw the current shuttle before starting another pass.", line);
+    if (state.passage) fail(tr('Catch and draw the current shuttle before starting another pass.'), line);
     const fromSite = namedHover(side, line);
     const toSite = destination ?? ((fromSite[0] === "A" ? "B" : "A") + fromSite[1]);
     if (typeof toSite !== "string" || !Object.hasOwn(SITES, toSite) || fromSite[0] === toSite[0])
-      fail("Choose an exit on the opposite bank of the practice seam.", line);
+      fail(tr('Choose an exit on the opposite bank of the practice seam.'), line);
     const pending = openStrand()?.pending;
-    if (pending && pending !== fromSite) fail(`Start the pending pass at ${pending}.`, line);
+    if (pending && pending !== fromSite) fail(tr('Start the pending pass at {site}.', {site: pending}), line);
     const receiver = side === "left" ? "right" : "left";
     catchHome = [...state.arms[receiver].position];
     route = guidedRoute(SITES[fromSite], SITES[toSite]);
-    state.phase = "Indexing shuttle grip";
+    state.phase = tr('Indexing shuttle grip');
     await indexEye(side, receiver, run, line);
     if (fromSite[1] === toSite[1] && (side === "left") !== (fromSite[0] === "A"))
       await tiltArms(side, receiver, -30, -90, run, line);
@@ -698,7 +701,7 @@ export function createEngine({
     const start = -route.halfAngle - 0.18;
     const end = route.halfAngle + 0.18;
     const begin = route.pose(start);
-    state.phase = `Aligning at ${fromSite}`;
+    state.phase = tr('Aligning at {site}', {site: fromSite});
     // Orient in clear air, then descend with the entire shuttle tangent to the guide.
     const high = [begin.eye[0], begin.eye[1], Math.max(0.118, begin.eye[2] + 0.012)];
     await travel({ [side]: high }, run, line, false);
@@ -707,20 +710,20 @@ export function createEngine({
     state.passage = { site: fromSite, fromSite, toSite, driver: side, receiver, stage: "driving",
       entry: null, exit: null, trace: [], minZ: PAD.height, captured: false, drawn: false,
       eyeBelow: false, eyeExit: null, threadTrace: [], link };
-    state.phase = `Driving ${fromSite} → ${toSite}`;
+    state.phase = tr('Driving {from} → {to}', {from: fromSite, to: toSite});
     await sweep(start, end, side, false, run, line);
     const p = state.passage;
     if (!p.entry || !p.exit || p.minZ > PAD.height - 0.001 || !p.trace.some(
       (v, i, arr) => i && v[0] * arr[i-1][0] <= 0 && v[2] < PAD.height - 0.001))
-      fail("The tip must enter, pass beneath the seam and emerge at the exit.", line);
+      fail(tr('The tip must enter, pass beneath the seam and emerge at the exit.'), line);
     p.stage = "emerged";
-    state.phase = `Tip exposed at ${toSite}`;
+    state.phase = tr('Tip exposed at {site}', {site: toSite});
   }
 
   async function catchShuttle(side, run, line) {
     const p = state.passage;
-    if (!p || p.stage !== "emerged") fail("Drive the shuttle through a guide before catching it.", line);
-    if (side !== p.receiver) fail(`The ${p.receiver} arm is the receiver for this pass.`, line);
+    if (!p || p.stage !== "emerged") fail(tr('Drive the shuttle through a guide before catching it.'), line);
+    if (side !== p.receiver) fail(tr('The {side} arm is the receiver for this pass.', {side: sideName(p.receiver)}), line);
     await exchangeGrip(p.driver, side, "tip", run, line);
     p.captured = true;
     p.stage = "captured";
@@ -730,18 +733,18 @@ export function createEngine({
   async function draw(side, run, line) {
     const p = state.passage;
     if (!p || p.stage !== "captured" || side !== p.receiver)
-      fail("Align and close the receiving jaw on the emerged shuttle before drawing it through.", line);
+      fail(tr('Align and close the receiving jaw on the emerged shuttle before drawing it through.'), line);
     const driver = p.driver;
     checkHolder(side, line);
     p.stage = "drawing";
-    state.phase = "Clearing the driving arm";
+    state.phase = tr('Clearing the driving arm');
     await assistedMove(driver, POSES[driver].home, run, line);
-    state.phase = `Drawing eye through ${p.toSite}`;
+    state.phase = tr('Drawing eye through {site}', {site: p.toSite});
     const start = route.halfAngle + 0.18;
     await sweep(start, start + SWEEP, side, true, run, line);
-    if (!p.eyeExit) fail("The threaded eye has not cleared the exit guide.", line);
+    if (!p.eyeExit) fail(tr('The threaded eye has not cleared the exit guide.'), line);
     p.stage = "returning";
-    state.phase = "Returning the shuttle";
+    state.phase = tr('Returning the shuttle');
     await travel({ [side]: POSES[side].handoff }, run, line, false);
     await turnTool(neutralRotation(driver), run, line);
     await travel({ [driver]: state.shuttle.eye }, run, line, false);
@@ -761,7 +764,7 @@ export function createEngine({
     s.passes.push({ ...p, stage: "drawn" });
     event("draw", { arm: side, site: p.toSite, position: p.eyeExit });
     event("anchor", { arm: driver, side: driver, site: p.toSite, strand: state.strands.length - 1 });
-    state.phase = `Pass drawn at ${p.toSite}`;
+    state.phase = tr('Pass drawn at {site}', {site: p.toSite});
     state.passage = null;
     route = null;
   }
@@ -770,7 +773,7 @@ export function createEngine({
     const site = namedHover(side, line), s = openStrand();
     if (!s?.pending) return stageEntry(side, run, line);
     if (s.pending === site)
-      fail(`The current strand already ends at ${site}. Move to a different site.`, line);
+      fail(tr('The current strand already ends at {site}. Move to a different site.', {site}), line);
     // Paired legacy anchors run the same physical traversal as the explicit commands.
     await travel({ [side]: POSES[side][s.pending] }, run, line, false);
     await drive(side, site, run, line);
@@ -781,7 +784,7 @@ export function createEngine({
   }
 
   async function laySurface(side, from, to, run, line) {
-    state.phase = "Laying the surface strand";
+    state.phase = tr('Laying the surface strand');
     await travel({[side]: from}, run, line, false);
     const measured = [[...state.shuttle.eye]];
     const capture = () => {
@@ -798,19 +801,19 @@ export function createEngine({
     const { kind, line } = action;
     state.line = line;
     if (state.passage?.stage === "interrupted")
-      fail("Reset the pad to clear the interrupted pass, then run your corrected program.", line);
+      fail(tr('Reset the pad to clear the interrupted pass, then run your corrected program.'), line);
     if (state.passage && !["catch_shuttle", "draw"].includes(kind)) {
       if (kind !== "move" && kind !== "move_to" || action.args[0] !== state.passage.receiver ||
           state.passage.stage !== "emerged")
-        fail("The shuttle is in the guide. Align the receiving arm at catch, catch the shuttle, then draw.", line);
+        fail(tr('The shuttle is in the guide. Align the receiving arm at catch, catch the shuttle, then draw.'), line);
     }
     if (kind === "parallel" || kind === "move" || kind === "move_to") {
       const moves = kind === "parallel" ? action.moves : [action];
       const targets = Object.fromEntries(moves.map(targetFor));
       state.phase =
         kind === "parallel"
-          ? "Moving both arms"
-          : `Moving ${moves[0].args[0]} arm`;
+          ? tr('Moving both arms')
+          : tr('Moving {side} arm', {side: sideName(moves[0].args[0])});
       if (kind === "move" && action.args[1] === "catch")
         await assistedMove(action.args[0], state.shuttle.tip, run, line);
       else await travel(targets, run, line);
@@ -827,7 +830,7 @@ export function createEngine({
     const strand = state.strands.at(-1);
     if (!strand || strand.finished || strand.sites.length < 2 || strand.pending || !strand.passes.length) {
       fail(
-        "Finish needs an open strand with at least two different anchored sites.",
+        tr('Finish needs an open strand with at least two different anchored sites.'),
         line,
       );
     }
@@ -837,7 +840,7 @@ export function createEngine({
     if (strand.passes.length === 1)
       strand.closure = await laySurface(side, pass.eyeExit, pass.entry, run, line);
     else await travel({ [side]: pass.eyeExit }, run, line, false);
-    state.phase = "Fastening the bench clip";
+    state.phase = tr('Fastening the bench clip');
     await animate(180, run, () => {});
     strand.clip = [...state.shuttle.eye];
     ensureActive(run);
@@ -883,7 +886,7 @@ export function createEngine({
           !(p.stage === "captured" && state.holder === p.receiver))
         p.stage = "interrupted";
       state.status = "stopped";
-      state.phase = "Motion stopped";
+      state.phase = tr('Motion stopped');
       event("stop");
       publish();
       return state;
@@ -904,7 +907,7 @@ export function createEngine({
         }
         if (run !== token) return state;
         state.status = "complete";
-        state.phase = "Program complete";
+        state.phase = tr('Program complete');
         event("complete");
       } catch (error) {
         if (error === interrupted || run !== token) return state;
@@ -912,7 +915,7 @@ export function createEngine({
         state.status = "blocked";
         state.error = error.message;
         state.line = error.line ?? state.line;
-        state.phase = "Program blocked";
+        state.phase = tr('Program blocked');
         event("blocked", { message: error.message });
       }
       publish();

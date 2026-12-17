@@ -1,3 +1,4 @@
+import { tr } from '../../i18n/index.js';
 import * as T from 'three';
 import { box, cylinder, decal, group, material, mesh, black, steel, white, rubber, hose } from '../openarm/model.js';
 import { crateSize } from './arm.js';
@@ -246,7 +247,7 @@ function elevator(parent, sign, r, level) {
   const label=group(lift);
   label.rotation.z=angle-rad(sign*20);
   box(label,paint,72,18,35,0,-20,height*.59,5);
-  decal(label,sign<0?'IN':'OUT',61,30,'#273848',ink,0,-29.1,height*.59).rotation.x=Math.PI/2;
+  decal(label,sign<0?tr('IN'):tr('OUT'),61,30,'#273848',ink,0,-29.1,height*.59).rotation.x=Math.PI/2;
   return lift;
 }
 

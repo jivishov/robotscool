@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js'
 import { ROBOTS, robotChoices, pairedTask, singleWithClamp } from '../robots.js'
 import { icon } from './icons.js'
 import './robots.css'
@@ -37,10 +38,10 @@ function badge(model) {
 }
 
 export const robotDialog = '<dialog class="robot-dialog" aria-labelledby="robot-heading">' +
-  '<div class="series-dialog-head"><h2 id="robot-heading">Choose your robot</h2><button type="button" class="icon-button" data-close-robot aria-label="Close robot choices">' + icon('close', 18) + '</button></div>' +
+  `<div class="series-dialog-head"><h2 id="robot-heading">${tr('Choose your robot')}</h2><button type="button" class="icon-button" data-close-robot aria-label="${tr('Close robot choices')}">` + icon('close', 18) + '</button></div>' +
   '<div class="robot-content"><p data-robot-brief></p><div data-robot-choices></div>' +
-  '<label><input type="checkbox" data-robot-default> Use this choice for new missions in this series</label>' +
-  '<p class="robot-note">Switching restarts this attempt. Your code, blocks and completed missions stay saved.</p></div></dialog>'
+  `<label><input type="checkbox" data-robot-default> ${tr('Use this choice for new missions in this series')}</label>` +
+  `<p class="robot-note">${tr('Switching restarts this attempt. Your code, blocks and completed missions stay saved.')}</p></div></dialog>`
 
 export function mountRobotChoice(root, onRobot) {
   const q = s => root.querySelector(s)
@@ -73,28 +74,28 @@ export function mountRobotChoice(root, onRobot) {
     root.toggleAttribute('data-clamp', clamp)
     const label = ROBOTS[robot].label
     q('[data-model-name]').textContent = label
-    launch.title = 'Choose your robot'
-    launch.setAttribute('aria-label', 'Choose your robot, current robot ' + ROBOTS[robot].name)
+    launch.title = tr('Choose your robot')
+    launch.setAttribute('aria-label', tr('Choose your robot, current robot {robot}', {robot:ROBOTS[robot].name}))
     q('[data-robot-brief]').textContent = paired
-      ? 'This task needs two grips. With one arm, control a powered rail clamp with Left and your robot with Right.'
-      : 'Try the same program on either arm. Both use the classroom angles in your command guide.'
+      ? tr('This task needs two grips. With one arm, control a powered rail clamp with Left and your robot with Right.')
+      : tr('Try the same program on either arm. Both use the classroom angles in your command guide.')
     q('[data-robot-choices]').innerHTML = choices.map(id => {
       const entry = ROBOTS[id]
       return '<button type="button" data-robot-choice="' + id + '" aria-pressed="' + (robot === id) + '">' +
         badge(id) + '<span><strong>' + entry.name + '</strong><small>' + entry.description + '</small></span>' +
         '<i>' + icon('check', 15) + '</i></button>'
     }).join('')
-    const control = clamp ? 'Left clamp' : 'Left arm'
+    const control = clamp ? tr('Left clamp') : tr('Left arm')
     for (const element of root.querySelectorAll('[data-suture-arm=left] dt,[data-arm-color=left] dt')) element.textContent = control
     const left = q('[data-med-arm=left]')
     left.lastChild.textContent = control
-    left.setAttribute('aria-label', 'Use ' + control.toLowerCase())
-    const setup = clamp ? 'Left controls the rail clamp. Right controls the ' + label + '. ' : ''
+    left.setAttribute('aria-label', clamp ? tr('Use left clamp') : tr('Use left arm'))
+    const setup = clamp ? tr('Left controls the rail clamp. Right controls the {robot}.', {robot:label}) + ' ' : ''
     q('[data-robot-info]').textContent = setup + (state.seriesId === 'skills'
-      ? 'The grip follows guided contacts at the two factory stands.'
-      : mission.scene?.openarm ? 'The tools follow guided paths to the targets in this exercise.'
-      : state.seriesId === 'suturing' ? 'The practice fixture checks tool positions and guides the thread.'
-      : 'The classroom simulator uses SO-101 joint and contact measurements. Alternate robots follow these tool positions with their own moving joints.')
-    q('.stage').setAttribute('aria-label', label + (clamp ? ' and a powered clamp' : '') + ' simulator')
+      ? tr('The grip follows guided contacts at the two factory stands.')
+      : mission.scene?.openarm ? tr('The tools follow guided paths to the targets in this exercise.')
+      : state.seriesId === 'suturing' ? tr('The practice fixture checks tool positions and guides the thread.')
+      : tr('The classroom simulator uses SO-101 joint and contact measurements. Alternate robots follow these tool positions with their own moving joints.'))
+    q('.stage').setAttribute('aria-label', tr(clamp ? '{robot} and a powered clamp simulator' : '{robot} simulator', {robot:label}))
   }
 }

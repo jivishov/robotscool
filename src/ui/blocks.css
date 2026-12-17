@@ -74,7 +74,7 @@ body:has(.sb-expanded) { overflow:hidden }
   padding:4px 7px;
   background:#f7f5ea;
 }
-.sb-empty .sb-tools::before { content:"Tap or drag a block to start"; font-size:14px; font-weight:600; margin-right:auto; }
+.sb-empty .sb-tools::before { content:attr(data-empty-help); font-size:14px; font-weight:600; margin-right:auto; }
 .sb-empty [data-block-action]:not([data-block-action=expand]):not([data-block-action=undo]), .sb-empty [data-block-action=undo]:disabled { display:none; }
 .sb-tools button {
   width:30px; height:30px;

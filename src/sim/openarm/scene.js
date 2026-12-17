@@ -1,3 +1,4 @@
+import { tr } from '../../i18n/index.js';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -94,7 +95,7 @@ export async function createView(surface, onResize = () => {}, robot = 'dual-ope
   const canvas = document.createElement('canvas');
   canvas.setAttribute('role','img');
   canvas.dataset.robot = robot;
-  canvas.setAttribute('aria-label', ROBOTS[robot].name + (solo ? ' with powered left clamp' : '') + ' and mission equipment');
+  canvas.setAttribute('aria-label', tr('{robot} and mission equipment', {robot: solo ? tr('{robot} with powered left clamp', {robot: ROBOTS[robot].name}) : ROBOTS[robot].name}));
   canvas.style.cssText = 'display:block;width:100%;height:100%;outline-offset:-3px';
   canvas.dataset.workcell = 'openarm';
   canvas.dataset.model = 'cad';

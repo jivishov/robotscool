@@ -1,10 +1,16 @@
 # RobotScool v2
 
-[Open RobotScool v2](https://jivishov.github.io/robotscool/) · [Python Skills mission map](https://jivishov.github.io/robotscool/?series=skills#map) · [Reef Rescue](https://jivishov.github.io/robotscool/?series=reef#map) · [Original RobotScool](https://jivishov.github.io/robotscool/v1.html)
+[Open RobotScool v2](https://jivishov.github.io/robotscool/) · [Python Skills mission map](https://jivishov.github.io/robotscool/?series=skills#map) · [Reef Rescue](https://jivishov.github.io/robotscool/?series=reef#map)
 
 RobotScool is a browser-local robotics workshop with 53 missions in six series. It opens on the **Mission map**. For your first lesson, select **Home pose** in **Python Skills**. Tap the Home block under **Add a block**, find `home()` in the Python panel and select **Run blocks** to straighten the OpenArm. Select **Python** to edit the same program as text.
 
 Each series unlocks its own missions in order. Use the series menu to go straight to an expedition.
+
+## Choose a language
+
+Select **EN** or **AZ** in the header, or open the [Azerbaijani mission map](https://jivishov.github.io/robotscool/?lang=az&series=skills#map). A link with `?lang=az` or `?lang=en` sets the preference for this browser. Without an explicit link, RobotScool uses the saved value, then the browser language, then English. The printable Reef Rescue notebook uses the same setting.
+
+Switching languages reopens the current map or lesson. Completed missions, robot choices, saved blocks and Python drafts use the same storage keys in both languages. The live simulation starts over. The notebook switches in place to keep typed observations. Command names such as `home()`, sensor identifiers and learner code stay unchanged.
 
 ## Choose your robot
 
@@ -54,7 +60,9 @@ npm run build
 npm run preview
 ```
 
-The build produces a static site in `dist/`. A prebuilt copy can be served without npm or internet access:
+For GitHub Pages, publish the contents of `dist/` to `v2/` on the `main` branch. The Pages workflow builds the root entry from `v2/index.html`. The [v1 archive](https://jivishov.github.io/robotscool/legacy/v1/) and its assets live separately under `legacy/v1/`.
+
+Serve a prebuilt copy locally without npm or internet access.
 
 ```sh
 python3 -m http.server 3000 --bind 127.0.0.1 --directory dist
@@ -197,6 +205,7 @@ Browser checks cover mission behavior. How learners aged 9–15 experience the w
 - On Mars, MuJoCo runs the six arm joints, the free LeKiwi chassis, three driven wheels and 36 passive rollers in one model under 3.71 m/s² gravity. The travel controller sets wheel velocities and the contacts move the rover. The drive uses a level contact plane. Photographic ridgelines, surface texture and visual rocks supply the landscape. The model has no calibration for Martian soil. [Drive model and assumptions](PROVENANCE.md#lekiwi-mobile-manipulator)
 - The Field delivery and Mars rover sample-handling chapters simulate a free body, contact pads on both jaws and two supports. The Field finale carries its parcel to B. The last rover chapter begins at B and requires a clear approach, lift, carry and settled release onto A. Earlier checks combine measured joint positions with ordered command samples and the taught concept.
 - `src/learning/` implements a small, Python-compatible classroom grammar. Programs accept whole numbers, named variables, parentheses, addition, subtraction, multiplication, counted `for` loops, the six `arm` joint methods, the Mars commands `rover.drive(cm)`, `rover.turn(degrees)` and `rover.park()`, and the grip condition `if arm.holding():` in Field Crew and Mars Relay. Bayou Shift adds classroom commands `left.move(PICKUP)`, `right.move(OUTPUT)`, `.open()`, `.close()` and `with together():` for a simultaneous pair. A grip check reads contact between the sample and both jaws when execution reaches that line. Only joint moves may appear inside the check. It parses and bounds the full program before sending any target to the simulator. Limits include 64 lines, 64 moves, 12 iterations per loop and a maximum block nesting depth of two. It uses no eval, Python server, imports, filesystem access or browser APIs from learner code.
+- `src/i18n/locale.js` resolves language preferences and interpolates named parameters. The workbench and notebook share this module and the same language catalogs. In `src/i18n/index.js`, `tr('English source', {name})` looks up the source string in the selected catalog, falling back to English. Add new Azerbaijani strings to the appropriate file under `src/i18n/az/`. Retain each `{name}` and Blockly token such as `%1`. Only built-in Python comments go through `localizeStarter`. Run `npm test` to check the catalogs.
 - `src/ui/` contains the workbench, mission map, graduated hints, code editor, guided controls and Python mirror. Sliders and the mirror show the requested angle. The measured angles strip reads the joints from MuJoCo as they move and settle. On shallow screens the bench, mission and controls sit side by side. On portrait tablets the bench sits above the mission and controls.
 - The Home camera looks squarely across the Field bench. Each square on its printed grid spans 2 cm. On Mars the camera follows the rover's measured position and can frame the arm after parking. The overhead view shows the drive leg and science stop. Drag to orbit and scroll or pinch to zoom. `src/main.js` connects the interface, physics and mission checks.
 - Progress and editor drafts stay in the browser’s localStorage. Each series remembers its current mission and completions, each mission keeps its own draft, and the app remembers the last selected series. An existing Field Crew record from the eight-mission version is imported on first use. Resetting a mission clears its stored draft. The app asks for no identity, runs no analytics and connects to no hardware. A storage-restricted session can continue in memory.
@@ -215,6 +224,11 @@ python tests/browser_openarm.py --url http://127.0.0.1:3000/
 python tests/browser_reef.py --url http://127.0.0.1:3000/
 python tests/browser_robots.py --url http://127.0.0.1:3000/ --no-webgl
 python tests/browser_notebook.py --url http://127.0.0.1:3000/
+python tests/browser_i18n.py --url http://127.0.0.1:3000/ --no-webgl
+python tests/browser_maps.py --url http://127.0.0.1:3000/ --lang az
+python tests/browser_responsive.py --url 'http://127.0.0.1:3000/?lang=az' --no-webgl
+python tests/browser_touch.py --url http://127.0.0.1:3000/ --lang az --no-webgl
+python tests/browser_robots.py --url 'http://127.0.0.1:3000/?lang=az' --no-webgl
 ```
 
 Pass `--no-webgl` to a learner-flow test to check the software renderer. With the Vite development server running, `python tests/browser_medical_physics.py --url http://127.0.0.1:5173/` checks the dual-arm contacts, simultaneous actuation and simulated safety stop directly in browser MuJoCo. Substitute the local port printed by Vite. To check delayed CAD loading, retry and draft retention on the production build, run `python tests/browser_suturing_loading.py --url http://127.0.0.1:3000/`. The browser reports and runtime checks are documented separately.

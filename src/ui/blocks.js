@@ -1,3 +1,4 @@
+import { locale, tr } from '../i18n/index.js'
 import * as Blockly from 'blockly/core'
 import * as English from 'blockly/msg/en'
 import { icon } from './icons.js'
@@ -6,20 +7,21 @@ import './blocks.css'
 // The same small vocabulary drives the palette, Blockly fields, saved drafts
 // and Python output. The normal Python runner checks every generated program.
 const commands = {
-  home:          { label:'Home', color:'#137864' },
-  shoulder:      { label:'Shoulder', color:'#7355b0', range:[-25, 35, 15], unit:'°' },
-  elbow:         { label:'Elbow', color:'#7355b0', range:[-30, 45, 15], unit:'°' },
-  wrist:         { label:'Wrist', color:'#7355b0', range:[-35, 35, 15], unit:'°' },
-  open_gripper:  { label:'Open gripper', color:'#3163a0' },
-  close_gripper: { label:'Close gripper', color:'#3163a0' },
-  wait:          { label:'Wait', color:'#aa531f', range:[1, 3, 1], unit:'s' },
-  repeat:        { label:'Repeat', color:'#aa531f', range:[2, 5, 3], unit:'times' }
+  home:          { label:tr('Home'), color:'#137864' },
+  shoulder:      { label:tr('Shoulder'), color:'#7355b0', range:[-25, 35, 15], unit:'°' },
+  elbow:         { label:tr('Elbow'), color:'#7355b0', range:[-30, 45, 15], unit:'°' },
+  wrist:         { label:tr('Wrist'), color:'#7355b0', range:[-35, 35, 15], unit:'°' },
+  open_gripper:  { label:tr('Open gripper'), color:'#3163a0' },
+  close_gripper: { label:tr('Close gripper'), color:'#3163a0' },
+  wait:          { label:tr('Wait'), color:'#aa531f', range:[1, 3, 1], unit:'s' },
+  repeat:        { label:tr('Repeat'), color:'#aa531f', range:[2, 5, 3], unit:tr('times') }
 }
 const MAX_BLOCKS = 20
 const id = kind => 'skills_' + kind
 const kindOf = block => block.type.slice('skills_'.length)
 const nameOf = block => commands[kindOf(block)].label
-Blockly.setLocale(English)
+const messages = locale === 'az' ? await import('../i18n/blockly-az.js') : English
+Blockly.setLocale(messages.default ?? messages)
 const theme = Blockly.Theme.defineTheme('skills', {
   base: Blockly.Themes.Classic,
   fontStyle:{family:'"DM Sans", sans-serif', weight:'650', size:13},
@@ -30,7 +32,7 @@ const theme = Blockly.Theme.defineTheme('skills', {
 })
 Blockly.Blocks[id('start')] = {
   init() {
-    this.appendDummyInput().appendField('▸  Start')
+    this.appendDummyInput().appendField(tr('▸  Start'))
     this.setColour('#36467e')
     this.setNextStatement(true)
     this.setDeletable(false)
@@ -99,15 +101,15 @@ const trash = '<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24
 
 export function mountBlocks(host, onEdit) {
   host.innerHTML = '<div class="skills-blocks">' +
-    '<div class="sb-shelf"><span>Add a block</span><div data-block-palette></div></div>' +
-    '<div class="sb-board" aria-label="Block workspace"></div>' +
-    '<div class="sb-tools" role="group" aria-label="Edit blocks">' +
-      '<select aria-label="Selected block" data-block-select></select>' +
-      '<input type="number" data-block-value aria-label="Block number" hidden>' +
-      tool('up','Move block up',icon('forward',16)) + tool('down','Move block down',icon('reverse',16)) +
-      tool('delete','Delete block',trash) + tool('undo','Undo edit',icon('undo',16)) +
-      tool('expand','Expand blocks',icon('expand',16)) +
-    '</div><pre class="sb-preview" aria-label="Python preview" hidden></pre></div>'
+    `<div class="sb-shelf"><span>${tr('Add a block')}</span><div data-block-palette></div></div>` +
+    `<div class="sb-board" aria-label="${tr('Block workspace')}"></div>` +
+    `<div class="sb-tools" data-empty-help="${tr('Tap or drag a block to start')}" role="group" aria-label="${tr('Edit blocks')}">` +
+      `<select aria-label="${tr('Selected block')}" data-block-select></select>` +
+      `<input type="number" data-block-value aria-label="${tr('Block number')}" hidden>` +
+      tool('up',tr('Move block up'),icon('forward',16)) + tool('down',tr('Move block down'),icon('reverse',16)) +
+      tool('delete',tr('Delete block'),trash) + tool('undo',tr('Undo edit'),icon('undo',16)) +
+      tool('expand',tr('Expand blocks'),icon('expand',16)) +
+    `</div><pre class="sb-preview" aria-label="${tr('Python preview')}" hidden></pre></div>`
   const root = host.firstElementChild
   const $ = selector => root.querySelector(selector)
   const palette = $('[data-block-palette]'), board = $('.sb-board'), preview = $('.sb-preview')
@@ -125,7 +127,7 @@ export function mountBlocks(host, onEdit) {
   slot.type = 'button'
   slot.className = 'sb-first-step'
   slot.hidden = true
-  slot.innerHTML = icon('plus', 14) + 'Add Home here'
+  slot.innerHTML = icon('plus', 14) + tr('Add Home here')
   slot.addEventListener('click', () => {
     if (slot.hidden || disabled || start.getNextBlock()) return
     add('home', start.nextConnection)
@@ -176,7 +178,7 @@ export function mountBlocks(host, onEdit) {
     const stacks = snapshot?.version === 1 && snapshot.mission === next.id && valid(snapshot.stacks, next.blocks)
       ? snapshot.stacks : [{commands:next.blockStarter ?? []}]
     palette.innerHTML = next.blocks.map(kind =>
-      '<button type="button" data-block-add="' + kind + '" aria-label="Add ' + commands[kind].label +
+      '<button type="button" data-block-add="' + kind + '" aria-label="' + tr('Add {block}', {block:commands[kind].label}) +
       '" style="--piece:' + commands[kind].color + '">' + icon('plus',15) + commands[kind].label + '</button>'
     ).join('')
     lastEdit = ''
@@ -212,7 +214,7 @@ export function mountBlocks(host, onEdit) {
       number.min = range[0]
       number.max = range[1]
       if (document.activeElement !== number) number.value = selected.getFieldValue('VALUE')
-      number.setAttribute('aria-label', nameOf(selected) + ' number')
+      number.setAttribute('aria-label', nameOf(selected) + (' ' + tr('number')))
     }
     for (const block of blocks) block.getSvgRoot().classList.toggle('sb-chosen', block === selected)
     const previous = selected?.getPreviousBlock()
@@ -242,7 +244,7 @@ export function mountBlocks(host, onEdit) {
       button('undo').disabled = !workspace.getUndoStack().length
       if (lastEdit === 'invalid') return
       lastEdit = 'invalid'
-      preview.textContent = 'Only use blocks from this lesson. Undo the last change or reset.'
+      preview.textContent = tr('Only use blocks from this lesson. Undo the last change or reset.')
       onEdit('', null, preview.textContent)
       return
     }
@@ -250,10 +252,10 @@ export function mountBlocks(host, onEdit) {
     const key = JSON.stringify(snapshot)
     if (key === lastEdit) return
     lastEdit = key
-    const error = roots.length ? 'Snap each loose block under Start or delete it.'
-      : steps.some(step => step.body?.length === 0) ? 'Put a movement inside Repeat.' : ''
+    const error = roots.length ? tr('Snap each loose block under Start or delete it.')
+      : steps.some(step => step.body?.length === 0) ? tr('Put a movement inside Repeat.') : ''
     const source = python(steps)
-    preview.textContent = error || source || 'Add a block to see its Python.'
+    preview.textContent = error || source || tr('Add a block to see its Python.')
     onEdit(source, snapshot, error)
   }
 
@@ -361,7 +363,7 @@ export function mountBlocks(host, onEdit) {
     if (value) {
       root.setAttribute('role', 'dialog')
       root.setAttribute('aria-modal', 'true')
-      root.setAttribute('aria-label', 'Block editor')
+      root.setAttribute('aria-label', tr('Block editor'))
       for (let node = root; node && node.id !== 'app'; node = node.parentElement) {
         for (const other of node.parentElement.children) {
           if (node !== other && !other.inert) {
@@ -376,7 +378,7 @@ export function mountBlocks(host, onEdit) {
     }
     const control = button('expand')
     control.innerHTML = icon(value ? 'minimize' : 'expand',16)
-    control.title = value ? 'Return to mission' : 'Expand blocks'
+    control.title = value ? tr('Return to mission') : tr('Expand blocks')
     control.setAttribute('aria-label', control.title)
     control.setAttribute('aria-expanded', String(value))
     if (!disabled) control.focus({preventScroll:true})

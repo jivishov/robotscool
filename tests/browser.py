@@ -12,13 +12,13 @@ from urllib.parse import parse_qsl, urlencode, urlparse
 from playwright.sync_api import Page, expect, sync_playwright
 
 
-def open_field(page: Page, url: str) -> None:
+def open_field(page: Page, url: str, lang: str = 'en') -> None:
     """Start the original slider course through its public link, then test normal resume behavior."""
     target = urlparse(url)
     query = [(k, v) for k, v in parse_qsl(target.query, keep_blank_values=True) if k != 'series']
     page.goto(target._replace(query=urlencode(query + [('series', 'field')])).geturl(),
               wait_until='domcontentloaded')
-    expect(page.locator('[data-mission-title]')).to_have_text('First contact')
+    expect(page.locator('[data-mission-title]')).to_have_text('İlk əlaqə' if lang == 'az' else 'First contact')
     # A persistent ?series=field would mask saved navigation whenever the test reloads.
     page.evaluate('url => history.replaceState(history.state, "", url)',
                   target._replace(query=urlencode(query), fragment='workbench').geturl())
@@ -107,7 +107,8 @@ SOLUTIONS = [
 
 
 def run_program(page: Page, code: str, outcome: str, detail: str | None = None) -> str:
-    editor = page.get_by_role("textbox", name="Python editor")
+    az = page.locator('html').get_attribute('lang') == 'az'
+    editor = page.get_by_role("textbox", name="Python redaktoru" if az else "Python editor")
     expect(editor).to_be_visible()
     editor.fill(code)
     run = action(page, "run")

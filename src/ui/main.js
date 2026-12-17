@@ -1,3 +1,6 @@
+import { clampInstructions } from '../i18n/tools.js'
+import { languagePicker, mountLanguage } from './language.js'
+import { decimal, locale, tr } from '../i18n/index.js'
 import './styles.css'
 import './maps.css'
 import './suturing.css'
@@ -24,16 +27,16 @@ const html = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({'&':'&
 const two = (value) => String(value).padStart(2, '0')
 const seriesArt = { reef: reefLandscape, skills: skillsLandscape, mars: relayLandscape, medical: medicalLandscape, suturing: suturingLandscape }
 const storyOrigins = {
-  reef: 'Beacon Reef · Coastal research station',
-  skills: 'Toy factory · From blocks to Python',
-  mars: 'Houston training link · Ember Station',
-  medical: 'Houston · Robotics teaching lab',
-  suturing: 'Robotics workcell · Synthetic pad'
+  reef: tr('Beacon Reef · Coastal research station'),
+  skills: tr('Toy factory · From blocks to Python'),
+  mars: tr('Houston training link · Ember Station'),
+  medical: tr('Houston · Robotics teaching lab'),
+  suturing: tr('Robotics workcell · Synthetic pad')
 }
 const kindIcon = { success: 'check', error: 'alert', info: 'info' }
 
 // A plan-view instrument links the lesson title to the measured joint on the bench.
-const missionDial = `<svg class="mission-dial" viewBox="0 0 64 64" role="img" aria-label="Joint position" data-dial>
+const missionDial = `<svg class="mission-dial" viewBox="0 0 64 64" role="img" aria-label="${tr('Joint position')}" data-dial>
   <rect x="1" y="1" width="62" height="62" rx="15" fill="#235247"/>
   <g stroke="#639485" stroke-width=".8" opacity=".48"><path d="M9 21h46M7 33h50M9 45h46M20 8v47M32 6v51M44 8v47"/></g>
   <g data-bearing-dial><circle cx="32" cy="33" r="20" fill="#2e6152" stroke="#a0c3aa" stroke-dasharray="1 4"/>
@@ -61,25 +64,25 @@ function assignText(element, value) {
 }
 
 const helpCommands = [
-  ['arm.base(30)', 'Turn the base to 30 degrees.'],
-  ['angle = 30', 'Give a number a name you can reuse.'],
-  ['arm.base(angle)', 'Use the number saved in angle.'],
+  ['arm.base(30)', tr('Turn the base to 30 degrees.')],
+  ['angle = 30', tr('Give a number a name you can reuse.')],
+  ['arm.base(angle)', tr('Use the number saved in angle.')],
 ]
 
 const travelCommands = [
-  ['rover.turn(15)', 'Turn left 15°. A negative number turns right.'],
-  ['rover.drive(10)', 'Roll forward 10 cm. A negative number reverses.'],
-  ['rover.park()', 'Stop the wheels. The arm unlocks when the rover is lined up at the stop.'],
+  ['rover.turn(15)', tr('Turn left 15°. A negative number turns right.')],
+  ['rover.drive(10)', tr('Roll forward 10 cm. A negative number reverses.')],
+  ['rover.park()', tr('Stop the wheels. The arm unlocks when the rover is lined up at the stop.')],
 ]
 const drivePad = [
-  {id:'left', label:'Left', name:'Steer left 15 degrees', key:'ArrowLeft', icon:'steerLeft', act:'turn', value:15},
-  {id:'forward', label:'Forward', name:'Drive forward 10 cm', key:'ArrowUp', icon:'forward', act:'drive', value:10},
-  {id:'reverse', label:'Reverse', name:'Reverse 10 cm', key:'ArrowDown', icon:'reverse', act:'drive', value:-10},
-  {id:'right', label:'Right', name:'Steer right 15 degrees', key:'ArrowRight', icon:'steerRight', act:'turn', value:-15},
-  {id:'park', label:'Park', name:'Park rover', key:'P', icon:'park', act:'park'},
+  {id:'left', label:tr('Left'), name:tr('Steer left 15 degrees'), key:'ArrowLeft', icon:'steerLeft', act:'turn', value:15},
+  {id:'forward', label:tr('Forward'), name:tr('Drive forward 10 cm'), key:'ArrowUp', icon:'forward', act:'drive', value:10},
+  {id:'reverse', label:tr('Reverse'), name:tr('Reverse 10 cm'), key:'ArrowDown', icon:'reverse', act:'drive', value:-10},
+  {id:'right', label:tr('Right'), name:tr('Steer right 15 degrees'), key:'ArrowRight', icon:'steerRight', act:'turn', value:-15},
+  {id:'park', label:tr('Park'), name:tr('Park rover'), key:'P', icon:'park', act:'park'},
 ]
 
-const roverDock = `<section class="rover-dock" data-rover-dock aria-label="Rover controls" hidden>
+const roverDock = `<section class="rover-dock" data-rover-dock aria-label="${tr('Rover controls')}" hidden>
   <div class="rover-dock-inner">
     <div class="rover-instruments">
       <svg class="rover-pointer" viewBox="0 0 44 44" aria-hidden="true">
@@ -88,19 +91,19 @@ const roverDock = `<section class="rover-dock" data-rover-dock aria-label="Rover
         <g data-rover-pointer><path d="m22 8 6 20-6-4-6 4Z" fill="#ffba78" stroke="#2e2431" stroke-width="1.5"/><circle cx="22" cy="22" r="2" fill="#402e43"/></g>
       </svg>
       <div class="rover-destination">
-        <div class="rover-destination-line"><b data-rover-target>Science stop</b><span data-rover-phase role="status">Route</span></div>
-        <p data-rover-cue>Drive to the marker and park to use the arm.</p>
-        <div class="rover-last" data-rover-last hidden><span>Last move</span><code data-rover-command></code></div>
+        <div class="rover-destination-line"><b data-rover-target>${tr('Science stop')}</b><span data-rover-phase role="status">${tr('Route')}</span></div>
+        <p data-rover-cue>${tr('Drive to the marker and park to use the arm.')}</p>
+        <div class="rover-last" data-rover-last hidden><span>${tr('Last move')}</span><code data-rover-command></code></div>
       </div>
-      <dl class="rover-telemetry" aria-label="Rover navigation">
-        <div><dt>Range</dt><dd data-rover-range>—</dd></div><div><dt>Heading</dt><dd data-rover-heading>—</dd></div>
+      <dl class="rover-telemetry" aria-label="${tr('Rover navigation')}">
+        <div><dt>${tr('Range')}</dt><dd data-rover-range>—</dd></div><div><dt>${tr('Heading')}</dt><dd data-rover-heading>—</dd></div>
       </dl>
     </div>
     <div class="rover-hand-controls">
-    <label class="rover-step"><span>Step</span><select data-rover-step aria-label="Drive step size"><option value="10">10 cm</option><option value="30">30 cm</option></select>${icon('chevron', 11)}</label>
-    <div class="drive-pad" role="group" aria-label="Rover drive pad">${drivePad.map(control =>
+    <label class="rover-step"><span>${tr('Step')}</span><select data-rover-step aria-label="${tr('Drive step size')}"><option value="10">${tr('10 cm')}</option><option value="30">${tr('30 cm')}</option></select>${icon('chevron', 11)}</label>
+    <div class="drive-pad" role="group" aria-label="${tr('Rover drive pad')}">${drivePad.map(control =>
       '<button type="button" data-rover="' + control.id + '" aria-label="' + control.name + '" aria-keyshortcuts="' + control.key +
-      '" title="' + control.name + ' (' + control.key.replace('Arrow', '') + ')">' + icon(control.icon, 18) + '<span>' + control.label + '</span></button>'
+      '" title="' + control.name + ' (' + tr(control.key.replace('Arrow', '')) + ')">' + icon(control.icon, 18) + '<span>' + control.label + '</span></button>'
     ).join('')}</div></div>
   </div>
 </section>`
@@ -108,44 +111,45 @@ const roverDock = `<section class="rover-dock" data-rover-dock aria-label="Rover
 /** The UI owns its DOM. The supplied handlers own simulation, code and mission state. */
 export function mountUI(root, handlers = {}) {
   root.innerHTML = `
-    <a class="skip" href="#control-desk">Skip to robot controls</a>
+    <a class="skip" href="#control-desk">${tr('Skip to robot controls')}</a>
     <header class="masthead"><div class="header-inner">
-      <button type="button" class="brand" data-action="workspace" aria-label="RobotScool workbench"><img src="${mark}" alt="" width="35" height="35"><span>RobotScool</span></button>
-      <nav class="site-nav" aria-label="Main navigation">
-        <button type="button" data-action="workspace" class="nav-tab" aria-current="page">${icon('bench', 17)}<span>Workbench</span></button>
-        <button type="button" data-action="map" class="nav-tab">${icon('map', 17)}<span>Mission map</span></button>
+      <button type="button" class="brand" data-action="workspace" aria-label="${tr('RobotScool workbench')}"><img src="${mark}" alt="" width="35" height="35"><span>RobotScool</span></button>
+      <nav class="site-nav" aria-label="${tr('Main navigation')}">
+        <button type="button" data-action="workspace" class="nav-tab" aria-current="page">${icon('bench', 17)}<span>${tr('Workbench')}</span></button>
+        <button type="button" data-action="map" class="nav-tab">${icon('map', 17)}<span>${tr('Mission map')}</span></button>
       </nav>
       <div class="series-progress">
-        <button type="button" data-action="series" class="series-trigger" aria-label="Choose mission series" aria-haspopup="dialog">
-          <span class="series-trigger-caption">Series</span><strong data-series-current-name>Field Crew</strong>${icon('chevron', 13)}
+        <button type="button" data-action="series" class="series-trigger" aria-label="${tr('Choose mission series')}" aria-haspopup="dialog">
+          <span class="series-trigger-caption">${tr('Series')}</span><strong data-series-current-name>${tr('Field Crew')}</strong>${icon('chevron', 13)}
         </button>
         <div class="course-progress">
-          <div class="progress-caption"><span>Series progress</span><b data-progress-label></b></div>
-          <div class="segments" role="progressbar" aria-label="Missions complete" aria-valuemin="0" aria-valuenow="0"></div>
+          <div class="progress-caption"><span>${tr('Series progress')}</span><b data-progress-label></b></div>
+          <div class="segments" role="progressbar" aria-label="${tr('Missions complete')}" aria-valuemin="0" aria-valuenow="0"></div>
         </div>
       </div>
-      <button type="button" class="guide-trigger" data-action="guide" aria-label="Field guide">${icon('guide', 17)}<span>Field guide</span></button>
+      <button type="button" class="guide-trigger" data-action="guide" aria-label="${tr('Field guide')}">${icon('guide', 17)}<span>${tr('Field guide')}</span></button>
+      ${languagePicker}
     </div></header>
     <main class="shell">
-      <h1 class="visually-hidden" data-page-title>Robot workbench</h1>
+      <h1 class="visually-hidden" data-page-title>${tr('Robot workbench')}</h1>
       <div class="workspace" data-workspace>
         <div class="bench-main">
-        <section class="stage" aria-label="Arm simulator">
+        <section class="stage" aria-label="${tr('Arm simulator')}">
           <div class="scene-window">
           <div class="sim-viewport" data-viewport></div>
           <div class="stage-top">
             <div class="stage-identity"><button type="button" class="model-tag" data-action="robot" aria-haspopup="dialog">${missionDial}<span class="robot-caption">Robot</span><span data-model-name>SO-101</span>${icon('chevron', 13)}</button>
-              <div class="grip-status" data-holding role="status" aria-live="polite" hidden>${icon('focus', 14)}<span>Grip sensor · <b data-held-label></b></span></div>
+              <div class="grip-status" data-holding role="status" aria-live="polite" hidden>${icon('focus', 14)}<span>${tr('Grip sensor ·')} <b data-held-label></b></span></div>
             </div>
-            <div class="sim-status"><i class="status-dot"></i><span data-sim-status>Starting</span></div>
+            <div class="sim-status"><i class="status-dot"></i><span data-sim-status>${tr('Starting')}</span></div>
           </div>
           <div class="stage-bottom">
             <div class="skill-readout" data-skill-readout></div>
-            <button type="button" class="jump-controls" data-action="to-controls" aria-controls="control-desk"><span data-control-link>Controls</span>${icon('chevron', 15)}</button>
-            <div class="orbit-note">${icon('orbit', 16)}<span>Drag to orbit <b>·</b> Scroll to zoom</span></div>
+            <button type="button" class="jump-controls" data-action="to-controls" aria-controls="control-desk"><span data-control-link>${tr('Controls')}</span>${icon('chevron', 15)}</button>
+            <div class="orbit-note">${icon('orbit', 16)}<span>${tr('Drag to orbit')} <b>·</b> ${tr('Scroll to zoom')}</span></div>
             ${cameraTools}
           </div>
-          <div class="stage-message" data-stage-message role="status"><span class="loader"></span><p data-load-text>Starting the simulator…</p><button type="button" class="light-button" data-action="retry" hidden>Retry simulator</button></div>
+          <div class="stage-message" data-stage-message role="status"><span class="loader"></span><p data-load-text>${tr('Starting the simulator…')}</p><button type="button" class="light-button" data-action="retry" hidden>${tr('Retry simulator')}</button></div>
           </div>
           ${roverDock}
           ${medicalReadouts}
@@ -153,8 +157,8 @@ export function mountUI(root, handlers = {}) {
           ${sutureStage}
           ${skillsDock}
         </section>
-        <section class="readouts" data-readouts aria-label="Measured joint angles" hidden>
-          <h2>${icon('sliders', 15)} Measured angles</h2>
+        <section class="readouts" data-readouts aria-label="${tr('Measured joint angles')}" hidden>
+          <h2>${icon('sliders', 15)} ${tr('Measured angles')}</h2>
           <dl class="readout-list" data-readout-list></dl>
         </section>
         </div>
@@ -168,52 +172,52 @@ export function mountUI(root, handlers = {}) {
             <span class="hero-patch" data-mission-patch></span>
           </div>
           <p class="mission-brief" data-brief></p>
-          <section class="goals" aria-label="Mission goals">
-            <h3 data-goal-heading>Mission goals</h3><ol data-goal-list></ol>
+          <section class="goals" aria-label="${tr('Mission goals')}">
+            <h3 data-goal-heading>${tr('Mission goals')}</h3><ol data-goal-list></ol>
           </section>
           <div class="mission-actions">
-            <button type="button" class="hint-button" data-action="hint">${icon('bulb', 18)}<span data-hint-label>Get a hint</span><span class="hint-counter" data-hint-counter></span>${icon('chevron', 13)}</button>
+            <button type="button" class="hint-button" data-action="hint">${icon('bulb', 18)}<span data-hint-label>${tr('Get a hint')}</span><span class="hint-counter" data-hint-counter></span>${icon('chevron', 13)}</button>
             <p class="hint-text" data-hint-text hidden></p>
             <div data-feedback role="status" aria-live="polite" hidden><span data-feedback-icon></span><span id="editor-error" data-feedback-text></span>
-              <button type="button" data-action="jump-line" class="feedback-link" hidden>Go to line</button>
-              <button type="button" data-action="restore-work" class="feedback-link" hidden>Restore work</button></div>
-            <button type="button" class="primary-button" data-action="check"><span>${icon('check', 19)}Check mission</span>${icon('arrow', 17)}</button>
-            <button type="button" class="primary-button" data-action="next" hidden><span>${icon('check', 19)}<span data-next-label>Next mission</span></span>${icon('arrow', 17)}</button>
+              <button type="button" data-action="jump-line" class="feedback-link" hidden>${tr('Go to line')}</button>
+              <button type="button" data-action="restore-work" class="feedback-link" hidden>${tr('Restore work')}</button></div>
+            <button type="button" class="primary-button" data-action="check"><span>${icon('check', 19)}${tr('Check mission')}</span>${icon('arrow', 17)}</button>
+            <button type="button" class="primary-button" data-action="next" hidden><span>${icon('check', 19)}<span data-next-label>${tr('Next mission')}</span></span>${icon('arrow', 17)}</button>
           </div>
         </aside>
         <div class="tool-column">
         <section id="control-desk" class="control-desk card" tabindex="-1" aria-labelledby="control-heading">
           <div class="panel-head">
-            <h2 class="panel-title" id="control-heading"><span class="panel-symbol" data-control-symbol></span><span data-control-heading>Joint controls</span></h2>
-            <div class="segmented" aria-label="Control mode">
-              <button type="button" data-mode="blocks" aria-pressed="false" hidden>Blocks</button>
-              <button type="button" data-mode="sliders" aria-pressed="true">Sliders</button>
+            <h2 class="panel-title" id="control-heading"><span class="panel-symbol" data-control-symbol></span><span data-control-heading>${tr('Joint controls')}</span></h2>
+            <div class="segmented" aria-label="${tr('Control mode')}">
+              <button type="button" data-mode="blocks" aria-pressed="false" hidden>${tr('Blocks')}</button>
+              <button type="button" data-mode="sliders" aria-pressed="true">${tr('Sliders')}</button>
               <button type="button" data-mode="code" aria-pressed="false">Python</button>
             </div>
-            <button type="button" class="editor-expand" data-action="expand-editor" aria-label="Expand editor" title="Expand editor" aria-expanded="false" aria-controls="editor-dialog" hidden>${icon('expand', 17)}</button>
+            <button type="button" class="editor-expand" data-action="expand-editor" aria-label="${tr('Expand editor')}" title="${tr('Expand editor')}" aria-expanded="false" aria-controls="editor-dialog" hidden>${icon('expand', 17)}</button>
           </div>
           <div data-slider-area>
             <div class="joints" data-joint-list></div>
             ${medicalControls}
             <div class="panel-footer">
-              <button type="button" class="text-button" data-action="all-joints" aria-expanded="false"><span data-all-joints-label>All joints</span>${icon('chevron', 13)}</button>
-              <button type="button" class="text-button reset-trigger" data-action="reset">${icon('reset', 14)}Reset mission</button>
+              <button type="button" class="text-button" data-action="all-joints" aria-expanded="false"><span data-all-joints-label>${tr('All joints')}</span>${icon('chevron', 13)}</button>
+              <button type="button" class="text-button reset-trigger" data-action="reset">${icon('reset', 14)}${tr('Reset mission')}</button>
             </div>
           </div>
           <div class="editor-area" data-editor-area hidden>
             ${blockControls}
             ${pythonEditor}
-            <div class="panel-footer editor-actions"><button type="button" class="run-button" data-action="run">${icon('run', 15)}<span data-run-label>Run Python</span></button><button type="button" class="run-button suture-stop" data-action="suture-stop" hidden>${icon('stop', 15)}Stop program</button><button type="button" class="text-button reset-trigger" data-action="reset">${icon('reset', 14)}Reset mission</button>
-              <label class="stitch-pace" data-stitch-pace hidden><span>Speed</span><select aria-label="Playback speed" title="Speed of arm playback" data-playback-speed><option value="0.5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+            <div class="panel-footer editor-actions"><button type="button" class="run-button" data-action="run">${icon('run', 15)}<span data-run-label>${tr('Run Python')}</span></button><button type="button" class="run-button suture-stop" data-action="suture-stop" hidden>${icon('stop', 15)}${tr('Stop program')}</button><button type="button" class="text-button reset-trigger" data-action="reset">${icon('reset', 14)}${tr('Reset mission')}</button>
+              <label class="stitch-pace" data-stitch-pace hidden><span>${tr('Speed')}</span><select aria-label="${tr('Playback speed')}" title="${tr('Speed of arm playback')}" data-playback-speed><option value="0.5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
             </div>
           </div>
         </section>
-        <section class="mirror card" aria-label="Python companion">
-          <div class="panel-head" data-mirror-heading><h2 id="mirror-heading" class="panel-title">${icon('code', 18)}<span data-side-title>Python mirror</span></h2><div class="mirror-label" data-mirror-label><i></i>Live</div></div>
-          <p class="panel-desc" data-side-description>Your slider moves, written in Python.</p>
-          <div class="mirror-code" data-mirror-code aria-label="Python command preview"></div>
+        <section class="mirror card" aria-label="${tr('Python companion')}">
+          <div class="panel-head" data-mirror-heading><h2 id="mirror-heading" class="panel-title">${icon('code', 18)}<span data-side-title>${tr('Python mirror')}</span></h2><div class="mirror-label" data-mirror-label><i></i>${tr('Live')}</div></div>
+          <p class="panel-desc" data-side-description>${tr('Your slider moves, written in Python.')}</p>
+          <div class="mirror-code" data-mirror-code aria-label="${tr('Python command preview')}"></div>
           <details class="command-guide" data-command-guide hidden>
-            <summary><span class="panel-title">${icon('guide', 18)}Command guide</span><span class="guide-count" data-examples-count></span>${icon('chevron', 16)}</summary>
+            <summary><span class="panel-title">${icon('guide', 18)}${tr('Command guide')}</span><span class="guide-count" data-examples-count></span>${icon('chevron', 16)}</summary>
             <div class="command-reference" data-reference></div>
           </details>
         </section>
@@ -223,13 +227,13 @@ export function mountUI(root, handlers = {}) {
         </div>
         </div>
       </div>
-      <section class="map-section" data-map hidden aria-label="Mission map">
+      <section class="map-section" data-map hidden aria-label="${tr('Mission map')}">
         <div class="map-sheet">
-          <div class="map-series-bar" data-map-series role="group" aria-label="Mission series"></div>
+          <div class="map-series-bar" data-map-series role="group" aria-label="${tr('Mission series')}"></div>
           <div class="map-header">
-            <div class="map-story"><span class="story-origin" data-story-origin>Houston training link · Ember Station</span>
-              <h2 id="map" tabindex="-1" data-map-title>Field Crew</h2>
-              <p data-page-summary>Follow the route from your first robot hello to a delivery you program yourself.</p>
+            <div class="map-story"><span class="story-origin" data-story-origin>${tr('Houston training link · Ember Station')}</span>
+              <h2 id="map" tabindex="-1" data-map-title>${tr('Field Crew')}</h2>
+              <p data-page-summary>${tr('Follow the route from your first robot hello to a delivery you program yourself.')}</p>
               <p class="series-ending" data-series-ending hidden></p>
               <button type="button" data-action="resume-series" class="map-resume"><span data-resume-text></span>${icon('arrow', 16)}</button>
             </div>
@@ -245,25 +249,26 @@ export function mountUI(root, handlers = {}) {
     ${sutureDialog}
     ${robotDialog}
     <dialog class="series-dialog" aria-labelledby="series-dialog-title">
-      <div class="series-dialog-head"><h2 id="series-dialog-title">Mission series</h2><button type="button" class="icon-button" data-action="close-series" aria-label="Close mission series">${icon('close', 18)}</button></div>
+      <div class="series-dialog-head"><h2 id="series-dialog-title">${tr('Mission series')}</h2><button type="button" class="icon-button" data-action="close-series" aria-label="${tr('Close mission series')}">${icon('close', 18)}</button></div>
       <div class="series-choices" data-series-choices></div>
     </dialog>
-    <dialog class="guide-dialog" aria-labelledby="guide-title"><div class="guide-head"><h2 id="guide-title">${icon('guide', 22)}Field guide</h2><button type="button" data-action="close-guide" class="icon-button" aria-label="Close field guide">${icon('close', 18)}</button></div>
-      <div class="guide-content"><h3>Working at the bench</h3><p data-guide-intro>Start with the mission goals. Move the arm, watch how it responds, then choose <strong>Check mission</strong>. Open a hint when you want a clue.</p>
+    <dialog class="guide-dialog" aria-labelledby="guide-title"><div class="guide-head"><h2 id="guide-title">${icon('guide', 22)}${tr('Field guide')}</h2><button type="button" data-action="close-guide" class="icon-button" aria-label="${tr('Close field guide')}">${icon('close', 18)}</button></div>
+      <div class="guide-content"><h3>${tr('Working at the bench')}</h3><p data-guide-intro>${tr('Start with the mission goals. Move the arm, watch how it responds, then choose <strong>Check mission</strong>. Open a hint when you want a clue.')}</p>
         <p data-robot-info></p>
-        <h3>Inspect the robot</h3>
-        <p>Drag to orbit. Scroll or pinch to zoom. Select Overview to return to the starting view. With the simulator focused, use the arrow keys to orbit, + and − to zoom, and Home to reset the camera.</p>
-        <p data-reef-notebook hidden><a href="./reef-notebook.html" target="_blank" rel="noopener">Open the Reef Rescue field notebook ↗</a><br>Record both surveys, then print or save your results as a PDF.</p>
-        <h3>Python commands</h3><div data-guide-reference></div>
-        <h3>Keyboard controls</h3><dl class="shortcuts"><div><dt><kbd>Tab</kbd></dt><dd>Move between controls</dd></div><div><dt data-guide-key><kbd>←</kbd> <kbd>→</kbd></dt><dd data-guide-key-action>Adjust a focused slider by one degree</dd></div><div><dt><kbd>Ctrl / ⌘</kbd> + <kbd>Enter</kbd></dt><dd>Run the code in the editor</dd></div><div><dt><kbd>Esc</kbd></dt><dd>Close the guide or return from an expanded view</dd></div></dl>
-        <p data-rover-shortcuts hidden>For long drives choose a 30 cm step, then switch to 10 cm to approach the marker. With a rover button focused, use ↑ or ↓ to drive one step, ← or → to steer 15°, and P to stop and park.</p>
-        <details class="mission-science" data-mission-science hidden><summary>About the Mars story</summary><p>Kite, Pip and Ember Station are part of this fictional expedition. Your Houston team rehearses the rover's sample run with a simulated arm under Mars gravity.</p><p>Curiosity surface images courtesy NASA/JPL-Caltech. Panoramas by MarsScapes.</p></details>
-        <p class="save-status">${icon('save', 14)}<span data-save-label>Progress saved on this device</span></p>
+        <h3>${tr('Inspect the robot')}</h3>
+        <p>${tr('Drag to orbit. Scroll or pinch to zoom. Select Overview to return to the starting view. With the simulator focused, use the arrow keys to orbit, + and − to zoom, and Home to reset the camera.')}</p>
+        <p data-reef-notebook hidden><a href="./reef-notebook.html${locale === 'az' ? '?lang=az' : ''}" target="_blank" rel="noopener">${tr('Open the Reef Rescue field notebook ↗')}</a><br>${tr('Record both surveys, then print or save your results as a PDF.')}</p>
+        <h3>${tr('Python commands')}</h3><div data-guide-reference></div>
+        <h3>${tr('Keyboard controls')}</h3><dl class="shortcuts"><div><dt><kbd>Tab</kbd></dt><dd>${tr('Move between controls')}</dd></div><div><dt data-guide-key><kbd>←</kbd> <kbd>→</kbd></dt><dd data-guide-key-action>${tr('Adjust a focused slider by one degree')}</dd></div><div><dt><kbd>Ctrl / ⌘</kbd> + <kbd>Enter</kbd></dt><dd>${tr('Run the code in the editor')}</dd></div><div><dt><kbd>Esc</kbd></dt><dd>${tr('Close the guide or return from an expanded view')}</dd></div></dl>
+        <p data-rover-shortcuts hidden>${tr('For long drives choose a 30 cm step, then switch to 10 cm to approach the marker. With a rover button focused, use ↑ or ↓ to drive one step, ← or → to steer 15°, and P to stop and park.')}</p>
+        <details class="mission-science" data-mission-science hidden><summary>${tr('About the Mars story')}</summary><p>${tr('Kite, Pip and Ember Station are part of this fictional expedition. Your Houston team rehearses the rover\'s sample run with a simulated arm under Mars gravity.')}</p><p>${tr('Curiosity surface images courtesy NASA/JPL-Caltech. Panoramas by MarsScapes.')}</p></details>
+        <p class="save-status">${icon('save', 14)}<span data-save-label>${tr('Progress saved on this device')}</span></p>
       </div></dialog>`
   const $ = (s) => root.querySelector(s)
   const $$ = (s) => [...root.querySelectorAll(s)]
   let state = {}, missionKey = '', missionIndex = -1, mapOpen = !!handlers.startsOnMap, allJoints = false, currentCodeKey = '', referenceKey = ''
   let goalKey = '', sliderKey = '', mapKey = '', viewportExpanded = false
+  const language = mountLanguage(root, () => ({seriesId: state.seriesId, mapOpen, saveWarning: state.saveWarning}))
   const viewport = $('[data-viewport]'), editor = $('[data-editor]')
   const guide = $('.guide-dialog'), expandButton = $('[data-action=expand]')
   const readouts = $('[data-readouts]'), commandGuide = $('[data-command-guide]')
@@ -314,7 +319,7 @@ export function mountUI(root, handlers = {}) {
   function activeMission() {return state.missions?.[state.missionIndex] || {}}
   function activeSeries() {
     return state.series?.find(item => item.id === state.seriesId) ||
-      {id:'field', title:'Field Crew', missions:state.missions || [], completed:state.completed || []}
+      {id:'field', title:tr('Field Crew'), missions:state.missions || [], completed:state.completed || []}
   }
   function armDocked() {
     return state.seriesId !== 'mars' || !!(state.rover?.aligned && state.rover.parked)
@@ -323,9 +328,9 @@ export function mountUI(root, handlers = {}) {
   function setDriveLabels() {
     for (const [i, control] of drivePad.entries()) {
       if (control.act !== 'drive') continue
-      const name = (control.id === 'forward' ? 'Drive forward ' : 'Reverse ') + driveStep() + ' cm'
+      const name = tr(control.id === 'forward' ? 'Drive forward {step} cm' : 'Reverse {step} cm', {step:driveStep()})
       roverButtons[i].setAttribute('aria-label', name)
-      roverButtons[i].title = name + ' (' + control.key.replace('Arrow', '') + ')'
+      roverButtons[i].title = name + ' (' + tr(control.key.replace('Arrow', '')) + ')'
     }
   }
 
@@ -338,36 +343,36 @@ export function mountUI(root, handlers = {}) {
     const located = !!target && Number.isFinite(rover.positionError) && Number.isFinite(rover.heading)
     const ready = located && state.ready !== false && !state.loadError
     const atWork = located && armDocked()
-    let phase = 'Route', cue = 'Finding the next science stop…', turn = 0
+    let phase = tr('Route'), cue = tr('Finding the next science stop…'), turn = 0
     if (located) {
       // Chassis heading is measured CCW from +X; the pointer shows the
       // direction to steer relative to the rover’s own forward axis.
       const bearing = rover.inRange ? target.heading :
         Math.atan2(target.y - rover.y, target.x - rover.x) * 180 / Math.PI
       turn = ((bearing - rover.heading + 540) % 360) - 180
-      const side = turn < 0 ? 'right' : 'left'
+      const side = turn < 0 ? tr('right') : tr('left')
       const angle = Math.round(Math.abs(turn))
       if (atWork) {
-        phase = 'Arm ready'
-        cue = 'Parked on target. Use the onboard arm.'
+        phase = tr('Arm ready')
+        cue = tr('Parked on target. Use the onboard arm.')
       } else if (rover.aligned) {
-        phase = 'On target'
-        cue = 'Press Park to set the brake and use the arm.'
+        phase = tr('On target')
+        cue = tr('Press Park to set the brake and use the arm.')
       } else if (rover.inRange) {
-        phase = 'Line up'
-        cue = 'Turn ' + side + ' to face ' + Math.round(target.heading) + '°, then park.'
+        phase = tr('Line up')
+        cue = tr('Turn {side} to face {heading}°, then park.', {side, heading:Math.round(target.heading)})
       } else {
-        phase = state.roverBusy ? 'Driving' : rover.parked ? 'Brake set' : 'Drive'
-        if (angle > 8) cue = 'Turn ' + side + ' about ' + angle + '° toward the stop.'
-        else if (driveStep() === 30 && rover.positionError < .27) cue = 'Switch to 10 cm steps for the final approach.'
-        else if (driveStep() === 10 && rover.positionError > .45) cue = 'Choose a 30 cm step for this stretch.'
-        else cue = 'Drive in ' + driveStep() + ' cm steps, then park.'
+        phase = state.roverBusy ? tr('Driving') : rover.parked ? tr('Brake set') : tr('Drive')
+        if (angle > 8) cue = tr('Turn {side} about {angle}° toward the stop.', {side, angle})
+        else if (driveStep() === 30 && rover.positionError < .27) cue = tr('Switch to 10 cm steps for the final approach.')
+        else if (driveStep() === 10 && rover.positionError > .45) cue = tr('Choose a 30 cm step for this stretch.')
+        else cue = tr('Drive in {step} cm steps, then park.', {step:driveStep()})
       }
     }
-    assignText(targetText, target?.name || 'Science stop')
+    assignText(targetText, target?.name || tr('Science stop'))
     assignText(phaseText, phase)
     assignText(cueText, cue)
-    assignText(rangeText, located ? Math.round(rover.positionError * 100) + ' cm' : '—')
+    assignText(rangeText, located ? Math.round(rover.positionError * 100) + ' ' + tr('cm') : '—')
     assignText(headingText, located ? Math.round(rover.heading) + '°' : '—')
     pointer.setAttribute('transform', 'rotate(' + -Math.round(turn) + ' 22 22)')
     dock.dataset.docked = String(!!atWork)
@@ -392,8 +397,8 @@ export function mountUI(root, handlers = {}) {
     root.dataset.series = selected.id
     root.toggleAttribute('data-openarm', openarm)
     assignText($('[data-series-current-name]'), selected.title)
-    $('[data-action=series]').title = 'Choose mission series · ' + selected.title
-    $('[data-action=series]').setAttribute('aria-label', 'Choose mission series, current series ' + selected.title)
+    $('[data-action=series]').title = tr('Choose mission series · {series}', {series:selected.title})
+    $('[data-action=series]').setAttribute('aria-label', tr('Choose mission series, current series {series}', {series:selected.title}))
     $('[data-reef-notebook]').hidden = selected.id !== 'reef'
     $('[data-mission-science]').hidden = selected.id !== 'mars' || openarm
     $('[data-rover-shortcuts]').hidden = selected.id !== 'mars' || openarm
@@ -403,37 +408,37 @@ export function mountUI(root, handlers = {}) {
     const skills = selected.id === 'skills'
     const detail = $('[data-action=camera-pad]')
     detail.hidden = !suturing && !openarm && !skills
-    const detailLabel = openarm || skills ? 'Close-up' : 'Pad detail'
+    const detailLabel = openarm || skills ? tr('Close-up') : tr('Pad detail')
     detail.setAttribute('aria-label', detailLabel)
     assignText(detail.querySelector('span'), detailLabel)
     $('[data-action=camera-side]').hidden = (!suturing || openarm) && !skills
     $('.segmented').hidden = suturing || openarm
-    $('[data-mode=sliders]').textContent = medical ? 'Manual' : 'Sliders'
-    assignText($('[data-side-description]'), medical ? 'Your arm commands, written in Python.' : 'Your slider moves, written in Python.')
+    $('[data-mode=sliders]').textContent = medical ? tr('Manual') : tr('Sliders')
+    assignText($('[data-side-description]'), medical ? tr('Your arm commands, written in Python.') : tr('Your slider moves, written in Python.'))
     $('[data-guide-intro]').innerHTML = selected.id === 'reef' ?
-      'Use <strong>read</strong> to take a measurement. Tap a sensor name below the scene to locate it. Run your code to see its value. Save one in a variable, then use <strong>if</strong> to make a decision. Left steadies a load while Right picks up parts. Use <strong>both</strong> to carry a shared load. Choose <strong>Top view</strong> to see the layout. Open the run log to compare readings and trace your decisions. <strong>Try survey B</strong> changes the conditions and keeps your code. The survey data and limits are simulated for these exercises.' : skills ?
-      'In the first six lessons, tap a block to add it under <strong>Start</strong>. Change its numbers and watch the Python change. Choose <strong>Python</strong> to type your own version. Your blocks and your typed draft are saved separately. Reset restores both starters. From lesson 7, write Python to inspect the line and deliver crates.' : openarm ?
-      'Orange marks Left and teal marks Right. Use <strong>move</strong> to line up the jaws with the marked target, then give the action on a separate line. Run a few lines at a time and check the run log. Each run starts with both tools home. The model follows guided paths.' +
-        (suturing ? ' This exercise uses a silicone practice pad and a simplified knot. It does not simulate tissue or thread forces.' : '') : suturing ?
-      'Watch the curved practice needle in the jaws. One tool guides it beneath the split pad. The other catches it at the opposite guide and draws the thread through. The pattern atlas shows the route above and below the seam. A bench clip finishes each strand. The model checks arm clearance and needle travel. It uses fixed guides and leaves out tissue forces, thread tension and knots.' : medical ?
-      'Choose Left or Right. Move to a marked station, then open or close the gripper. Each move appears in the Python mirror. Give one tool room to leave the exchange cradle before the other moves in.' :
-      'Start with the mission goals. Move the arm, watch how it responds, then choose <strong>Check mission</strong>. Open a hint when you want a clue.'
-    $('[data-guide-key]').innerHTML = openarm || skills ? '<kbd>Esc</kbd>' : medical ? '<kbd>Space</kbd> / <kbd>Enter</kbd>' : '<kbd>←</kbd> <kbd>→</kbd>'
-    assignText($('[data-guide-key-action]'), openarm || skills ? 'Stop playback' : suturing ? 'Orbit the focused workcell. Use + or − to zoom.' : medical ? 'Activate a focused arm control' : 'Adjust a focused slider by one degree')
+      tr('Use <strong>read</strong> to take a measurement. Tap a sensor name below the scene to locate it. Run your code to see its value. Save one in a variable, then use <strong>if</strong> to make a decision. Left steadies a load while Right picks up parts. Use <strong>both</strong> to carry a shared load. Choose <strong>Top view</strong> to see the layout. Open the run log to compare readings and trace your decisions. <strong>Try survey B</strong> changes the conditions and keeps your code. The survey data and limits are simulated for these exercises.') : skills ?
+      tr('In the first six lessons, tap a block to add it under <strong>Start</strong>. Change its numbers and watch the Python change. Choose <strong>Python</strong> to type your own version. Your blocks and your typed draft are saved separately. Reset restores both starters. From lesson 7, write Python to inspect the line and deliver crates.') : openarm ?
+      tr('Orange marks Left and teal marks Right. Use <strong>move</strong> to line up the jaws with the marked target, then give the action on a separate line. Run a few lines at a time and check the run log. Each run starts with both tools home. The model follows guided paths.') +
+        (suturing ? (' ' + tr('This exercise uses a silicone practice pad and a simplified knot. It does not simulate tissue or thread forces.')) : '') : suturing ?
+      tr('Watch the curved practice needle in the jaws. One tool guides it beneath the split pad. The other catches it at the opposite guide and draws the thread through. The pattern atlas shows the route above and below the seam. A bench clip finishes each strand. The model checks arm clearance and needle travel. It uses fixed guides and leaves out tissue forces, thread tension and knots.') : medical ?
+      tr('Choose Left or Right. Move to a marked station, then open or close the gripper. Each move appears in the Python mirror. Give one tool room to leave the exchange cradle before the other moves in.') :
+      tr('Start with the mission goals. Move the arm, watch how it responds, then choose <strong>Check mission</strong>. Open a hint when you want a clue.')
+    $('[data-guide-key]').innerHTML = openarm || skills ? '<kbd>Esc</kbd>' : medical ? `<kbd>${tr('Space')}</kbd> / <kbd>Enter</kbd>` : '<kbd>←</kbd> <kbd>→</kbd>'
+    assignText($('[data-guide-key-action]'), openarm || skills ? tr('Stop playback') : suturing ? tr('Orbit the focused workcell. Use + or − to zoom.') : medical ? tr('Activate a focused arm control') : tr('Adjust a focused slider by one degree'))
     const tabs = [], choices = []
     for (const item of items) {
       const isCurrent = item.id === selected.id
       const count = item.completed?.length || 0, total = item.missions?.length || 0
       const title = html(item.title), id = html(item.id)
       const progress = count + ' / ' + total
-      const name = html(item.title + ', ' + count + ' of ' + total + ' missions complete')
+      const name = html(item.title + ', ' + tr('{done} of {total} missions complete', {done:count, total}))
       tabs.push('<button type="button" data-series-choice="' + id + '" aria-pressed="' + isCurrent + '" aria-label="' + name + '">' +
         '<span>' + title + '</span><small>' + progress + '</small></button>')
       const illustration = seriesArt[item.id]?.(false) ?? missionPatch(item.missions?.[0]?.id)
       choices.push('<button type="button" class="series-choice" data-series-choice="' + id + '" aria-label="' + name + '" aria-pressed="' + isCurrent + '">' +
         '<span class="series-choice-art">' + illustration + '</span>' +
         '<span class="series-choice-copy"><strong>' + title + '</strong><span>' + html(item.summary) + '</span></span>' +
-        '<span class="series-choice-footer"><span>' + count + ' of ' + total + ' complete</span><span>View map ' + icon('arrow', 15) + '</span></span></button>')
+        '<span class="series-choice-footer"><span>' + tr('{done} of {total} complete', {done:count, total}) + '</span><span>' + tr('View map') + ' ' + icon('arrow', 15) + '</span></span></button>')
     }
     $('[data-map-series]').innerHTML = tabs.join('')
     $('[data-series-choices]').innerHTML = choices.join('')
@@ -447,23 +452,23 @@ export function mountUI(root, handlers = {}) {
     const key = [item.id, done.size, resumeIndex, finished, started].join('/')
     if (storyKey === key) return
     storyKey = key
-    const title = finished ? (item.endingTitle || item.title + ' complete') : item.title
+    const title = finished ? (item.endingTitle || item.title + (' ' + tr('complete'))) : item.title
     const summary = item.intro || item.summary
     assignText($('[data-map-title]'), title)
     $('[data-page-summary]').hidden = finished
     assignText($('[data-page-summary]'), summary)
     $('[data-series-ending]').hidden = !finished
-    assignText($('[data-series-ending]'), finished ? item.ending || 'Your crew completed every mission. Revisit any stop on the map.' : '')
-    assignText($('[data-story-origin]'), storyOrigins[item.id] ?? 'Robotics workbench')
+    assignText($('[data-series-ending]'), finished ? item.ending || tr('Your crew completed every mission. Revisit any stop on the map.') : '')
+    assignText($('[data-story-origin]'), storyOrigins[item.id] ?? tr('Robotics workbench'))
     $('[data-map-art]').innerHTML = seriesArt[item.id]?.(finished) ?? missionPatch(missions[finished ? missions.length - 1 : 0]?.id)
-    assignText($('[data-resume-text]'), finished ? 'Revisit final mission' : (started ? 'Resume mission ' : 'Start mission ') + two(resumeIndex + 1))
+    assignText($('[data-resume-text]'), finished ? tr('Revisit final mission') : tr(started ? 'Resume mission {number}' : 'Start mission {number}', {number:two(resumeIndex + 1)}))
   }
   function updateSkipLink() {
     // The homepage loads assets under /v2/. Skip within the current document
     // even when its base URL points to that other directory.
     const skip = $('.skip')
     skip.href = new URL(mapOpen ? '#map' : '#control-desk', location.href).href
-    assignText(skip, mapOpen ? 'Skip to mission map' : 'Skip to robot controls')
+    assignText(skip, mapOpen ? tr('Skip to mission map') : tr('Skip to robot controls'))
   }
   function toggleMap(open) {
     const changed = mapOpen !== open
@@ -475,7 +480,7 @@ export function mountUI(root, handlers = {}) {
       if ((button.dataset.action === 'map') === open) button.setAttribute('aria-current', 'page')
       else button.removeAttribute('aria-current')
     }
-    assignText($('[data-page-title]'), open ? 'Mission map' : 'Robot workbench')
+    assignText($('[data-page-title]'), open ? tr('Mission map') : tr('Robot workbench'))
     if (changed) handlers.onMapChange?.(open)
     if (!open) skillsBench.resize()
     else updateMap()
@@ -495,16 +500,16 @@ export function mountUI(root, handlers = {}) {
     const markup = (state.missions || []).map((m, i) => {
       const locked = !done.has(i) && i !== state.missionIndex && (unlocked ? !unlocked.has(i) : i > frontier && frontier !== -1)
       const status = done.has(i) ? 'complete' : i === state.missionIndex ? 'current' : locked ? 'locked' : 'available'
-      const statusLabel = {complete:'Complete', current:'Current mission', locked:'Locked', available:'Open mission'}[status]
-      const actionLabel = locked ? 'After mission ' + two(i) : done.has(i) ? 'Revisit mission' : i === resumeIndex && started ? 'Resume mission' : 'Start mission'
+      const statusLabel = {complete:tr('Complete'), current:tr('Current mission'), locked:tr('Locked'), available:tr('Open mission')}[status]
+      const actionLabel = locked ? tr('After mission {number}', {number:two(i)}) : done.has(i) ? tr('Revisit mission') : i === resumeIndex && started ? tr('Resume mission') : tr('Start mission')
       const stateIcon = locked ? 'lock' : done.has(i) ? 'check' : 'arrow'
       const mapTitle = m.shortTitle || m.title
       const skills = state.seriesId === 'skills'
-      const mode = skills ? (m.blocks ? 'Blocks + Python. ' : 'Python only. ') : ''
-      const label = 'Mission ' + (i + 1) + ', ' + mapTitle + (mapTitle === m.title ? '' : ' (' + m.title + ')') + '. ' + mode + statusLabel + '. ' + actionLabel
+      const mode = skills ? (m.blocks ? (tr('Blocks + Python.') + ' ') : (tr('Python only.') + ' ')) : ''
+      const label = (tr('Mission') + ' ') + (i + 1) + ', ' + mapTitle + (mapTitle === m.title ? '' : ' (' + m.title + ')') + '. ' + mode + statusLabel + '. ' + actionLabel
       return '<li><button type="button" data-mission-index="' + i + '" data-status="' + status + '" aria-label="' + html(label) + '" ' + (locked ? 'disabled' : '') + '>' +
         '<span class="map-index">' + two(i + 1) + '</span>' +
-        (skills ? '<span class="map-mode">' + (m.blocks ? '<span>Blocks</span>+ ' : '') + 'Python</span>' : '') +
+        (skills ? '<span class="map-mode">' + (m.blocks ? `<span>${tr('Blocks')}</span>+ ` : '') + 'Python</span>' : '') +
         '<span class="map-emblem">' + missionPatch(m.id) + '</span>' +
         '<span class="map-title"><strong>' + html(mapTitle) + '</strong><small>' + html(m.concept) + '</small></span>' +
         '<span class="map-status">' + icon(stateIcon, 14) + actionLabel + '</span></button></li>'
@@ -518,7 +523,7 @@ export function mountUI(root, handlers = {}) {
     const selector = $('[data-action=all-joints]')
     selector.hidden = subset.length === joints.length
     selector.setAttribute('aria-expanded', allJoints)
-    assignText($('[data-all-joints-label]'), allJoints ? 'Guided joints' : 'All joints')
+    assignText($('[data-all-joints-label]'), allJoints ? tr('Guided joints') : tr('All joints'))
     const key = JSON.stringify(shown.map(({id,label,min,max,step,unit}) => [id,label,min,max,step,unit]))
     if (key !== sliderKey) {
       $('[data-joint-list]').innerHTML = shown.map((j) => {
@@ -533,26 +538,18 @@ export function mountUI(root, handlers = {}) {
       const value = Number.isFinite(j.value) ? j.value : Number(j.value) || 0
       if (Number(range.value) !== value) range.value = value
       assignText(el.querySelector('output'), value + unit)
-      range.setAttribute('aria-valuetext', value + ' degrees')
+      range.setAttribute('aria-valuetext', value + (' ' + tr('degrees')))
       range.style.setProperty('--fill', (100 * (value - j.min) / (j.max - j.min)) + '%')
       range.disabled = state.busy || state.roverBusy || state.ready === false || !armDocked()
       const target = j.target ?? mission.targets?.[j.id]
       const tick = el.querySelector('.target-tick')
       tick.hidden = !Number.isFinite(target)
       if (!tick.hidden) tick.style.left = (100 * (target - j.min) / (j.max - j.min)) + '%'
-      assignText(el.querySelector('[data-target-label]'), tick.hidden ? '' : 'Goal ' + target + unit)
+      assignText(el.querySelector('[data-target-label]'), tick.hidden ? '' : (tr('Goal') + ' ') + target + unit)
     })
   }
-  // Left is a fixture in solo mode. Adapt explanatory prose only, leaving
-  // learner programs, command examples and mission identifiers untouched.
   function toolText(value) {
-    if (!value || !root.hasAttribute('data-clamp')) return value
-    return value.replace('Meet the two arms', 'Meet Left and Right')
-      .replace('OpenArm pair','robot and clamp').replace('OpenArm practice','robot practice')
-      .replace('On OpenArm,','Here,').replace('one OpenArm action','one action')
-      .replace('an OpenArm command','a command')
-      .replace(/\bleft arm\b/gi,'left clamp').replace(/\ban arm\b/g,'a tool')
-      .replace(/\btwo-arm\b/g,'two-tool').replace(/\barms\b/g,'tools').replace(/\barm\b(?! and clamp)/g,'tool')
+    return value && root.hasAttribute('data-clamp') ? clampInstructions(value) : value
   }
 
   function referenceRows(items) {
@@ -568,7 +565,7 @@ export function mountUI(root, handlers = {}) {
     $('.stage').classList.toggle('is-expanded', value)
     document.body.classList.toggle('sim-expanded', value)
     expandButton.innerHTML = icon(value ? 'minimize' : 'expand', 16)
-    expandButton.setAttribute('aria-label', value ? 'Exit expanded view' : 'Expand simulator')
+    expandButton.setAttribute('aria-label', value ? tr('Exit expanded view') : tr('Expand simulator'))
     expandButton.setAttribute('aria-pressed', String(value))
     window.dispatchEvent(new Event('resize'))
   }
@@ -588,12 +585,12 @@ export function mountUI(root, handlers = {}) {
   }
   function renderDialPosition() {
     if (!dialMode) return
-    if (!Number.isFinite(measured[dialMode])) { dial.setAttribute('aria-label', 'Waiting for the measured joint angle'); return }
+    if (!Number.isFinite(measured[dialMode])) { dial.setAttribute('aria-label', tr('Waiting for the measured joint angle')); return }
     const value = Math.round(measured[dialMode])
     if (dialMode === 'gripper') dialFinger.setAttribute('transform', 'rotate(' + (value - 15) * .48 + ' 36 41)')
     else dialNeedle.setAttribute('transform', 'rotate(' + -value + ' 32 33)')
-    const goal = dialMode === 'base' && Number.isFinite(dialTarget) ? ', goal ' + dialTarget + ' degrees' : ''
-    dial.setAttribute('aria-label', 'Measured ' + dialMode + ' angle ' + value + ' degrees' + goal)
+    const goal = dialMode === 'base' && Number.isFinite(dialTarget) ? tr(', goal {target} degrees', {target:dialTarget}) : ''
+    dial.setAttribute('aria-label', tr('Measured {joint} angle {value} degrees', {joint:tr(dialMode), value}) + goal)
   }
   function focusMission() {
     $('.lesson-tools').scrollTop = 0
@@ -617,7 +614,7 @@ export function mountUI(root, handlers = {}) {
     joints.forEach((joint, index) => {
       const angle = measured[joint.id]
       const rounded = Math.round(angle * 10) / 10
-      assignText(readoutCells[index], Number.isFinite(angle) ? rounded.toFixed(1) + '°' : '—')
+      assignText(readoutCells[index], Number.isFinite(angle) ? decimal(rounded) + '°' : '—')
     })
   }
 
@@ -628,16 +625,16 @@ export function mountUI(root, handlers = {}) {
     const goalHeading = $('[data-goal-heading]')
     if (state.mode === 'blocks' && mission.id === 'skills-home') goals[0].text = mission.objective
     if (state.seriesId === 'mars' && !mission.scene?.openarm) {
-      const parked = armDocked(), stop = state.rover?.target?.name || 'the science stop'
-      assignText(goalHeading, (parked ? 'Parked at ' : 'Park at ') + stop)
+      const parked = armDocked(), stop = state.rover?.target?.name || tr('the science stop')
+      assignText(goalHeading, tr(parked ? 'Parked at {place}' : 'Park at {place}', {place:stop}))
       goalHeading.dataset.met = String(parked)
     } else {
-      assignText(goalHeading, 'Mission goals')
+      assignText(goalHeading, tr('Mission goals'))
       delete goalHeading.dataset.met
     }
     const markup = goals.map(({text, met}, i) =>
       '<li data-met="' + met + '"><span class="goal-check" aria-hidden="true">' + (met ? icon('check', 12) : i + 1) +
-      '</span><span>' + (met ? '<span class="visually-hidden">Reached. </span>' : '') + html(text) + '</span></li>'
+      '</span><span>' + (met ? `<span class="visually-hidden">${tr('Reached.')} </span>` : '') + html(text) + '</span></li>'
     ).join('')
     if (goalKey !== markup) { $('[data-goal-list]').innerHTML = markup; goalKey = markup }
   }
@@ -646,6 +643,7 @@ export function mountUI(root, handlers = {}) {
     const starting = next.busy && !state.busy
     const showResult = next.feedback && next.feedback !== state.feedback
     state = next
+    language.disabled = !!(state.busy || state.roverBusy)
     const mission = activeMission()
     updateSeriesChooser()
     updateRobot(state, mission)
@@ -673,7 +671,7 @@ export function mountUI(root, handlers = {}) {
     holding.hidden = !isMars || typeof state.holding !== 'boolean'
     if (!holding.hidden) {
       holding.dataset.value = String(state.holding)
-      assignText($('[data-held-label]'), state.holding ? 'Holding' : 'Clear')
+      assignText($('[data-held-label]'), state.holding ? tr('Holding') : tr('Clear'))
     }
     const ready = state.ready !== false && !state.loadError, loading = !ready
     const codeMode = isWorkcell || (state.mode || mission.mode) === 'code'
@@ -696,8 +694,8 @@ export function mountUI(root, handlers = {}) {
     for (let i = 0; i < total; i++) segments.children[i].classList.toggle('done', completed().has(i))
     segments.setAttribute('aria-valuemax', total)
     segments.setAttribute('aria-valuenow', done)
-    segments.setAttribute('aria-valuetext', done + ' of ' + total + ' missions complete')
-    assignText($('[data-mission-count]'), (isMars ? 'Mars ' : state.seriesId === 'reef' ? 'Dive ' : 'Mission ') + two(missionIndex + 1) + ' / ' + two(total))
+    segments.setAttribute('aria-valuetext', tr('{done} of {total} missions complete', {done, total}))
+    assignText($('[data-mission-count]'), (isMars ? 'Mars ' : state.seriesId === 'reef' ? (tr('Dive') + ' ') : (tr('Mission') + ' ')) + two(missionIndex + 1) + ' / ' + two(total))
     assignText($('[data-concept]'), toolText(mission.concept))
     assignText($('[data-mission-title]'), toolText(mission.title))
     let brief = mission.brief
@@ -707,7 +705,7 @@ export function mountUI(root, handlers = {}) {
     const hintCount = state.hintCount || 0
     const hintTotal = state.hintTotal ?? mission.hints?.length ?? 0
     $('[data-action=hint]').disabled = hintTotal > 0 && hintCount >= hintTotal
-    assignText($('[data-hint-label]'), hintCount ? (hintCount >= hintTotal ? 'Hints explored' : 'Next hint') : 'Get a hint')
+    assignText($('[data-hint-label]'), hintCount ? (hintCount >= hintTotal ? tr('Hints explored') : tr('Next hint')) : tr('Get a hint'))
     assignText($('[data-hint-counter]'), hintTotal ? hintCount + ' / ' + hintTotal : '')
     assignText($('[data-hint-text]'), toolText(state.hint))
     const feedback = state.feedback || {}
@@ -724,12 +722,12 @@ export function mountUI(root, handlers = {}) {
     $('[data-hint-text]').hidden = won || !state.hint
     $('[data-action=check]').disabled = !ready || state.busy || state.roverBusy
     $('[data-action=next]').hidden = !won
-    assignText($('[data-next-label]'), missionIndex + 1 < total ? 'Next mission' : isMars || isMedical || isWorkcell ? 'Read the ending' : 'View mission map')
+    assignText($('[data-next-label]'), missionIndex + 1 < total ? tr('Next mission') : isMars || isMedical || isWorkcell ? tr('Read the ending') : tr('View mission map'))
     $('[data-stage-message]').hidden = !loading
     $('[data-action=retry]').hidden = !state.loadError
     $('.loader').hidden = !!state.loadError
-    assignText($('[data-load-text]'), state.loadError ? String(state.loadError.message || state.loadError) : 'Starting the simulator…')
-    assignText($('[data-sim-status]'), state.loadError ? 'Offline' : loading ? 'Starting' : 'Live simulation')
+    assignText($('[data-load-text]'), state.loadError ? String(state.loadError.message || state.loadError) : tr('Starting the simulator…'))
+    assignText($('[data-sim-status]'), state.loadError ? tr('Offline') : loading ? tr('Starting') : tr('Live simulation'))
     $('.sim-status').classList.toggle('is-live', ready)
     for (const modeButton of $$('[data-mode]')) {
       modeButton.setAttribute('aria-pressed', String(modeButton.dataset.mode === (state.mode || mission.mode)))
@@ -738,8 +736,8 @@ export function mountUI(root, handlers = {}) {
     $('[data-slider-area]').hidden = codeMode
     $('[data-editor-area]').hidden = !codeMode
     skillsBench.update(state, mission, mapOpen)
-    assignText($('[data-control-heading]'), state.mode === 'blocks' ? 'Your program' : codeMode ? 'Python editor' : isMedical ? 'Arm controls' : 'Joint controls')
-    assignText($('[data-control-link]'), state.mode === 'blocks' ? 'Edit blocks' : codeMode ? 'Edit Python' : 'Controls')
+    assignText($('[data-control-heading]'), state.mode === 'blocks' ? tr('Your program') : codeMode ? tr('Python editor') : isMedical ? tr('Arm controls') : tr('Joint controls'))
+    assignText($('[data-control-link]'), state.mode === 'blocks' ? tr('Go to blocks') : codeMode ? tr('Edit Python') : tr('Controls'))
     $('[data-action=to-controls]').disabled = !!state.busy
     $('[data-joint-list]').hidden = isMedical
     if (isMedical) $('[data-action=all-joints]').hidden = true
@@ -754,7 +752,7 @@ export function mountUI(root, handlers = {}) {
     $('[data-playback-speed]').disabled = !ready
     if (isWorkcell && wasStopping && !state.busy) $('[data-action=run]').focus({preventScroll:true})
     if (isWorkcell && wasRunning && state.busy) $('[data-action=suture-stop]').focus({preventScroll:true})
-    assignText($('[data-run-label]'), state.busy && !state.roverBusy ? 'Running…' : state.mode === 'blocks' ? 'Run blocks' : 'Run Python')
+    assignText($('[data-run-label]'), state.busy && !state.roverBusy ? tr('Running…') : state.mode === 'blocks' ? tr('Run blocks') : tr('Run Python'))
     $('[data-mirror-heading]').hidden = codeMode
     $('[data-side-description]').hidden = codeMode || isMedical
     $('[data-command-guide]').hidden = !codeMode
@@ -766,15 +764,15 @@ export function mountUI(root, handlers = {}) {
     const codeKey = missionKey + '/' + preview + '/' + (state.previewJoint || '')
     if (currentCodeKey !== codeKey) {
       const mirror = $('[data-mirror-code]')
-      mirror.innerHTML = codeMarkup(isMedical && !preview ? '# Make a move to see its code.' : preview, state.previewJoint)
+      mirror.innerHTML = codeMarkup(isMedical && !preview ? tr('# Make a move to see its code.') : preview, state.previewJoint)
       if (isMedical) mirror.scrollTop = mirror.scrollHeight
       currentCodeKey = codeKey
     }
     const refs = state.commandReference?.length ? state.commandReference : helpCommands
-    const roverReference = isMars && !isWorkcell ? '<details class="rover-reference"><summary>Drive with Python</summary><p>Put rover commands first. A program with a rover command starts this leg from its departure mark. An arm-only run keeps your parked rover in place.</p>' + referenceRows(travelCommands) + '</details>' : ''
+    const roverReference = isMars && !isWorkcell ? `<details class="rover-reference"><summary>${tr('Drive with Python')}</summary><p>${tr('Put rover commands first. A program with a rover command starts this leg from its departure mark. An arm-only run keeps your parked rover in place.')}</p>` + referenceRows(travelCommands) + '</details>' : ''
     const refHtml = referenceRows(refs) + roverReference
     if (referenceKey !== refHtml) {
-      assignText($('[data-examples-count]'), refs.length + (refs.length === 1 ? ' example' : ' examples'))
+      assignText($('[data-examples-count]'), refs.length + (refs.length === 1 ? (' ' + tr('example')) : (' ' + tr('examples'))))
       $('[data-reference]').innerHTML = refHtml
       $('[data-guide-reference]').innerHTML = refHtml
       referenceKey = refHtml
@@ -937,7 +935,7 @@ export function mountUI(root, handlers = {}) {
     // Preserve the learner's requested angle while the physical joint settles.
     for (const j of $$('[data-joint]')) {
       const reading = values?.[j.dataset.joint]
-      if (Number.isFinite(reading)) j.title = 'Measured position: ' + reading.toFixed(1) + '°'
+      if (Number.isFinite(reading)) j.title = (tr('Measured position:') + ' ') + decimal(reading) + '°'
     }
   }}
 }

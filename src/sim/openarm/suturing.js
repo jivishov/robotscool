@@ -1,3 +1,4 @@
+import { tr } from '../../i18n/index.js';
 import * as T from 'three';
 import { v, mesh, group, box, cylinder, shadow, grain, decal, hose, material, black, steel, rubber } from './model.js';
 import { padHeight, arc, held, dock, onNeedle } from './needle.js';
@@ -102,7 +103,7 @@ export function makePad(root,mission) {
     }
     for(let i=-9;i<=9;i++) box(root,steel,i%5===0?7:3,.5,.68,126*sign,25.5,i*9);
   }
-  decal(root,'SUTURE  /  TRAINER',72,10,'#1b313d','#eef6f8',-68,25.6,97).rotation.x=-Math.PI/2;
+  decal(root,tr('SUTURE  /  TRAINER'),72,10,'#1b313d','#eef6f8',-68,25.6,97).rotation.x=-Math.PI/2;
   const tab=group(root,-46,padHeight,mission.bites[0].z);
   const peach=material(0xc67658,.02,.57);
   box(tab,peach,13,10,8,0,4,0,2);
@@ -121,7 +122,7 @@ export function makePad(root,mission) {
     box(rest,steel,.7,1,16,sign*30,-.65,9);
   }
   box(rest,frame,38,1,8,0,-3,-9,1);
-  decal(rest,'NEEDLE',34,6,'#1b313d','#eef6f8',0,-2.4,-9).rotation.x=-Math.PI/2;
+  decal(rest,tr('NEEDLE'),34,6,'#1b313d','#eef6f8',0,-2.4,-9).rotation.x=-Math.PI/2;
   const drawNeedle=makeNeedle(root);
   const knot=group(root,mission.knot,35,0);
   hose(knot,ink,1.02,[[-3,0,2],[2,.4,-1],[1,1.6,-2.6],[-1,2,0],[1,1,2],[3,0,-3]]);

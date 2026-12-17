@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import * as THREE from 'three';
 import { SO101_BASE_Z } from './joints.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -280,7 +281,7 @@ export function makeMedicalRoom(
     SO101_BASE_Z,
   );
   board.castShadow = false;
-  for (const [i, side] of ['LEFT', 'RIGHT'].entries()) {
+  for (const [i, side] of [tr('LEFT'), tr('RIGHT')].entries()) {
     const [x, y] = bases[i],
       color = i ? coral : teal;
     plaque(root, side, x + (i ? -0.034 : 0.034), y - 0.072, 0.06, color, '#fff7d9');
@@ -334,7 +335,7 @@ export function makeMedicalRoom(
   const programPlate = part(
     root,
     new THREE.PlaneGeometry(0.136, 0.026),
-    sign('BAYOU SHIFT', '#38585a', '#e9e9ce'),
+    sign(tr('BAYOU SHIFT'), '#38585a', '#e9e9ce'),
     -0.208,
     -0.157,
     SO101_BASE_Z + 0.0004,
@@ -343,14 +344,14 @@ export function makeMedicalRoom(
   const exercise = part(
     root,
     new THREE.PlaneGeometry(0.124, 0.018),
-    sign('CARRIER RELAY', '#c1cfc4', '#314d50'),
+    sign(tr('CARRIER RELAY'), '#c1cfc4', '#314d50'),
     -0.208,
     -0.182,
     SO101_BASE_Z + 0.0004,
   );
   exercise.castShadow = false;
   const relay = exercise.material,
-    practice = sign('COORDINATION', '#c1cfc4', '#314d50');
+    practice = sign(tr('COORDINATION'), '#c1cfc4', '#314d50');
   return {
     root,
     board,

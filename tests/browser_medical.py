@@ -215,6 +215,9 @@ def exercise_medical(page: Page, screenshots: Path):
     expect(page.locator('[data-status=complete]')).to_have_count(8)
     photograph(page, screenshots / 'medical-ending.png')
     page.reload(wait_until='domcontentloaded')
+    # The ending opens #map. A reload keeps the map and the completed lessons.
+    expect(page.locator('[data-status=complete]')).to_have_count(8)
+    resume_series(page)
     expect(action(page,'run')).to_be_enabled(timeout=90_000)
     expect(page.locator('[data-mission-title]')).to_have_text('Inside the Loop')
     select_series(page, 'mars')

@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { DOCK_TOLERANCE, signedDegrees } from './routes.js';
 
 const RAD = Math.PI / 180;
@@ -107,7 +108,7 @@ export class RoverDrive {
     const state = this.state();
     if (action === 'park') {
       if (!this.canSetBrake(state))
-        throw new Error('Let the rover settle level on its wheels before parking.');
+        throw new Error(tr('Let the rover settle level on its wheels before parking.'));
       // An interrupted drive brakes at its measured pose. Parking never seeks the science stop.
       if (this.inMotion) this.reference = { x: state.x, y: state.y, heading: state.heading };
       const { data } = this.engine;
@@ -119,12 +120,12 @@ export class RoverDrive {
       return 550;
     }
     const limit = action === 'drive' ? 100 : 180;
-    if (action !== 'drive' && action !== 'turn') throw new Error('Use drive, turn or park.');
+    if (action !== 'drive' && action !== 'turn') throw new Error(tr('Use drive, turn or park.'));
     if (!Number.isFinite(value) || Math.abs(value) > limit)
       throw new RangeError(
         action === 'drive'
-          ? 'Drive between −100 and 100 centimetres.'
-          : 'Turn between −180° and 180°.'
+          ? tr('Drive between −100 and 100 centimetres.')
+          : tr('Turn between −180° and 180°.')
       );
     const from =
       this.inMotion ||

@@ -22,14 +22,14 @@ def drag(session, start, end):
     touch('touchEnd', [])
 
 
-def phone_robot_picker(browser, url):
+def phone_robot_picker(browser, url, lang):
     with browser.new_context(viewport={'width': 320, 'height': 640}, has_touch=True,
                              is_mobile=True, reduced_motion='reduce') as context:
         page = context.new_page()
-        page.goto(url.rstrip('/')+'/?series=suturing', wait_until='domcontentloaded')
+        page.goto(url.rstrip('/')+f'/?series=suturing&lang={lang}', wait_until='domcontentloaded')
         q = page.locator
         for model in ('so101', 'openarm', 'dual-openarm', 'dual-so101'):
-            expect(q('[data-sim-status]')).to_have_text('Live simulation', timeout=90_000)
+            expect(q('[data-sim-status]')).to_have_text('Canlı simulyasiya' if lang == 'az' else 'Live simulation', timeout=90_000)
             q('[data-action=robot]').tap()
             dialog = q('.robot-dialog')
             expect(dialog).to_be_visible()
@@ -37,7 +37,7 @@ def phone_robot_picker(browser, url):
             q(f'[data-robot-choice="{model}"]').tap()
             expect(dialog).not_to_be_visible()
             expect(q('#app')).to_have_attribute('data-robot',model)
-            expect(q('[data-sim-status]')).to_have_text('Live simulation', timeout=90_000)
+            expect(q('[data-sim-status]')).to_have_text('Canlı simulyasiya' if lang == 'az' else 'Live simulation', timeout=90_000)
             expect(q('[data-viewport] canvas')).to_have_count(1)
             expect(q('[data-viewport] canvas')).to_have_attribute('data-robot',model)
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
@@ -48,6 +48,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--url', default='http://127.0.0.1:3000/')
     parser.add_argument('--browser', default=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium'))
+    parser.add_argument('--lang', choices=('az', 'en'), default='en')
     parser.add_argument('--no-webgl', action='store_true')
     parser.add_argument('--screenshot', type=Path, default=Path('/tmp/robotscool-tablet-touch.png'))
     args = parser.parse_args()
@@ -58,7 +59,8 @@ def main():
         context = browser.new_context(viewport={'width': 768, 'height': 1024}, has_touch=True,
                                       is_mobile=True, device_scale_factor=1, reduced_motion='reduce')
         page = context.new_page()
-        open_field(page, args.url)
+        az = args.lang == 'az'
+        open_field(page, f'{args.url}?lang={args.lang}', args.lang)
         expect(page.locator('[data-action="check"]')).to_be_enabled(timeout=90_000)
         assert page.evaluate("navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches")
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
@@ -73,7 +75,7 @@ def main():
         start = (box['x'] + box['width'] * .52, box['y'] + box['height'] * .52)
         drag(session, start, (start[0] + 75, start[1] + 18))
         assert page.screenshot(clip=center) != before, 'A one-finger orbit must change the live view'
-        page.get_by_role('button', name='Reset camera').tap()
+        page.get_by_role('button', name='Kameranı sıfırla' if az else 'Reset camera').tap()
         assert page.screenshot(clip=center) == before, 'Reset camera should restore the original view'
         hint = page.locator('[data-action="hint"]')
         hint.tap()
@@ -101,7 +103,7 @@ def main():
             return r.left >= 0 && r.right <= innerWidth;
         })"""), "A Mars station overflows the tablet width"
         page.locator('[data-action="resume-series"]').tap()
-        expect(page.locator('[data-mission-title]')).to_have_text('Find the carrier')
+        expect(page.locator('[data-mission-title]')).to_have_text('Siqnalı tut' if az else 'Find the carrier')
         start_range = reading(page, 'range')
         rover_button(page, 'forward').tap()
         settled(page)
@@ -120,7 +122,7 @@ def main():
         page.screenshot(path=args.screenshot, full_page=True)
         print(f'Chromium {browser.version}, 768 × 1024. Touch orbit and camera reset passed. '
               f'Slider dragged to {angle}° and reset. Field and Mars chooser, map and hint taps passed.')
-        phone_robot_picker(browser, args.url)
+        phone_robot_picker(browser, args.url, args.lang)
         browser.close()
 
 

@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { JOINTS } from './joints.js';
 import { objectNames } from './object-names.js';
 
@@ -65,10 +66,10 @@ export class MedicalWorld {
     return null;
   }
   setJoint() {
-    throw new Error('Choose a hand and a marked station for this workbench.');
+    throw new Error(tr('Choose a hand and a marked station for this workbench.'));
   }
   startRover() {
-    throw new Error('Driving is available on the Mars workbench.');
+    throw new Error(tr('Driving is available on the Mars workbench.'));
   }
   finishRover() {}
   resetArm() {
@@ -112,19 +113,19 @@ export class MedicalWorld {
 
   startBeat(actions) {
     if (this.impact)
-      throw new Error('The arms have stopped. Reset the workbench before trying again.');
+      throw new Error(tr('The arms have stopped. Reset the workbench before trying again.'));
     if (
       !Array.isArray(actions) ||
       !actions.length ||
       actions.length > 2 ||
       new Set(actions.map((a) => a.arm)).size !== actions.length
     )
-      throw new Error('Use one action per hand in a beat.');
+      throw new Error(tr('Use one action per hand in a beat.'));
     for (const a of actions) {
       if (!SIDES.includes(a.arm) || !['move', 'open', 'close'].includes(a.action))
-        throw new Error('Choose a hand, then move, open or close it.');
+        throw new Error(tr('Choose a hand, then move, open or close it.'));
       if (a.action === 'move' && !ALLOWED[a.arm].includes(a.target))
-        throw new Error('That station is outside this hand’s working area.');
+        throw new Error(tr('That station is outside this hand’s working area.'));
     }
     this.beat++;
     this.paired = actions.length === 2;

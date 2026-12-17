@@ -1,3 +1,4 @@
+import { localizeDocument, localizeStarter, tr } from './i18n/index.js';
 import { ROBOTS, robotChoices, singleWithClamp } from './robots.js';
 import { mountUI } from './ui/main.js';
 import { JOINTS } from './sim/joints.js';
@@ -10,16 +11,20 @@ import { REEF_SERIES, checkReefMission } from './learning/reef.js';
 import { isDocked } from './sim/routes.js';
 import { createProgressStore } from './progress.js';
 
+localizeDocument(document);
+
 const series = [SKILLS_SERIES, {
-  id: 'field', title: 'Field Crew',
-  summary: 'Send your first robot signal and program a parcel delivery.',
-  intro: 'Join the crew at the workbench. Steer the arm, write its first signal, then program a sample delivery.',
-  endingTitle: 'Field sample delivered',
-  ending: 'Your crew received the parcel on pad B. Both jaws let go and the sample stayed put.',
+  id: 'field', title: tr('Field Crew'),
+  summary: tr('Send your first robot signal and program a parcel delivery.'),
+  intro: tr('Join the crew at the workbench. Steer the arm, write its first signal, then program a sample delivery.'),
+  endingTitle: tr('Field sample delivered'),
+  ending: tr('Your crew received the parcel on pad B. Both jaws let go and the sample stayed put.'),
   missions: MISSIONS,
 }, MARS_SERIES, MEDICAL_SERIES, SUTURING_SERIES, REEF_SERIES].map(course => ({
   ...course,
-  missions: course.missions.map(m => ({ ...m, steps: m.goals, mode: m.mode === 'python' ? 'code' : 'sliders' })),
+  missions: course.missions.map(m => ({
+    ...m, starter: localizeStarter(m.starter), steps: m.goals, mode: m.mode === 'python' ? 'code' : 'sliders',
+  })),
 }));
 const store = createProgressStore(series);
 // The site opens on the last series' map. Keep existing direct lesson links
@@ -87,37 +92,37 @@ let lastRoverCode = '';
 // Short examples use different angles from the answer so pupils can adapt them.
 const references = {
   'first-contact': [
-    ['arm.base(10)', 'Turn the base to 10°.'],
-    ['arm.gripper(40)', 'Set the jaw angle to 40°.'],
+    ['arm.base(10)', tr('Turn the base to 10°.')],
+    ['arm.gripper(40)', tr('Set the jaw angle to 40°.')],
   ],
   'speak-python': [
-    ['arm.base(15)', 'Point the base to the positive side.'],
-    ['arm.base(-15)', 'Point the base to the negative side.'],
+    ['arm.base(15)', tr('Point the base to the positive side.')],
+    ['arm.base(-15)', tr('Point the base to the negative side.')],
   ],
   'sweep-the-bench': [
-    ['arm.base(15)', 'One line sends the arm to one angle.'],
-    ['arm.base(0)', 'Put this on a new line to return to center.'],
+    ['arm.base(15)', tr('One line sends the arm to one angle.')],
+    ['arm.base(0)', tr('Put this on a new line to return to center.')],
   ],
   'size-the-gap': [
-    ['arm.gripper(10)', 'A smaller angle closes the jaw.'],
-    ['arm.gripper(60)', 'A larger angle opens it wider.'],
+    ['arm.gripper(10)', tr('A smaller angle closes the jaw.')],
+    ['arm.gripper(60)', tr('A larger angle opens it wider.')],
   ],
   'mirror-moves': [
-    ['span = 10', 'Save a number with a name.'],
-    ['arm.base(-span)', 'Use the opposite of the saved angle.'],
+    ['span = 10', tr('Save a number with a name.')],
+    ['arm.base(-span)', tr('Use the opposite of the saved angle.')],
   ],
   'signal-in-threes': [
-    ['for turn in range(2):', 'Repeat the indented lines twice.'],
-    ['    arm.gripper(40)', 'Indent each move that belongs to the loop.'],
+    ['for turn in range(2):', tr('Repeat the indented lines twice.')],
+    ['    arm.gripper(40)', tr('Indent each move that belongs to the loop.')],
   ],
   'repair-the-route': [
-    ['arm.base(-10)', 'A minus sign changes the direction.'],
-    ['arm.gripper(40)', 'The command name has two p’s.'],
+    ['arm.base(-10)', tr('A minus sign changes the direction.')],
+    ['arm.gripper(40)', tr('The command name has two p’s.')],
   ],
   'special-delivery': [
-    ['arm.gripper(-8)', 'Close around the parcel. Open at 54°.'],
-    ['arm.shoulder(dock)', 'Lower the shoulder to your saved angle.'],
-    ['arm.base(30)', 'Turn from pad A to pad B.'],
+    ['arm.gripper(-8)', tr('Close around the parcel. Open at 54°.')],
+    ['arm.shoulder(dock)', tr('Lower the shoulder to your saved angle.')],
+    ['arm.base(30)', tr('Turn from pad A to pad B.')],
   ],
 };
 
@@ -165,7 +170,7 @@ const ui = mountUI(document.getElementById('app'), {
 });
 
 function recordWrite(saved) {
-  if (!saved) saveWarning = 'Some changes are available in this tab only.';
+  if (!saved) saveWarning = tr('Some changes are available in this tab only.');
 }
 
 function previewCode() {
@@ -379,7 +384,7 @@ function onUseBlocks() {
   if (busy || !mission.blocks || mode !== 'code' || !blockSource || blockError || blockSource === code) return;
   const restore = savedWork();
   onCode(blockSource);
-  feedback = {kind: 'info', text: 'Copied your blocks into Python.', restore};
+  feedback = {kind: 'info', text: tr('Copied your blocks into Python.'), restore};
   render();
 }
 
@@ -405,13 +410,13 @@ function onReset() {
     recordWrite(store.setAnswer(seriesId, index, ''));
   }
   code = startingCode();
-  let message = 'Back at the starting pose. Try another move.';
-  if (seriesId === 'skills') message = ROBOTS[robot].label + ' is back at the start. Try another program.';
-  if (rover) message = 'Back at departure. Your rover is ready to drive.';
-  if (seriesId === 'medical') message = 'Both arms are home. The practice block is back at its starting station.';
-  if (seriesId === 'suturing') message = 'Both arms are home. The practice pad is clear and the starter is ready.';
-  if (mission.scene?.openarm) message = 'Both arms are home. The starter program is ready.';
-  if (singleWithClamp(seriesId, mission, robot)) message = 'The arm and clamp are home. The starter is ready.';
+  let message = tr('Back at the starting pose. Try another move.');
+  if (seriesId === 'skills') message = ROBOTS[robot].label + (' ' + tr('is back at the start. Try another program.'));
+  if (rover) message = tr('Back at departure. Your rover is ready to drive.');
+  if (seriesId === 'medical') message = tr('Both arms are home. The practice block is back at its starting station.');
+  if (seriesId === 'suturing') message = tr('Both arms are home. The practice pad is clear and the starter is ready.');
+  if (mission.scene?.openarm) message = tr('Both arms are home. The starter program is ready.');
+  if (singleWithClamp(seriesId, mission, robot)) message = tr('The arm and clamp are home. The starter is ready.');
   feedback = {kind: 'info', text: message, restore};
   render();
 }
@@ -426,7 +431,7 @@ function onRestoreWork() {
   }
   if (mission.quiz) recordWrite(store.setAnswer(seriesId, index, patternAnswer));
   criteria = recognitionOnly();
-  feedback = {kind:'info', text:'Work restored. Run your program to check it again.'};
+  feedback = {kind:'info', text:tr('Work restored. Run your program to check it again.')};
   render();
 }
 
@@ -451,7 +456,7 @@ async function onRover(action, value) {
     values = state.targets;
     if (action === 'park') {
       const nav = checkMission(mission.id, {state}).navigation;
-      feedback = { kind: 'info', text: nav.met ? nav.message + ' Your arm is ready.' : nav.message };
+      feedback = { kind: 'info', text: nav.met ? nav.message + (' ' + tr('Your arm is ready.')) : nav.message };
     }
   } catch (err) {
     if (current === version) reportError(err);
@@ -477,7 +482,7 @@ async function onMedical(arm, action, target) {
   // A Python retry starts at home. Keep manual history playable from that
   // same start and bounded by the interpreter limit.
   if (trace.reduce((count, beat) => count + beat.actions.length, 0) >= 64) {
-    feedback = {kind: 'info', text: 'This rehearsal has 64 actions. Reset the bench to start a fresh one.'};
+    feedback = {kind: 'info', text: tr('This rehearsal has 64 actions. Reset the bench to start a fresh one.')};
     render();
     return;
   }
@@ -600,8 +605,8 @@ function reportResult() {
     const other = 1 - surveyVariant;
     const proven = surveySolutions[other] === code;
     feedback.text += proven
-      ? ' The same program passed surveys A and B.'
-      : ' Try survey ' + (other ? 'B' : 'A') + ' to test this code on new readings.';
+      ? (' ' + tr('The same program passed surveys A and B.'))
+      : ' ' + tr('Try survey {variant} to test this code on new readings.', {variant: other ? 'B' : 'A'});
   }
   if (result.passed && !progress.courses[seriesId].completed.includes(index)) {
     recordWrite(store.complete(seriesId, index));
@@ -612,8 +617,8 @@ function reportResult() {
 function reportError(err) {
   if (err?.name === 'AbortError') return;
   const line = Number.isInteger(err.line) ? err.line : undefined;
-  const detail = err.message || 'Reset the arm and try this move again.';
-  feedback = {kind: 'error', text: line ? 'Line ' + line + ' · ' + detail : detail, line};
+  const detail = err.message || tr('Reset the arm and try this move again.');
+  feedback = {kind: 'error', text: line ? tr('Line {number}', {number: line}) + ' · ' + detail : detail, line};
 }
 
 function onSuturing(action, value) {
@@ -622,7 +627,7 @@ function onSuturing(action, value) {
     cancelAttempt();
     surveyVariant = 1 - surveyVariant;
     configureMission();
-    feedback = {kind:'info',text:'Survey '+(surveyVariant ? 'B' : 'A')+' loaded. The readings have changed. Run your program again to test it.'};
+    feedback = {kind:'info',text:tr('Survey {variant} loaded. The readings have changed. Run your program again to test it.', {variant: surveyVariant ? 'B' : 'A'})};
     render();
     return;
   }
@@ -653,7 +658,7 @@ async function onCheck() {
   if (mode === 'code' || mode === 'blocks') return onRun();
   if (mission.mode === 'code') {
     criteria = [];
-    feedback = {kind:'info', text:'Switch to Python and run your commands to check this mission.'};
+    feedback = {kind:'info', text:tr('Switch to Python and run your commands to check this mission.')};
     render();
     return;
   }
@@ -679,7 +684,7 @@ async function onCheck() {
 async function onRun() {
   if (!sceneReady || busy || roverBusy) return;
   if (mode === 'blocks' && (blockError || !blockSource.trim())) {
-    feedback = {kind:'info', text: blockError || 'Tap a block to connect it under Start. Then run your blocks.'};
+    feedback = {kind:'info', text: blockError || tr('Tap a block to connect it under Start. Then run your blocks.')};
     render();
     return;
   }
@@ -707,7 +712,7 @@ async function onRun() {
       } else {
         criteria = grade({state}).criteria;
         if (result.status === 'blocked') reportError({line: result.line, message: result.error});
-        else feedback = {kind: 'info', text: state.skills ? 'Stopped. Run again to start over.' : 'Stopped. The tips hold their last checked positions. Run your code to start again.'};
+        else feedback = {kind: 'info', text: state.skills ? tr('Stopped. Run again to start over.') : tr('Stopped. The tips hold their last checked positions. Run your code to start again.')};
       }
       return;
     }
@@ -732,7 +737,7 @@ async function onRun() {
     }
     const travel = program.commands.find(command => command.rover);
     if (travel && seriesId !== 'mars') {
-      reportError({line: travel.line, message: 'Rover commands drive the Mars Relay vehicle. Here, use arm commands.'});
+      reportError({line: travel.line, message: tr('Rover commands drive the Mars Relay vehicle. Here, use arm commands.')});
       return;
     }
     busy = true;
@@ -768,7 +773,7 @@ async function onRun() {
     }
     if (!attemptedArm && travel) {
       const nav = checkMission(mission.id, {state: sim.getState()}).navigation;
-      feedback = {kind: 'info', text: nav.met ? nav.message + ' Now use the arm to finish the science task.' : nav.message};
+      feedback = {kind: 'info', text: nav.met ? nav.message + (' ' + tr('Now use the arm to finish the science task.')) : nav.message};
     } else reportResult();
   } catch (err) {
     if (current === version) reportError(err);
@@ -783,8 +788,8 @@ async function onRun() {
 
 function sceneError(error) {
   sceneReady = false;
-  const reason = String(error?.message || error || 'The model could not start.').slice(0, 180);
-  loadError = 'The robot lab could not start. ' + reason + ' Reload the model to try again.';
+  const reason = String(error?.message || error || tr('The model could not start.')).slice(0, 180);
+  loadError = (tr('The robot lab could not start.') + ' ') + reason + (' ' + tr('Reload the model to try again.'));
 }
 
 function configureMission() {
@@ -850,7 +855,7 @@ async function loadArm() {
     sim = null;
     if (superseded()) return;
     sceneError(err);
-    console.error('RobotScool could not open the workbench.', err);
+    console.error(tr('RobotScool could not open the workbench.'), err);
   } finally {
     loading = false;
     if (!sim && !loadError) loadArm();

@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js';
 import { checkOpenArmMission } from './openarm.js';
 import { MISSIONS, MARS_MISSIONS } from './missions.js';
 import { atTargetAngle } from '../sim/joints.js';
@@ -49,7 +50,7 @@ function feedback(mission, flags, messages, hasRun) {
   const missing = criteria.findIndex(item => !item.met);
   return {
     passed: missing < 0,
-    message: missing < 0 ? mission.success : hasRun ? messages[missing] : 'Run your Python to see which steps the arm reaches.',
+    message: missing < 0 ? mission.success : hasRun ? messages[missing] : tr('Run your Python to see which steps the arm reaches.'),
     criteria
   };
 }
@@ -100,40 +101,39 @@ function marsReturn(rows, state) {
 // station or requested drive distance alone cannot establish that the rover arrived.
 function arrival(route, rover) {
   const target = route.target;
-  const label = 'Park at ' + target.name + '.';
+  const label = tr('Park at {place}.', {place: target.name});
   function result(message) { return {met: false, label, message}; }
   if (rover?.chapter !== route.chapter || rover?.target?.name !== target.name || !Number.isFinite(rover.x) || !Number.isFinite(rover.y)) {
-    return result('Start at ' + route.start.name + ' and drive to ' + target.name + '.');
+    return result(tr('Start at {from} and drive to {to}.', {from: route.start.name, to: target.name}));
   }
   const remaining = Math.hypot(rover.x - target.x, rover.y - target.y);
   const angle = signedDegrees(target.heading - rover.heading);
   if (remaining > DOCK_TOLERANCE.distance) {
     const bearing = Math.atan2(target.y - rover.y, target.x - rover.x) * 180 / Math.PI;
     const turn = signedDegrees(bearing - rover.heading);
-    const range = target.name + ' is ' + Math.round(remaining * 100) + ' cm away. ';
+    const range = tr('{place} is {distance} cm away.', {place: target.name, distance: Math.round(remaining * 100)}) + ' ';
     if (Math.abs(turn) > DOCK_TOLERANCE.heading)
-      return result(range + 'Turn ' + Math.round(Math.abs(turn)) + '° ' + (turn > 0 ? 'left' : 'right') + ' to face the marker.');
-    return result(range + 'Drive toward the marker, then check the heading before parking.');
+      return result(range + tr('Turn {angle}° {side} to face the marker.', {angle: Math.round(Math.abs(turn)), side: turn > 0 ? tr('left') : tr('right')}));
+    return result(range + tr('Drive toward the marker, then check the heading before parking.'));
   }
   if (!Number.isFinite(angle) || Math.abs(angle) > DOCK_TOLERANCE.heading) {
-    if (!Number.isFinite(angle)) return result('Line up the rover with the heading marker at ' + target.name + '.');
-    return result('You reached ' + target.name + '. Turn ' + Math.round(Math.abs(angle)) + '° ' +
-      (angle > 0 ? 'left' : 'right') + ' to line up with the parking mark.');
+    if (!Number.isFinite(angle)) return result(tr('Line up the rover with the heading marker at {place}.', {place: target.name}));
+    return result(tr('You reached {place}. Turn {angle}° {side} to line up with the parking mark.', {place: target.name, angle: Math.round(Math.abs(angle)), side: angle > 0 ? tr('left') : tr('right')}));
   }
   // A settled start and a settled finish may each sit at the edge of a mark.
   const minimumTravel = route.distanceCm / 100 - 2 * DOCK_TOLERANCE.distance;
   if (!Number.isFinite(rover.traveledDistance) || rover.traveledDistance + 1e-6 < minimumTravel) {
-    return result('Drive the leg from ' + route.start.name + ' to ' + target.name + ' before using the arm.');
+    return result(tr('Drive the leg from {from} to {to} before using the arm.', {from: route.start.name, to: target.name}));
   }
   if (!isDocked(rover)) {
-    return result('You are lined up at ' + target.name + '. Choose Park and let the wheels stop.');
+    return result(tr('You are lined up at {place}. Choose Park and let the wheels stop.', {place: target.name}));
   }
-  return {met: true, label, message: 'Parked at ' + target.name + '.'};
+  return {met: true, label, message: tr('Parked at {place}.', {place: target.name})};
 }
 
 export function checkMission(id, context = {}) {
   const mission = MISSIONS.find(m => m.id === id) ?? MARS_MISSIONS.find(m => m.id === id);
-  if (!mission) throw new RangeError('Unknown mission: ' + id);
+  if (!mission) throw new RangeError(tr('Unknown mission: {id}', {id}));
   if (mission.scene.openarm) return checkOpenArmMission(id, context);
   const rows = measuredRows(context.program, context.trace);
   if (mission.scene.setting !== 'mars') return armResult(mission, context, rows);
@@ -145,7 +145,7 @@ export function checkMission(id, context = {}) {
   if (!navigation.met || offSiteWork) {
     return {
       passed: false, navigation, criteria: mission.goals.map(label => ({ label, met: false })),
-      message: offSiteWork ? 'Run the arm program again while the rover stays parked at ' + leg.target.name + '.' : navigation.message
+      message: offSiteWork ? tr('Run the arm program again while the rover stays parked at {place}.', {place: leg.target.name}) : navigation.message
     };
   }
   return { ...armResult(mission, context, rows), navigation };
@@ -159,21 +159,21 @@ function armResult(mission, context, rows) {
   switch (id) {
     case 'mars-carrier':
       return feedback(mission, [pose(state, 'base', -30), pose(state, 'roll', 45)], [
-        'The relay is on the negative side. Move Base turn toward −30°.',
-        'The base found the ring. Set Wrist roll to 45° to line up the antenna.'
+        tr('The relay is on the negative side. Move Base turn toward −30°.'),
+        tr('The base found the ring. Set Wrist roll to 45° to line up the antenna.')
       ], true);
     case 'mars-horizon': {
       const [tilt] = route(rows, [['wrist', 12]]);
       return complete([tilt && pose(state, 'wrist', 12), tilt?.bindings.some(binding => binding.value === 32)], [
-        'Start at 32° and take away 20°. Which wrist angle is left?',
-        'The lens angle is right. Put your saved 32° starting angle inside the wrist calculation.'
+        tr('Start at 32° and take away 20°. Which wrist angle is left?'),
+        tr('The lens angle is right. Put your saved 32° starting angle inside the wrist calculation.')
       ]);
     }
     case 'mars-seal': {
       const path = route(rows, [['base', 20], ['gripper', 18, ['base', 20]], ['gripper', 58, ['base', 20]]]);
       return complete([path.length >= 1, path.length === 3 && pose(state, 'base', 20) && pose(state, 'gripper', 58)], [
-        'Face the packing station first. Its base heading is 20°.',
-        'Stay at 20° while the jaw makes both gaps. The narrow 18° opening comes before the wide 58° opening.'
+        tr('Face the packing station first. Its base heading is 20°.'),
+        tr('Stay at 20° while the jaw makes both gaps. The narrow 18° opening comes before the wide 58° opening.')
       ]);
     }
     case 'mars-fan': {
@@ -182,16 +182,16 @@ function armResult(mission, context, rows) {
         loop.count === 3 && path.every((row, i) => row.loopIndexes?.includes(loop.line) &&
           row.loops.some(frame => frame.line === loop.line && frame.iteration === i)));
       return complete([path.length === 3 && rows.filter(row => row.joint === 'base').length === 3 && pose(state, 'base', 30), indexed], [
-        'The scanner needs all three sectors, in order. Start at −30°, add 30° to reach zero, then add 30° again.',
-        'The headings work. Use the changing loop counter in the base angle so one loop calculates all three turns.'
+        tr('The scanner needs all three sectors, in order. Start at −30°, add 30° to reach zero, then add 30° again.'),
+        tr('The headings work. Use the changing loop counter in the base angle so one loop calculates all three turns.')
       ]);
     }
     case 'mars-clearance': {
       const path = route(rows, [['shoulder', -76], ['base', -35, ['shoulder', -76]], ['shoulder', -66, ['base', -35]]]);
       return complete([path.length >= 2 && turnedAtClearance(rows, -76), path.length === 3 && sameBinding(path[0], path[2], -66) &&
         pose(state, 'base', -35) && pose(state, 'shoulder', -66)], [
-        'Read your first base move. Raise the shoulder to −76° before any turn, then cross to −35°.',
-        'On the far side, lower to −66°. Both shoulder commands should use the same saved docking angle.'
+        tr('Read your first base move. Raise the shoulder to −76° before any turn, then cross to −35°.'),
+        tr('On the far side, lower to −66°. Both shoulder commands should use the same saved docking angle.')
       ]);
     }
     case 'mars-lift': {
@@ -199,8 +199,8 @@ function armResult(mission, context, rows) {
       const lift = rows.some(row => grip && row.index > grip.index && row.joint === 'shoulder' && pose(row.state, 'shoulder', -76) &&
         row.state.cargo?.held && row.state.cargo.wasLifted && pose(row.state, 'base', 0));
       return complete([!!grip, lift && state?.cargo?.held && pose(state, 'shoulder', -76) && pose(state, 'base', 0)], [
-        'Keep the arm over A and close the fingers around the capsule before lifting.',
-        'The fingers found the capsule. Raise the shoulder to −76° and leave the fingers closed above A.'
+        tr('Keep the arm over A and close the fingers around the capsule before lifting.'),
+        tr('The fingers found the capsule. Raise the shoulder to −76° and leave the fingers closed above A.')
       ]);
     }
     case 'mars-interlock': {
@@ -213,44 +213,44 @@ function armResult(mission, context, rows) {
       const delivered = rows.some(row => row.joint === 'gripper' && row.state.cargo?.delivered) && state?.cargo?.delivered;
       const messages = [
         context.decisions?.some(test => !test.value) && !lift
-          ? 'The grip check read false, so the lift was skipped. Close the jaw on the capsule before checking contact.'
-          : 'Put the shoulder lift under if arm.holding(): so real contact at both fingers gives it permission to rise.',
-        'Keep holding the capsule through the 30° turn. Lower it to −66° on B, then open the fingers.'
+          ? tr('The grip check read false, so the lift was skipped. Close the jaw on the capsule before checking contact.')
+          : tr('Put the shoulder lift under if arm.holding(): so real contact at both fingers gives it permission to rise.'),
+        tr('Keep holding the capsule through the 30° turn. Lower it to −66° on B, then open the fingers.')
       ];
       return feedback(mission, [safeLift, delivered], messages, hasRun || Boolean(context.decisions?.length));
     }
     case 'mars-return':
       return complete(marsReturn(rows, state), [
-        'The sample now starts on B. Approach with the jaw open and the shoulder at −82° before turning to 30°.',
-        'Lower to −66° on B and grip. Lift back to −82° before turning with the capsule to the rover at −35°.',
-        'Use the same saved −66° dock setting for both lifts and both landings. Open the gripper after lowering on A.'
+        tr('The sample now starts on B. Approach with the jaw open and the shoulder at −82° before turning to 30°.'),
+        tr('Lower to −66° on B and grip. Lift back to −82° before turning with the capsule to the rover at −35°.'),
+        tr('Use the same saved −66° dock setting for both lifts and both landings. Open the gripper after lowering on A.')
       ]);
     case 'first-contact':
       return feedback(mission, [pose(state, 'base', 30), pose(state, 'gripper', 25)], [
-        'Watch the base angle as you move its slider toward 30°.',
-        'The base is on target. Narrow the jaw until the gripper reads 25°.'
+        tr('Watch the base angle as you move its slider toward 30°.'),
+        tr('The base is on target. Narrow the jaw until the gripper reads 25°.')
       ], true);
     case 'speak-python': {
       const path = route(rows, [['base', -25]]);
-      return complete([path.length === 1 && pose(state, 'base', -25)], ['The base needs to finish at −25°. Check the minus sign in your command.']);
+      return complete([path.length === 1 && pose(state, 'base', -25)], [tr('The base needs to finish at −25°. Check the minus sign in your command.')]);
     }
     case 'sweep-the-bench': {
       const path = route(rows, [['base', 25], ['base', -25], ['base', 0]]);
       return complete([path.length >= 1, path.length >= 2, path.length === 3 && pose(state, 'base', 0)], [
-        'Start your route by pointing to 25°.', 'After visiting 25°, the arm needs to cross to −25°.', 'Both stations are done. Send the base back to 0° last.'
+        tr('Start your route by pointing to 25°.'), tr('After visiting 25°, the arm needs to cross to −25°.'), tr('Both stations are done. Send the base back to 0° last.')
       ]);
     }
     case 'size-the-gap': {
       const path = route(rows, [['gripper', 20], ['gripper', 70]]);
       return complete([path.length >= 1, path.length === 2 && pose(state, 'gripper', 70)], [
-        'The narrow gap comes first. Give the first gripper command a 20° angle.', 'The narrow gap worked. Use a second gripper command to finish at 70°.'
+        tr('The narrow gap comes first. Give the first gripper command a 20° angle.'), tr('The narrow gap worked. Use a second gripper command to finish at 70°.')
       ]);
     }
     case 'mirror-moves': {
       const path = route(rows, [['base', 35], ['base', -35]]);
       return complete([path.length === 2 && pose(state, 'base', -35), sameBinding(path[0], path[1], 35)], [
-        'Point to 35°, then its mirror angle, −35°. Check the saved value and the order.',
-        'The route works. Put the same saved angle inside both commands, with a minus sign on the return move.'
+        tr('Point to 35°, then its mirror angle, −35°. Check the saved value and the order.'),
+        tr('The route works. Put the same saved angle inside both commands, with a minus sign on the return move.')
       ]);
     }
     case 'signal-in-threes': {
@@ -258,15 +258,15 @@ function armResult(mission, context, rows) {
       const path = route(rows, pulseSteps);
       const exact = path.length === 6 && rows.filter(row => row.joint === 'gripper').length === 6 && pose(state, 'gripper', 65);
       return complete([exact, repeatedPair(path)], [
-        'Count the pulses. Each one needs a move to 15° and back to 65°, for exactly three pairs.',
-        'The pulses worked. Place both moves inside the same loop so its three turns make the signal.'
+        tr('Count the pulses. Each one needs a move to 15° and back to 65°, for exactly three pairs.'),
+        tr('The pulses worked. Place both moves inside the same loop so its three turns make the signal.')
       ]);
     }
     case 'repair-the-route': {
       const path = route(rows, [['base', -40], ['gripper', 65, ['base', -40]], ['base', 0]]);
       return complete([path.length >= 1, path.length >= 2, path.length === 3 && pose(state, 'base', 0) && pose(state, 'gripper', 65)], [
-        'Check the sign of the first turn. The station is on the −40° side.',
-        'The arm found the station. While it is there, open the gripper to 65°.', 'Keep the jaw open and park the base at 0° last.'
+        tr('Check the sign of the first turn. The station is on the −40° side.'),
+        tr('The arm found the station. While it is there, open the gripper to 65°.'), tr('Keep the jaw open and park the base at 0° last.')
       ]);
     }
     case 'special-delivery': {
@@ -277,9 +277,9 @@ function armResult(mission, context, rows) {
       const reused = shoulders.some((up, i) => up.state.cargo?.wasLifted && up.state.cargo?.held &&
         shoulders.slice(i + 1).some(down => down.state.joints.shoulder > up.state.joints.shoulder + 3 && sameBinding(up, down, -66)));
       return complete([!!lift, reused, rows.some(row => row.joint === 'gripper' && row.state.cargo?.delivered) && !!state?.cargo?.delivered], [
-        'Close the jaw around the parcel before lifting the shoulder. Watch for space under the parcel.',
-        'Use the same saved docking angle in the lift and lower commands. Subtract 10 for the lift.',
-        'Keep the jaw closed while turning to B. Lower the parcel to docking height there, then open the jaw.'
+        tr('Close the jaw around the parcel before lifting the shoulder. Watch for space under the parcel.'),
+        tr('Use the same saved docking angle in the lift and lower commands. Subtract 10 for the lift.'),
+        tr('Keep the jaw closed while turning to B. Lower the parcel to docking height there, then open the jaw.')
       ]);
     }
   }

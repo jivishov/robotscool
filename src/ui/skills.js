@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.js'
 import { SKILLS_HOME } from '../learning/skills.js'
 import { icon } from './icons.js'
 import './skills.css'
@@ -5,7 +6,7 @@ import './skills.css'
 export const skillsDock = `<div class="skill-dock" data-skill-dock hidden>
   <div class="skill-example" data-skill-example>
     <h3>${icon('code', 18)}<span data-code-label>Python</span></h3>
-    <div class="skill-lines" data-generated-python aria-label="Python from your blocks"></div>
+    <div class="skill-lines" data-generated-python aria-label="${tr('Python from your blocks')}"></div>
   </div>
   <div class="skill-tip">
     <h3>${icon('bulb', 17)}<span id="skill-topic" data-skill-topic></span>
@@ -17,8 +18,8 @@ export const skillsDock = `<div class="skill-dock" data-skill-dock hidden>
 
 export const blockControls = `<div data-block-host hidden></div>
   <div data-block-notice role="status" hidden></div>
-  <p data-draft-note hidden>Separate Python draft.
-    <button type="button" class="feedback-link" data-action="use-blocks">Use block code</button>
+  <p data-draft-note hidden>${tr('Separate Python draft.')}
+    <button type="button" class="feedback-link" data-action="use-blocks">${tr('Use block code')}</button>
   </p>`
 
 export function mountSkills(root, handlers, codeMarkup) {
@@ -51,7 +52,7 @@ export function mountSkills(root, handlers, codeMarkup) {
     loading = true
     failed = false
     notice.hidden = false
-    notice.textContent = 'Opening blocks…'
+    notice.textContent = tr('Opening blocks…')
     try {
       const { mountBlocks } = await import('./blocks.js')
       if (revision !== key) return
@@ -68,7 +69,7 @@ export function mountSkills(root, handlers, codeMarkup) {
     } catch (error) {
       if (revision !== key) return
       failed = true
-      console.error('Could not load the block editor.', error)
+      console.error(tr('Could not load the block editor.'), error)
     } finally {
       if (revision === key) {
         loading = false
@@ -77,8 +78,8 @@ export function mountSkills(root, handlers, codeMarkup) {
     }
   }
   function showNotice() {
-    const message = failed ? 'Blocks could not open. Choose Python to continue, or reload to retry.'
-      : loading ? 'Opening blocks…' : current.blockError
+    const message = failed ? tr('Blocks could not open. Choose Python to continue, or reload to retry.')
+      : loading ? tr('Opening blocks…') : current.blockError
     notice.hidden = !message || current.mode !== 'blocks'
     notice.textContent = message || ''
   }
@@ -113,17 +114,17 @@ export function mountSkills(root, handlers, codeMarkup) {
     const label = readout
     const pose = state.skills?.pose
     if (cargo) {
-      label.textContent = cargo.misplaced ? 'Crate off target' : cargo.held ? 'Holding crate'
-        : 'Delivered  ' + cargo.delivered + ' / ' + mission.scene.crates
+      label.textContent = cargo.misplaced ? tr('Crate off target') : cargo.held ? tr('Holding crate')
+        : (tr('Delivered') + '  ') + cargo.delivered + ' / ' + mission.scene.crates
     } else if (pose) {
       const joint = ['turn', 'shoulder', 'elbow', 'gripper', 'shoulder', 'wrist', 'turn'][state.missionIndex]
       const angle = pose[joint]
       if (state.missionIndex === 0) {
         const home = Object.entries(SKILLS_HOME).every(([name, degrees]) => pose[name] === degrees)
-        label.textContent = home ? 'Home pose' : state.skills.trace.length ? 'Away from home' : 'Starting pose'
+        label.textContent = home ? tr('Home pose') : state.skills.trace.length ? tr('Away from home') : tr('Starting pose')
       } else if (joint === 'gripper') {
-        label.textContent = angle === 0 ? 'Gripper closed' : angle === 30 ? 'Gripper open' : 'Gripper half open'
-      } else label.textContent = joint[0].toUpperCase() + joint.slice(1) + '  ' + angle + '°'
+        label.textContent = angle === 0 ? tr('Gripper closed') : angle === 30 ? tr('Gripper open') : tr('Gripper half open')
+      } else label.textContent = tr(joint[0].toUpperCase() + joint.slice(1)) + '  ' + angle + '°'
     } else label.textContent = ''
     if (blocks) {
       if (!browsing && !session && !loading && !failed) setup(state, mission)
@@ -131,7 +132,7 @@ export function mountSkills(root, handlers, codeMarkup) {
         disabled = state.busy
         session.setDisabled(disabled)
       }
-      const source = state.blockSource || (state.missionIndex === 0 ? '# Tap Home to see code' : '# Add a block to see code')
+      const source = state.blockSource || (state.missionIndex === 0 ? tr('# Tap Home to see code') : tr('# Add a block to see code'))
       const key = source + '/' + state.activeLine
       if (key !== previousCode) {
         previousCode = key
