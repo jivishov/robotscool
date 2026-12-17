@@ -7,9 +7,9 @@
   --map-line:#8faead; --map-rule:#c2dbd3; --map-ribbon:#dfeee5;
   --map-route:#569a9c; --map-shadow:#aacac3;
 }
-[data-series=reef] .masthead { background:#102f42; border-color:#0c293b }
+#app[data-series=reef] { --mast-color:#102f42; --tab-surface:#d8f9ed; --tab-ink:#123c49; --tab-shadow:inset 0 -2px #71bbbb }
+[data-series=reef] .masthead { border-color:#0c293b }
 [data-series=reef] .series-trigger { background:#194559; border-color:#6a9fa6 }
-[data-series=reef] .nav-tab[aria-current=page] { background:#d8f9ed; color:#123c49; box-shadow:inset 0 -2px #71bbbb }
 [data-series=reef] .mission-banner { background:#10616e; border-color:#114c5b }
 [data-series=reef] .mission-banner::after {
   background:repeating-radial-gradient(ellipse at 80% 154%,transparent 0 11px,#87e3d550 12px 13px,transparent 14px 21px);

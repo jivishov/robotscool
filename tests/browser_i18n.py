@@ -16,14 +16,19 @@ def exercise(page: Page, screenshots: Path):
     python = page.locator('[data-editor]')
     feedback = page.locator('[data-feedback]')
 
-    def switch(code):
-        picker.select_option(code)
+    def switch(code, keyboard=False):
+        if keyboard:
+            picker.locator(':checked').press('ArrowRight')
+        else:
+            picker.locator(f'input[value="{code}"]').click()
         expect(page.locator('html')).to_have_attribute('lang', code)
-        expect(picker).to_have_value(code)
+        expect(picker.locator(f'input[value="{code}"]')).to_be_checked()
         assert page.evaluate("localStorage.getItem('robotscool.language')") == code
 
     expect(title).to_have_text('Python Skills')
-    switch('az')
+    expect(picker.get_by_role('radio', name='English')).to_be_checked()
+    expect(picker.get_by_role('radio', name='Azərbaycan dili')).not_to_be_checked()
+    switch('az', keyboard=True)
     expect(picker).to_have_accessible_name('Dil')
     expect(title).to_have_text(AZ['skills'])
     assert 'Robototexnika' in page.title()
@@ -42,11 +47,18 @@ def exercise(page: Page, screenshots: Path):
     action(page, 'resume-series').click()
     expect(lesson).to_have_text('İlkin mövqe')
     expect(status).to_have_text('Canlı simulyasiya', timeout=90_000)
+    speed = page.locator('[data-playback-speed]')
+    expect(speed).to_have_accessible_name('İcra sürəti')
+    expect(speed.get_by_role('radio', name='Normal sürət')).to_be_checked()
+    speed.get_by_role('radio', name='Yarı sürət').check()
     action(page, 'hint').click()
     expect(page.locator('[data-hint-text]')).to_contain_text('İlkin mövqe')
     page.locator('[data-block-add=home]').click()
     expect(mirror).to_contain_text('home()')
     page.locator('[data-mode=code]').click()
+    expect(speed.get_by_role('radio', name='Yarı sürət')).to_be_checked()
+    speed.get_by_role('radio', name='İkiqat sürət').check()
+    expect(speed.locator(':checked')).to_have_value('2')
     draft = '# Mənim qeydim · Keep this comment\nhome(90)'
     python.fill(draft)
     action(page, 'run').click()
@@ -93,8 +105,8 @@ def exercise(page: Page, screenshots: Path):
         dialog.dismiss()
 
     page.once('dialog', cancel)
-    picker.select_option('en')
-    expect(picker).to_have_value('az')
+    picker.locator('input[value="en"]').click()
+    expect(picker.locator('input[value="az"]')).to_be_checked()
     assert warnings and 'itəcək' in warnings[0]
     expect(python).to_have_value(draft)
 

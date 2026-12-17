@@ -30,21 +30,21 @@ def inspect(page, url, folder):
         link.click()
     notebook = opened.value
     notebook.on('pageerror', lambda e: errors.append(str(e)))
-    expect(notebook.locator('input')).to_have_count(64)
+    expect(notebook.locator('table input')).to_have_count(64)
     expect(notebook.locator('[role=textbox]')).to_have_count(8)
     for width in (320, 390, 768, 1024):
         notebook.set_viewport_size({'width':width,'height':850})
         assert notebook.evaluate("document.documentElement.scrollWidth <= innerWidth")
-    notebook.locator('input').first.fill('10.8')
+    notebook.locator('table input').first.fill('10.8')
     notebook.locator('[role=textbox]').first.fill('12 volts meets the minimum.')
     for paper in ('A4','Letter'):
         notebook.pdf(path=folder / f'field-{paper}.pdf', format=paper, print_background=True)
     picker = notebook.locator('[data-language]')
-    picker.select_option('az')
+    picker.locator('input[value="az"]').check()
     expect(notebook.locator('html')).to_have_attribute('lang', 'az')
     expect(notebook.locator('h1').first).to_have_text('Rifi xilas et · Sahə dəftəri')
-    expect(notebook.locator('input').first).to_have_accessible_name('Şamandıranı işə sal · A tədqiqatı · Mavi (V)')
-    expect(notebook.locator('input').first).to_have_value('10.8')
+    expect(notebook.locator('table input').first).to_have_accessible_name('Şamandıranı işə sal · A tədqiqatı · Mavi (V)')
+    expect(notebook.locator('table input').first).to_have_value('10.8')
     expect(notebook.locator('[role=textbox]').first).to_have_text('12 volts meets the minimum.')
     assert 'lang=az' in notebook.locator('nav a').get_attribute('href')
     for width in (320, 390, 768, 1024):
@@ -53,9 +53,9 @@ def inspect(page, url, folder):
         notebook.screenshot(path=folder / f'notebook-az-{width}.png')
     for paper in ('A4', 'Letter'):
         notebook.pdf(path=folder / f'field-az-{paper}.pdf', format=paper, print_background=True)
-    picker.select_option('en')
+    picker.locator('input[value="en"]').check()
     expect(notebook.locator('h1').first).to_have_text('Reef Rescue field notebook')
-    expect(notebook.locator('input').first).to_have_value('10.8')
+    expect(notebook.locator('table input').first).to_have_value('10.8')
     expect(notebook.locator('[role=textbox]').first).to_have_text('12 volts meets the minimum.')
     notebook.close()
     assert not errors, errors

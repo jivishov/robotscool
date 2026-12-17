@@ -14,7 +14,7 @@ const accessible = [...document.querySelectorAll('[aria-label]')].map(node => [n
 
 localizeDocument(document);
 nav.insertAdjacentHTML('beforeend', languagePicker);
-const picker = nav.querySelector('select');
+const picker = nav.querySelector('[data-language]');
 
 const tables = [...document.querySelectorAll('table')].map(table => {
   const heading = table.parentNode.querySelector('h2 span');
@@ -55,10 +55,7 @@ function render(code, t) {
   document.title = t(title);
   description.content = t(summary);
   back.href = localizedUrl(back.href, code);
-  picker.value = code;
   picker.setAttribute('aria-label', t('Language'));
-  picker.title = t('Change language');
-  nav.querySelector('.language-picker span').textContent = code.toUpperCase();
   // The two introductory paragraphs use <strong> in both bundled catalogs.
   for (const [node, source] of labels) node.innerHTML = t(source);
   for (const [node, source] of accessible) node.setAttribute('aria-label', t(source));
@@ -66,10 +63,10 @@ function render(code, t) {
 }
 
 render(locale, tr);
-picker.addEventListener('change', async () => {
-  const code = picker.value;
+picker.addEventListener('change', async ({target}) => {
+  const code = target.value;
   const t = await translatorFor(code);
-  if (code !== picker.value) return;
+  if (!target.checked) return;
   history.replaceState(null, '', localizedUrl(location.href, code));
   chooseLocale(window);
   render(code, t);

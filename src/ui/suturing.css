@@ -2,9 +2,9 @@
    sockets, brass thread and violet paper distinguish the training workcell. */
 .suturing-landscape { display:block; inline-size:100%; block-size:100%; }
 .series-choice[data-series-choice=suturing] .series-choice-footer { color:#4c4268; background:#eae0ef; border-color:#c6b7d0; }
-[data-series=suturing] .masthead { background:#352f48; border-color:#282333; }
+#app[data-series=suturing] { --mast-color:#352f48; --tab-surface:#ede3f4; --tab-ink:#433858; --tab-shadow:inset 0 -2px #b8a4cb }
+[data-series=suturing] .masthead { border-color:#282333; }
 [data-series=suturing] .series-trigger { background:#4c4166; border-color:#9887ab; }
-[data-series=suturing] .nav-tab[aria-current=page] { color:#433858; background:#ede3f4; box-shadow:inset 0 -2px #b8a4cb; }
 [data-series=suturing] .mission-banner { background:#5c4e80; border-color:#463a61; }
 [data-series=suturing] .mission-banner::after { background:radial-gradient(circle,#c5b4d3 0 1.5px,transparent 2px) 0 0/16px 16px; mask-image:linear-gradient(90deg,transparent,#000 48%); }
 [data-series=suturing] .mission-complete .mission-banner { background:#395c56; }
@@ -99,11 +99,6 @@
   .suture-lab-tools button { min-height:32px; padding:5px; font-size:12px; }
   .suture-lab-tools svg { display:none; }
 }
-
-/* Slow down a single exchange or replay the finished program at double speed. */
-.editor-actions:has(.stitch-pace:not([hidden])) { flex-wrap:wrap; gap:6px 12px; }
-.stitch-pace:not([hidden]) { display:inline-flex; align-items:center; gap:4px; margin-inline-start:auto; color:#50475b; font-size:13px; }
-.stitch-pace select { min-height:26px; padding:2px 3px; border:1px solid #a49aae; border-radius:4px; color:#372e45; background:#fffaf2; font:inherit; }
 
 /* The paired OpenArm exercises use the same editor, arm bar and log in both series. */
 [data-openarm] .orbit-note, [data-openarm] .mission-dial { display:none; }

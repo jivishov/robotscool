@@ -47,7 +47,7 @@
 @media (min-width:681px) and (pointer:coarse) {
   #app .stage .camera-tools button { height:40px; min-width:40px }
   #app .model-tag, #app .mission .hint-button, .editor-expand,
-  .segmented button, #app .editor-actions .stitch-pace select { min-height:38px }
+  .segmented button, #app .editor-actions .stitch-pace .toggle { min-height:38px }
   .editor-expand, .sb-tools button { min-width:38px; min-height:38px }
   .sb-first-step { min-height:38px }
   .editor-wrap { --type-size:16px; --leading:24px }

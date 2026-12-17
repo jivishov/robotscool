@@ -1,6 +1,8 @@
 import { clampInstructions } from '../i18n/tools.js'
 import { languagePicker, mountLanguage } from './language.js'
-import { decimal, locale, tr } from '../i18n/index.js'
+import { toggle } from './toggle.js'
+import { fieldGuide, mountGuide } from './guide.js'
+import { decimal, tr } from '../i18n/index.js'
 import './styles.css'
 import './maps.css'
 import './suturing.css'
@@ -207,8 +209,15 @@ export function mountUI(root, handlers = {}) {
           <div class="editor-area" data-editor-area hidden>
             ${blockControls}
             ${pythonEditor}
-            <div class="panel-footer editor-actions"><button type="button" class="run-button" data-action="run">${icon('run', 15)}<span data-run-label>${tr('Run Python')}</span></button><button type="button" class="run-button suture-stop" data-action="suture-stop" hidden>${icon('stop', 15)}${tr('Stop program')}</button><button type="button" class="text-button reset-trigger" data-action="reset">${icon('reset', 14)}${tr('Reset mission')}</button>
-              <label class="stitch-pace" data-stitch-pace hidden><span>${tr('Speed')}</span><select aria-label="${tr('Playback speed')}" title="${tr('Speed of arm playback')}" data-playback-speed><option value="0.5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+            <div class="panel-footer editor-actions"><button type="button" class="run-button" data-action="run">${icon('run', 15)}<span data-run-label>${tr('Run Python')}</span></button><button type="button" class="run-button suture-stop" data-action="suture-stop" hidden>${icon('stop', 15)}${tr('Stop program')}</button><button type="button" class="text-button reset-trigger" data-action="reset" title="${tr('Reset mission')}">${icon('reset', 14)}<span>${tr('Reset mission')}</span></button>
+              <div class="stitch-pace" data-stitch-pace hidden>
+                <span class="pace-label" title="${tr('Speed of arm playback')}">${tr('Speed')}</span>
+                ${toggle('playback-speed', tr('Playback speed'), [
+                  {value:'0.5', label:'½×', description:tr('Half speed')},
+                  {value:'1', label:'1×', description:tr('Normal speed')},
+                  {value:'2', label:'2×', description:tr('Double speed')},
+                ], '1')}
+              </div>
             </div>
           </div>
         </section>
@@ -252,18 +261,7 @@ export function mountUI(root, handlers = {}) {
       <div class="series-dialog-head"><h2 id="series-dialog-title">${tr('Mission series')}</h2><button type="button" class="icon-button" data-action="close-series" aria-label="${tr('Close mission series')}">${icon('close', 18)}</button></div>
       <div class="series-choices" data-series-choices></div>
     </dialog>
-    <dialog class="guide-dialog" aria-labelledby="guide-title"><div class="guide-head"><h2 id="guide-title">${icon('guide', 22)}${tr('Field guide')}</h2><button type="button" data-action="close-guide" class="icon-button" aria-label="${tr('Close field guide')}">${icon('close', 18)}</button></div>
-      <div class="guide-content"><h3>${tr('Working at the bench')}</h3><p data-guide-intro>${tr('Start with the mission goals. Move the arm, watch how it responds, then choose <strong>Check mission</strong>. Open a hint when you want a clue.')}</p>
-        <p data-robot-info></p>
-        <h3>${tr('Inspect the robot')}</h3>
-        <p>${tr('Drag to orbit. Scroll or pinch to zoom. Select Overview to return to the starting view. With the simulator focused, use the arrow keys to orbit, + and − to zoom, and Home to reset the camera.')}</p>
-        <p data-reef-notebook hidden><a href="./reef-notebook.html${locale === 'az' ? '?lang=az' : ''}" target="_blank" rel="noopener">${tr('Open the Reef Rescue field notebook ↗')}</a><br>${tr('Record both surveys, then print or save your results as a PDF.')}</p>
-        <h3>${tr('Python commands')}</h3><div data-guide-reference></div>
-        <h3>${tr('Keyboard controls')}</h3><dl class="shortcuts"><div><dt><kbd>Tab</kbd></dt><dd>${tr('Move between controls')}</dd></div><div><dt data-guide-key><kbd>←</kbd> <kbd>→</kbd></dt><dd data-guide-key-action>${tr('Adjust a focused slider by one degree')}</dd></div><div><dt><kbd>Ctrl / ⌘</kbd> + <kbd>Enter</kbd></dt><dd>${tr('Run the code in the editor')}</dd></div><div><dt><kbd>Esc</kbd></dt><dd>${tr('Close the guide or return from an expanded view')}</dd></div></dl>
-        <p data-rover-shortcuts hidden>${tr('For long drives choose a 30 cm step, then switch to 10 cm to approach the marker. With a rover button focused, use ↑ or ↓ to drive one step, ← or → to steer 15°, and P to stop and park.')}</p>
-        <details class="mission-science" data-mission-science hidden><summary>${tr('About the Mars story')}</summary><p>${tr('Kite, Pip and Ember Station are part of this fictional expedition. Your Houston team rehearses the rover\'s sample run with a simulated arm under Mars gravity.')}</p><p>${tr('Curiosity surface images courtesy NASA/JPL-Caltech. Panoramas by MarsScapes.')}</p></details>
-        <p class="save-status">${icon('save', 14)}<span data-save-label>${tr('Progress saved on this device')}</span></p>
-      </div></dialog>`
+    ${fieldGuide()}`
   const $ = (s) => root.querySelector(s)
   const $$ = (s) => [...root.querySelectorAll(s)]
   let state = {}, missionKey = '', missionIndex = -1, mapOpen = !!handlers.startsOnMap, allJoints = false, currentCodeKey = '', referenceKey = ''
@@ -271,6 +269,7 @@ export function mountUI(root, handlers = {}) {
   const language = mountLanguage(root, () => ({seriesId: state.seriesId, mapOpen, saveWarning: state.saveWarning}))
   const viewport = $('[data-viewport]'), editor = $('[data-editor]')
   const guide = $('.guide-dialog'), expandButton = $('[data-action=expand]')
+  const openGuide = mountGuide(guide)
   const readouts = $('[data-readouts]'), commandGuide = $('[data-command-guide]')
   const survey = mountSurvey(root,handlers)
   const seriesDialog = $('.series-dialog')
@@ -698,6 +697,7 @@ export function mountUI(root, handlers = {}) {
     assignText($('[data-mission-count]'), (isMars ? 'Mars ' : state.seriesId === 'reef' ? (tr('Dive') + ' ') : (tr('Mission') + ' ')) + two(missionIndex + 1) + ' / ' + two(total))
     assignText($('[data-concept]'), toolText(mission.concept))
     assignText($('[data-mission-title]'), toolText(mission.title))
+    assignText($('[data-guide-course]'), activeSeries().title + ' · ' + toolText(mission.title))
     let brief = mission.brief
     if (isSkills && state.robot === 'so101') brief = brief.replace('OpenArm', 'SO-101')
     assignText($('[data-brief]'), toolText(brief))
@@ -855,7 +855,7 @@ export function mountUI(root, handlers = {}) {
       case 'series': seriesDialog.showModal(); break
       case 'close-series': seriesDialog.close(); break
       case 'resume-series': openStation(resumeIndex); break
-      case 'guide': guide.showModal(); break
+      case 'guide': openGuide(); break
       case 'close-guide': guide.close(); break
       case 'all-joints': allJoints = !allJoints; renderSliders(activeMission()); break
       case 'check': pendingActionFocus = btn === document.activeElement; handlers.onCheck?.(); break

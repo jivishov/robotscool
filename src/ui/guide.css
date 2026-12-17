@@ -1,0 +1,204 @@
+.guide-dialog {
+  --inset:clamp(20px, 3.1vw, 32px);
+  --rule:color-mix(in srgb, var(--mast-color) 14%, var(--paper));
+  padding:0;
+  width:min(920px, 94vw);
+  max-height:calc(100dvh - clamp(32px, 8dvh, 88px));
+  border:0;
+  border-radius:21px;
+  background:var(--paper);
+  color:var(--ink);
+  box-shadow:0 24px 80px #08132652, 0 4px 14px #08132629;
+  overflow:hidden;
+}
+.guide-dialog[open] { display:flex; flex-direction:column }
+.guide-dialog::backdrop { background:#101d32a3; backdrop-filter:blur(4px) }
+body:has(.guide-dialog[open]) { overflow:hidden }
+
+.guide-banner {
+  display:flex;
+  flex:none;
+  align-items:center;
+  gap:15px;
+  padding:17px var(--inset);
+  position:relative;
+  background:var(--mast-color);
+  color:var(--paper);
+}
+.guide-banner::before {
+  content:"";
+  position:absolute;
+  inset:0 0 0 auto;
+  width:42%;
+  background:radial-gradient(circle, var(--tab-surface) .85px, transparent 1px) center / 13px 13px;
+  mask-image:linear-gradient(90deg, transparent, black 55%, transparent 99%);
+  opacity:.23;
+  pointer-events:none;
+}
+.guide-book {
+  display:grid;
+  place-items:center;
+  flex:none;
+  width:46px;
+  height:46px;
+  border-radius:14px;
+  background:var(--tab-surface);
+  color:var(--tab-ink);
+}
+.guide-heading { margin-right:auto; position:relative }
+.guide-heading h2 { font:735 27px/1.12 var(--display); letter-spacing:-.04em }
+.guide-heading p { margin-top:4px; font-size:13px; line-height:1.35; color:var(--tab-surface) }
+.guide-sketch { width:155px; margin:-14px 12px; flex:none; color:var(--tab-surface) }
+.guide-banner button, .guide-scroll button {
+  flex:none;
+  display:grid;
+  place-items:center;
+  border-radius:50%;
+  padding:0;
+  width:40px;
+  height:40px;
+}
+.guide-banner button { background:#ffffff12; border:1px solid #ffffff40 }
+.guide-banner button:hover { color:var(--tab-ink); background:var(--tab-surface) }
+.guide-banner button:focus-visible { outline-color:var(--tab-surface) }
+
+.guide-content {
+  min-height:0;
+  overflow:auto;
+  overscroll-behavior:contain;
+  scrollbar-width:none;
+  scroll-padding-block:20px;
+  mask-image:linear-gradient(var(--fade-top, black), black 18px, black calc(100% - 18px), var(--fade-bottom, black));
+  color:var(--muted);
+  font-size:15px;
+  line-height:1.55;
+}
+.guide-content::-webkit-scrollbar { display:none }
+.guide-dialog:has(.guide-scroll:not([hidden]) button:first-child:enabled) { --fade-top:transparent }
+.guide-dialog:has(.guide-scroll:not([hidden]) button:last-child:enabled) { --fade-bottom:transparent }
+.guide-content:focus-visible { outline-offset:-3px }
+.guide-columns {
+  display:grid;
+  grid-template-columns:minmax(0, 1.04fr) 1px minmax(0, 1fr);
+  grid-template-rows:auto 1fr;
+  grid-template-areas:"notes divider commands" "notes divider keys";
+  column-gap:var(--inset);
+  padding:26px var(--inset);
+  overflow-wrap:anywhere;
+}
+.guide-columns::before { content:""; grid-area:divider; background:var(--rule) }
+.guide-notes { grid-area:notes }
+.guide-commands { grid-area:commands }
+.guide-keys { grid-area:keys }
+/* Give long Python references their own column and keep shortcuts beside them. */
+@media (min-width:701px) {
+  .guide-columns:has([data-guide-reference] > .ref-row:nth-child(5)) {
+    grid-template-areas:"notes divider commands" "keys divider commands";
+  }
+}
+.guide-columns section + section { border-top:1px solid var(--rule); margin-top:20px; padding-top:20px }
+.guide-columns h3 {
+  display:flex;
+  align-items:center;
+  gap:9px;
+  margin-bottom:10px;
+  color:var(--ink);
+  font:720 18px/1.25 var(--display);
+  letter-spacing:-.025em;
+}
+.guide-columns h3 svg { color:var(--tab-ink); flex:none; stroke-width:1.9 }
+.guide-columns p + p, .guide-columns details p { margin-top:10px }
+.guide-columns strong, .guide-columns a { font-weight:700; color:var(--tab-ink) }
+.guide-columns a { text-underline-offset:3px }
+.guide-columns a svg { transform:rotate(-45deg); vertical-align:-2px }
+[data-guide-reference] { display:grid; gap:12px 14px }
+.guide-columns .ref-row { min-width:0; row-gap:5px; line-height:1.45 }
+@media (min-width:940px) {
+  @supports (grid-template-columns:subgrid) {
+    [data-guide-reference] { grid-template-columns:fit-content(51%) minmax(0, 1fr) }
+    [data-guide-reference] > * { grid-column:1 / -1 }
+    [data-guide-reference] > .ref-row { display:grid; grid-template-columns:subgrid; column-gap:inherit }
+  }
+}
+@media (max-width:939px) {
+  .guide-columns .ref-row span { flex-basis:100% }
+}
+.guide-columns .ref-row code {
+  background:var(--tab-surface);
+  color:var(--tab-ink);
+  min-width:0;
+  justify-self:start;
+  padding:4px 8px;
+  font-size:12.5px;
+  font-weight:600;
+  border-radius:7px;
+}
+.guide-columns .shortcuts { font-size:14px; line-height:1.4 }
+.shortcuts > div {
+  display:grid;
+  align-items:baseline;
+  grid-template-columns:136px 1fr;
+  gap:15px;
+  padding-block:8px;
+}
+.shortcuts > div + div { border-top:1px solid var(--rule) }
+.shortcuts dt { color:var(--muted); font-size:12px; white-space:nowrap }
+.shortcuts kbd {
+  display:inline-block;
+  background:#fffef9;
+  color:var(--ink);
+  border:1px solid var(--line);
+  border-radius:6px;
+  box-shadow:0 2px var(--rule);
+  padding:3px 6px;
+  font:550 12px/1.3 var(--mono);
+}
+.guide-columns [data-rover-shortcuts] { margin-top:12px }
+.guide-footer {
+  display:flex;
+  flex:none;
+  align-items:center;
+  gap:9px;
+  min-height:56px;
+  padding:6px var(--inset);
+  border-top:1px solid var(--rule);
+  color:var(--muted);
+  font-size:13px;
+  font-weight:530;
+  background:color-mix(in srgb, var(--mast-color) 4%, var(--paper));
+}
+.guide-footer > svg { flex:none; color:var(--tab-ink) }
+.guide-scroll { display:flex; margin-left:auto; gap:8px }
+.guide-scroll button { background:var(--paper); color:var(--tab-ink); border:1px solid var(--rule) }
+.guide-scroll button:enabled:hover { background:var(--tab-surface) }
+.guide-scroll button:first-child svg { transform:rotate(-90deg) }
+.guide-scroll button:last-child svg { transform:rotate(90deg) }
+
+@media (max-height:735px), (max-width:885px) {
+  .guide-content { font-size:14px; line-height:1.5 }
+  .guide-columns { padding-block:20px }
+  .guide-columns section + section { margin-top:16px; padding-top:16px }
+  .guide-banner { padding-block:14px }
+  .guide-sketch { width:135px }
+}
+@media (max-height:640px) {
+  .guide-columns { padding-block:16px }
+  .guide-columns section + section { margin-top:13px; padding-top:13px }
+  .guide-columns h3 { margin-bottom:8px }
+}
+@media (min-width:701px) and (max-width:939px) {
+  .shortcuts > div { grid-template-columns:126px 1fr; gap:12px; padding-block:7px }
+  .shortcuts kbd { font-size:11px; padding-inline:5px }
+}
+@media (max-width:700px) {
+  .shortcuts > div { grid-template-columns:1fr; gap:7px }
+  .guide-sketch { display:none }
+  .guide-columns { display:block }
+  .guide-commands { margin-top:16px; padding-top:16px; border-top:1px solid var(--rule) }
+}
+@media (pointer:coarse) {
+  .guide-banner button, .guide-scroll button { width:44px; height:44px }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .guide-content { scroll-behavior:smooth }
+}

@@ -61,7 +61,7 @@ def inspect_robots(page:Page, screenshots:Path):
     expect(page.locator('[data-generated-python]')).to_contain_text('home()')
     switch_robot(page,'so101',True)
     expect(page.locator('[data-generated-python]')).to_contain_text('home()')
-    page.locator('[data-playback-speed]').select_option('2')
+    page.locator('[data-playback-speed] input[value="2"]').check()
     action(page,'run').click()
     expect(page.locator('[data-feedback]')).to_have_attribute('data-kind','success')
     action(page,'next').click()

@@ -1,7 +1,7 @@
 /* Keep the view, Python translation and current lesson visible together. */
-[data-series=skills] .masthead { background:#173549; border-color:#102a3e }
+#app[data-series=skills] { --mast-color:#173549; --tab-surface:#d8f2ed; --tab-ink:#13394a; --tab-shadow:inset 0 -2px #99ccc4 }
+[data-series=skills] .masthead { border-color:#102a3e }
 [data-series=skills] .series-trigger { background:#254b60; border-color:#7699aa }
-[data-series=skills] .nav-tab[aria-current=page] { color:#13394a; background:#d8f2ed; box-shadow:inset 0 -2px #99ccc4 }
 [data-series=skills] .mission-banner { background:#116482; border-color:#134960 }
 [data-series=skills] .mission-banner::after { opacity:.3 }
 [data-series=skills] .mission-complete .mission-banner { background:#286056 }

@@ -46,7 +46,35 @@
 }
 #app .editor-actions .run-button:hover:not(.suture-stop,:disabled) { background:#ffb57d }
 #app .editor-actions .suture-stop { background:#823c2e; color:#fffaf3 }
-#app .editor-actions .stitch-pace select { min-height:32px; border-color:#a3a89f }
+/* Choose a playback speed without opening a menu or pushing Run off the rail. */
+.editor-actions:has([data-stitch-pace]:not([hidden])) { container:actions / inline-size; flex-wrap:wrap }
+.stitch-pace {
+  display:inline-flex; align-items:center; gap:9px; margin-inline-start:auto;
+  color:var(--muted); font-weight:600; font-size:13px;
+}
+[data-playback-speed] {
+  --toggle-fill:var(--tab-ink);
+  --toggle-text:#fff;
+  --toggle-hover:#101d2a;
+  --toggle-focus:#b34f25;
+  width:134px;
+  border-color:#bec6c6;
+  background:#e9ebe7;
+  box-shadow:inset 0 1px 2px #29373f12;
+  color:#435269;
+  font-variant-numeric:tabular-nums;
+}
+@container actions (width < 475px) {
+  .pace-label { display:none }
+}
+@container actions (width < 415px) {
+  .reset-trigger span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+  .reset-trigger { min-width:36px; justify-content:center }
+  .reset-trigger svg { width:18px; height:18px }
+}
+@container actions (width < 350px) {
+  [data-playback-speed] { width:114px }
+}
 @media (min-width:961px) {
   [data-openarm] .workspace, [data-series=suturing] .workspace { grid-template-columns:minmax(0,1fr) clamp(436px,38%,660px) }
 }
@@ -89,11 +117,9 @@
   .mission .hint-button { font-size:14px }
   #app .editor-actions { gap:6px 10px }
   #app .editor-actions .run-button:not(.suture-stop) { min-height:42px; padding-inline:12px }
-  #app .editor-actions .stitch-pace select { min-height:36px }
   [data-code-mode] .control-desk .editor-wrap { height:clamp(194px,28svh,325px) }
 }
 @media (max-width:395px) {
-  .editor-actions .stitch-pace span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
   #app .editor-actions .run-button:not(.suture-stop) { font-size:14px; padding-inline:9px }
   .mission .hint-button .hint-counter { font-size:11px }
 }

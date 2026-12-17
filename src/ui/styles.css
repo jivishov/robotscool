@@ -64,7 +64,7 @@ body.sim-expanded{overflow:hidden}
 .mission-intro h2{font-size:clamp(28px,2.3vw,39px);font-weight:650;letter-spacing:-.057em;line-height:1.11;margin:15px 0 9px}
 .mission-brief{font-size:16px;line-height:1.55;color:var(--muted);max-width:51ch}
 .goals{border-top:1px solid var(--line);padding-top:16px}
-.goals h3,.guide-content h3{font-size:15px;font-weight:720;letter-spacing:-.02em;line-height:1.3}
+.goals h3{font-size:15px;font-weight:720;letter-spacing:-.02em;line-height:1.3}
 .goals ol{margin-top:11px;padding:0;list-style:none;display:flex;flex-direction:column;gap:9px}
 .goals li{display:flex;align-items:flex-start;gap:10px;line-height:1.45;font-size:15px}
 .goal-check{border:1.5px solid #b4bcb1;background:#fcfdf9;flex:none;width:16px;height:16px;margin-top:2px;border-radius:5px;display:grid;place-items:center}
@@ -118,7 +118,7 @@ body.sim-expanded{overflow:hidden}
 .mirror-label{color:#596851;display:flex;align-items:center;gap:6px;font:500 10px/1.25 var(--mono);text-transform:uppercase;letter-spacing:.06em}
 .mirror-label i{background:#789467}
 .panel-desc{font-size:14px;line-height:1.5;color:var(--muted);margin:4px 0 13px}
-.mirror-code,.editor-wrap,.ref-row code,.guide-content kbd{font-family:var(--mono)}
+.mirror-code,.editor-wrap,.ref-row code{font-family:var(--mono)}
 .mirror-code{background:#f2f4ec;border:1px solid #dce1d4;border-radius:6px;padding:10px 0;overflow:auto;line-height:1.65;font-size:15px}
 .code-row{display:flex;gap:14px;align-items:start;padding:0 13px}
 .code-number{user-select:none;font-size:12px;line-height:24.75px;color:#737f6c}
@@ -140,11 +140,9 @@ body.sim-expanded{overflow:hidden}
 .editor-actions .reset-trigger{margin-left:7px}
 .run-button{background:#283b32;color:#f9fff5;padding:9px 14px;display:inline-flex;align-items:center;gap:7px;border-radius:6px;font-size:15px;font-weight:630}
 .run-button:hover{background:#3a5344}
-.command-reference,.guide-content [data-guide-reference]{display:grid;gap:8px}
+.command-reference{display:grid;gap:8px}
 .ref-row{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px;row-gap:4px;line-height:1.4;font-size:14px;color:var(--muted)}
 .ref-row code{background:#eef1e7;color:#314e37;padding:3px 6px;border-radius:4px;font-size:13px;overflow-wrap:anywhere;white-space:pre-wrap}
-.guide-dialog{color:var(--ink);border:1px solid #c6cebf;border-radius:13px;background:var(--paper);padding:0;width:min(95vw,470px);max-height:85dvh;box-shadow:0 18px 80px #1b271f44}
-.guide-dialog::backdrop{background:#15201ab0}
 .guide-head{padding:20px 24px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
 .guide-head h2{font-size:23px}
 .guide-head,.series-dialog-head{position:sticky;top:0;z-index:1}
@@ -155,12 +153,6 @@ dialog .icon-button{
 dialog .icon-button svg{width:24px;height:24px;stroke-width:2.5}
 dialog .icon-button:hover{background:#e9e6da}
 dialog .icon-button:focus-visible{outline:3px solid currentColor;outline-offset:-5px}
-.guide-content{padding:20px 24px 24px;font-size:14px;line-height:1.55}
-.guide-content h3:not(:first-child){margin-top:21px}
-.guide-content p,.guide-content [data-guide-reference],.shortcuts{margin-top:8px}
-.guide-content p,.shortcuts{color:var(--muted)}
-.shortcuts>div{display:grid;grid-template-columns:116px 1fr;gap:10px;align-items:baseline;margin:7px 0;font-size:12px}
-.guide-content kbd{display:inline-block;background:#eef0e8;border:1px solid #d3d9ca;border-bottom-width:2px;border-radius:4px;font-size:10.5px;line-height:1.5;padding:1px 4px;white-space:nowrap}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;scroll-behavior:auto!important}}
 
 /* A bench and an adjoining teaching console share a single work surface. */
@@ -209,7 +201,6 @@ dialog .icon-button:focus-visible{outline:3px solid currentColor;outline-offset:
 .mirror .panel-desc{margin:3px 0 9px}
 .mirror-code{border:1px solid #d9dfd1}
 .tool-column{min-width:0}
-.save-status{display:flex;align-items:center;gap:7px;padding-top:14px;border-top:1px solid var(--line);font-size:12px}
 @media (min-width:961px) and (min-height:920px){
   .mission,.control-desk,.mirror{padding-block:clamp(17px,2.35vh,28px)}
   .joints:not(:has(.joint:nth-child(3))){grid-template-columns:1fr}
@@ -469,13 +460,14 @@ dialog .icon-button:focus-visible{outline:3px solid currentColor;outline-offset:
   --contours:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 135' fill='none' stroke='%2399aae0' stroke-width='1.4'%3E%3Cpath d='M251-5C190-18 140 7 141 31s-18 29-58 35-49 27-36 62M246-15c-67-12-122 14-120 46s-19 23-54 29-54 32-42 73M238-24c-71-12-129 19-128 55s-17 15-50 23S5 92 13 137M249 14c-52-11-92 5-91 23s-19 32-57 38-53 20-43 55M251 34c-44-19-74-6-77 10s-25 36-57 40-53 20-48 43M255 51c-22-11-49-12-60 3s-32 34-62 37-46 19-42 35'/%3E%3C/svg%3E");
   color:var(--ink);background:#f4eddb;
 }
-.masthead{background:#1d2840;border-bottom-color:#131e36;color:#fffcf1}
+#app { --mast-color:#1d2840; --tab-surface:#e4edff; --tab-ink:#233873; --tab-shadow:inset 0 -2px 0 #97aade }
+.masthead{background:var(--mast-color);border-bottom-color:#131e36;color:#fffcf1}
 .brand{color:#fff9e7;font:760 25px/1 var(--display);letter-spacing:-1.25px}
 .brand img{width:32px;height:32px}
 .site-nav{border-color:#455068}
 .nav-tab{color:#e0e3ed}
 .nav-tab:hover,.guide-trigger:hover{background:#34415b;color:#fff9e5}
-.nav-tab[aria-current=page]{background:#e4edff;color:#233873;box-shadow:inset 0 -2px 0 #97aade}
+.nav-tab[aria-current=page]{background:var(--tab-surface);color:var(--tab-ink);box-shadow:var(--tab-shadow)}
 .guide-trigger{background:transparent;border-color:#68728a;color:#fff9e8}
 .progress-caption,.progress-caption b{color:#f2f2e6}
 .progress-caption b{white-space:nowrap;flex:none}
@@ -568,10 +560,9 @@ dialog .icon-button:focus-visible{outline:3px solid currentColor;outline-offset:
 .editor-wrap{background:#fffdf3;border-color:#c7cabc}
 .line-rail{background:#eeeee3;color:#525e59}
 .editor-wrap textarea{color:#293958}
-.guide-dialog{background:var(--paper)}
 .guide-head{background:#35439a;color:#fff8df}
 .guide-head h2{color:inherit}
-.guide-content kbd,.ref-row code{background:#efeddf;color:#34433f}
+.ref-row code{background:#efeddf;color:#34433f}
 @media(min-width:961px) and (max-height:805px){
   .hero-patch{width:69px}.mission-banner{padding-block:6px}
   .mission-intro h2{font-size:clamp(27px,2.45vw,35px)}
@@ -652,9 +643,9 @@ dialog .icon-button:focus-visible{outline:3px solid currentColor;outline-offset:
 .grip-status[data-value=true]{color:#f3ffbb;background:#314c36}
 .mission-science{margin-top:16px;font-size:13px}
 .mission-science summary{cursor:pointer;font-weight:660;color:#633948}
-[data-series=mars] .masthead{background:#33273e;border-color:#2b2133}
+#app[data-series=mars] { --mast-color:#33273e; --tab-surface:#f8e3d6; --tab-ink:#624153; --tab-shadow:inset 0 -2px 0 #cb9e93 }
+[data-series=mars] .masthead{border-color:#2b2133}
 [data-series=mars] .series-trigger{background:#52364c;border-color:#ad8798}
-[data-series=mars] .nav-tab[aria-current=page]{color:#624153;background:#f8e3d6;box-shadow:inset 0 -2px 0 #cb9e93}
 [data-series=mars] .mission-banner{background:#783f54;border-bottom-color:#553347}
 [data-series=mars] .mission-banner::after{
   inset:0 0 0 38%;opacity:.52;
@@ -795,9 +786,9 @@ dialog .icon-button:focus-visible{outline:3px solid currentColor;outline-offset:
 /* Bayou Shift pairs the lab's teal and coral arms in both the bench and its map. */
 .medical-landscape{display:block;width:100%;height:100%}
 .series-choice[data-series-choice=medical] .series-choice-footer{background:#dceee4;border-color:#a5c6b8;color:#25524a}
-[data-series=medical] .masthead{background:#193b40;border-color:#31565b}
+#app[data-series=medical] { --mast-color:#193b40; --tab-surface:#d0eee0; --tab-ink:#194e49; --tab-shadow:inset 0 -2px 0 #89b7a4 }
+[data-series=medical] .masthead{border-color:#31565b}
 [data-series=medical] .series-trigger{background:#275158;border-color:#73a49b}
-[data-series=medical] .nav-tab[aria-current=page]{color:#194e49;background:#d0eee0;box-shadow:inset 0 -2px 0 #89b7a4}
 [data-series=medical] .mission-banner{background:#235753;border-bottom-color:#174039}
 [data-series=medical] .mission-banner::after{inset:0 0 0 40%;opacity:.52;background:repeating-radial-gradient(ellipse at 78% -95%, transparent 0 30px,#69a292 31px 32px,transparent 33px 44px)}
 [data-series=medical] .mission-number{background:#f1c78e;color:#2c4843}

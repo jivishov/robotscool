@@ -10,6 +10,8 @@ Each series unlocks its own missions in order. Use the series menu to go straigh
 
 Select **EN** or **AZ** in the header, or open the [Azerbaijani mission map](https://jivishov.github.io/robotscool/?lang=az&series=skills#map). A link with `?lang=az` or `?lang=en` sets the preference for this browser. Without an explicit link, RobotScool uses the saved value, then the browser language, then English. The printable Reef Rescue notebook uses the same setting.
 
+Use **Tab** to focus the language toggle, then use the arrow keys to switch. The same keys select **½×**, **1×** or **2×** where a lesson offers playback speed controls.
+
 Switching languages reopens the current map or lesson. Completed missions, robot choices, saved blocks and Python drafts use the same storage keys in both languages. The live simulation starts over. The notebook switches in place to keep typed observations. Command names such as `home()`, sensor identifiers and learner code stay unchanged.
 
 ## Choose your robot
@@ -224,6 +226,7 @@ python tests/browser_openarm.py --url http://127.0.0.1:3000/
 python tests/browser_reef.py --url http://127.0.0.1:3000/
 python tests/browser_robots.py --url http://127.0.0.1:3000/ --no-webgl
 python tests/browser_notebook.py --url http://127.0.0.1:3000/
+python tests/browser_guide.py --url http://127.0.0.1:3000/
 python tests/browser_i18n.py --url http://127.0.0.1:3000/ --no-webgl
 python tests/browser_maps.py --url http://127.0.0.1:3000/ --lang az
 python tests/browser_responsive.py --url 'http://127.0.0.1:3000/?lang=az' --no-webgl

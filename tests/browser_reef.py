@@ -37,7 +37,7 @@ def exercise_reef(page, output):
     expect(page.locator('[data-mode=blocks]')).to_be_hidden()
     expect(page.locator('[data-reef-sensor=blue] dd')).to_have_text('—')
     page.emulate_media(reduced_motion='no-preference')
-    page.locator('[data-playback-speed]').select_option('0.5')
+    page.locator('[data-playback-speed] input[value="0.5"]').check()
     action(page, 'run').click()
     expect(action(page, 'robot')).to_be_disabled()
     expect(button).to_be_disabled()
