@@ -24,6 +24,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
+      - name: Keep the homepage on the current v2 build
+        run: |
+          sed '/<meta charset="utf-8"/a\    <base href="./v2/" />' v2/index.html > index.html
+          grep -Fq '<base href="./v2/"' index.html
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
         with:
