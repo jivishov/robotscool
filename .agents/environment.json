@@ -1,0 +1,9 @@
+{
+  "install": "sed -i '/case \\$- in/,/esac/d' ~/.bashrc 2>/dev/null || true; mkdir -p \"$HOME/.local/opt\" \"$HOME/.local/bin\"; grep -qxF 'export PATH=\"$HOME/.local/bin:$PATH\"' ~/.bashrc || echo 'export PATH=\"$HOME/.local/bin:$PATH\"' >> ~/.bashrc; export PATH=\"$HOME/.local/bin:$PATH\"; python3 -c 'import numpy, scipy' 2>/dev/null || python3 -m pip install --no-input numpy scipy; if [ \"$(uname -s)-$(uname -m)\" = \"Linux-x86_64\" ] && ! printf '%s\\n' \"$(blender --version 2>/dev/null || true)\" | grep -qx 'Blender 4.3.2'; then if [ ! -x \"$HOME/.local/opt/blender-4.3.2-linux-x64/blender\" ]; then tmp=$(mktemp -t blender-XXXXXX.tar.xz); curl -fsSL https://download.blender.org/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz -o \"$tmp\"; tar -xJf \"$tmp\" -C \"$HOME/.local/opt\"; rm -f \"$tmp\"; fi; ln -sfn \"$HOME/.local/opt/blender-4.3.2-linux-x64/blender\" \"$HOME/.local/bin/blender\"; fi",
+  "terminals": [
+    {
+      "name": "preview",
+      "command": "python3 -m http.server 4173 --bind 127.0.0.1"
+    }
+  ]
+}
